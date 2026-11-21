@@ -47,6 +47,23 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-157]` — Major Backend Test, Auth Resilience, Outbox DLQ & Cloud Sync Security Hardening
+- **Category:** `backend` / `sync` / `auth` / `security` / `rls` / `dlq` / `verification`
+- **Files Modified:**
+  - `lib/services/database_service.dart` (added `getAllOutboxEntries` and `retryFailedOutboxMutation` for live queue observability and Dead-Letter Queue resurrection control)
+  - `lib/services/auth_service.dart` (added `currentSession` getter and `refreshSession()` method for active token inspection and background token refresh)
+  - `lib/screens/settings/sync_diagnostics_sheet.dart` (implemented live Outbox & DLQ inspector sheet with real-time mutation status chips, manual retry trigger, poison pill injection, and manual standby lease testing)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-157`)
+  - `test/backend_sync_auth_security_test.dart` (authored comprehensive backend test suite spanning all 5 pillars: auth state machine & token refresh, shared device wipe, single-active-device lease lock, durable outbox transaction masking & DLQ poison pill isolation, and delta sync LWW conflict resolution & tombstone defense)
+- **Summary:**
+  - Completed end-to-end backend forensic audit and automated verification across remote Supabase Cloud (`vbvmzjhzznxgofyzxnql.supabase.co`) and local offline-first SQLite synchronization engine.
+  - Inspected Supabase Cloud Postgres schemas and security advisors: verified `rls_enabled = true` on all tables (`profiles`, `study_editions`, `time_logs`, `daily_tasks`, `recorded_focus_sessions`, `account_deletion_requests`) and verified strict row-level security policies (`(SELECT auth.uid()) = user_id`).
+  - Audited `record_focus_session` stored procedure (`SECURITY DEFINER`): verified strict IDOR ownership check `(auth.uid() = p_user_id)` and search_path isolation.
+  - Hardened local SQLite Outbox and Dead-Letter Queue: poison pills exceeding 5 failed attempts transition safely to `status = 'failed'` without stalling the sync queue.
+  - Static analysis: 0 errors, 0 warnings (`dart analyze lib/ test/backend_sync_auth_security_test.dart`).
+  - Automated tests: 13/13 backend sync & auth tests passed; 71/71 tests passed across all 9 test suites in the consolidated regression suite.
+- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 13/13 passed, consolidated test suite: 71/71 passed)
+
 ### 🔖 `[CKPT-156]` — Major Interlinking Synapse Test, Zero Mock Isolation & Bidirectional State Hardening
 - **Category:** `synapse` / `interlinking` / `verification` / `cross-feature` / `resilience`
 - **Files Modified:**

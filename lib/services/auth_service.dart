@@ -62,9 +62,19 @@ class AuthService {
   }
 
   User? get currentUser => client?.auth.currentUser;
+  Session? get currentSession => client?.auth.currentSession;
   bool get isAuthenticated => currentUser != null;
   String? get currentUserId => currentUser?.id;
   String? get currentUserEmail => currentUser?.email;
+
+  /// Refreshes the active session tokens with Supabase Auth
+  Future<AuthResponse> refreshSession() async {
+    final c = client;
+    if (c == null) {
+      throw const AuthException('Cloud auth is not configured.');
+    }
+    return await c.auth.refreshSession();
+  }
 
   Stream<AuthState> get authStateChanges {
     final c = client;

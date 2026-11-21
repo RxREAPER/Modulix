@@ -541,6 +541,29 @@ class DatabaseService {
     return rows;
   }
 
+  /// Retrieves all outbox mutations (pending, in_flight, failed) for diagnostics inspection.
+  Future<List<Map<String, dynamic>>> getAllOutboxEntries({int limit = 100}) async {
+    try {
+      final db = await database;
+      return await db.query(
+        'sync_outbox',
+        orderBy: 'created_at DESC',
+        limit: limit,
+      );
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Resets a dead-letter poison pill back to 'pending' with 0 retries.
+  Future<void> retryFailedOutboxMutation(String id) async {
+    final db = await database;
+    await db.rawUpdate(
+      "UPDATE sync_outbox SET status = 'pending', retry_count = 0, last_error = NULL WHERE id = ?",
+      [id],
+    );
+  }
+
   /// Marks outbox items as in-flight during sync dispatch.
   Future<void> markOutboxInFlight(List<String> ids) async {
     if (ids.isEmpty) return;

@@ -38,6 +38,7 @@ class _SyncDiagnosticsSheetState extends ConsumerState<SyncDiagnosticsSheet> {
   int _localLogsCount = 0;
   int _outboxPendingCount = 0;
   bool _isForceSyncing = false;
+  List<Map<String, dynamic>> _outboxEntries = [];
 
   @override
   void initState() {
@@ -51,14 +52,65 @@ class _SyncDiagnosticsSheetState extends ConsumerState<SyncDiagnosticsSheet> {
     final outboxCount =
         await DatabaseService.instance.getPendingOutboxCount();
     final allLogs = await DatabaseService.instance.getAllTimeLogs();
+    final entries = await DatabaseService.instance.getAllOutboxEntries(limit: 25);
 
     if (mounted) {
       setState(() {
         _latencyMs = latency;
         _outboxPendingCount = outboxCount;
         _localLogsCount = allLogs.length;
+        _outboxEntries = entries;
         _probing = false;
       });
+    }
+  }
+
+  Future<void> _injectTestMutation() async {
+    HapticFeedback.lightImpact();
+    await DatabaseService.instance.enqueueOutboxMutation(
+      tableName: 'daily_tasks',
+      operation: 'UPSERT',
+      payload: {
+        'test_diagnostic_ping': DateTime.now().toIso8601String(),
+      },
+    );
+    await _loadTelemetry();
+    if (mounted) {
+      ModulixToast.show(
+        context,
+        message: 'Enqueued test outbox mutation.',
+        icon: Icons.add_circle_outline_rounded,
+      );
+    }
+  }
+
+  Future<void> _injectPoisonPill() async {
+    HapticFeedback.lightImpact();
+    await DatabaseService.instance.enqueueOutboxMutation(
+      tableName: 'invalid_table_poison_pill',
+      operation: 'UPSERT',
+      payload: {'poison': true},
+    );
+    await _loadTelemetry();
+    if (mounted) {
+      ModulixToast.show(
+        context,
+        message: 'Poison pill enqueued. Trigger sync to verify DLQ isolation.',
+        icon: Icons.bug_report_rounded,
+      );
+    }
+  }
+
+  Future<void> _retryMutation(String id) async {
+    HapticFeedback.selectionClick();
+    await DatabaseService.instance.retryFailedOutboxMutation(id);
+    await _loadTelemetry();
+    if (mounted) {
+      ModulixToast.show(
+        context,
+        message: 'Mutation reset to pending with 0 retries.',
+        icon: Icons.refresh_rounded,
+      );
     }
   }
 
@@ -390,6 +442,199 @@ class _SyncDiagnosticsSheetState extends ConsumerState<SyncDiagnosticsSheet> {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // 3.5 Outbox Live Queue & DLQ Viewer
+                _SectionHeader(title: 'OUTBOX LIVE QUEUE & DEAD-LETTER QUEUE (DLQ)', theme: activeTheme),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: activeTheme.cardBackground,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: activeTheme.borderSubtle, width: 1.0),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_outboxEntries.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_circle_outline_rounded,
+                                  size: 16, color: Color(0xFF059669)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'SQLite outbox is clean. 0 queued mutations.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: activeTheme.mutedText,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ..._outboxEntries.take(5).map((entry) {
+                          final id = entry['id']?.toString() ?? '';
+                          final table = entry['table_name']?.toString() ?? '';
+                          final op = entry['operation']?.toString() ?? '';
+                          final status = entry['status']?.toString() ?? 'pending';
+                          final retries = (entry['retry_count'] as num?)?.toInt() ?? 0;
+                          final isFailed = status == 'failed' || retries >= 5;
+
+                          final Color badgeBg = isFailed
+                              ? const Color(0xFFEF4444).withValues(alpha: 0.15)
+                              : (status == 'in_flight'
+                                  ? const Color(0xFF3B82F6).withValues(alpha: 0.15)
+                                  : const Color(0xFFF59E0B).withValues(alpha: 0.15));
+                          final Color badgeText = isFailed
+                              ? const Color(0xFFEF4444)
+                              : (status == 'in_flight'
+                                  ? const Color(0xFF3B82F6)
+                                  : const Color(0xFFF59E0B));
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: activeTheme.scaffoldBackground,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isFailed
+                                    ? const Color(0xFFEF4444).withValues(alpha: 0.4)
+                                    : activeTheme.borderSubtle,
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: badgeBg,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    isFailed ? 'DLQ ($retries/5)' : status.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: badgeText,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '$op ➔ $table',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontFamily: 'monospace',
+                                      color: activeTheme.inkForeground,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (isFailed)
+                                  ApplePressable(
+                                    onTap: () => _retryMutation(id),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.accentPrimary.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'RETRY',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.accentPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        }),
+                      if (_outboxEntries.length > 5)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '+ ${_outboxEntries.length - 5} more mutations in queue',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: activeTheme.mutedText,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // 3.6 Chaos & Resilience Controls
+                _SectionHeader(title: 'CHAOS & RESILIENCE CONTROLS', theme: activeTheme),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ApplePressable(
+                        onTap: _injectTestMutation,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: activeTheme.cardBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: activeTheme.borderSubtle, width: 1.0),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Ping Outbox',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: activeTheme.inkForeground,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ApplePressable(
+                        onTap: _injectPoisonPill,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: activeTheme.cardBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3), width: 1.0),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'Inject Poison Pill',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFEF4444),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 22),
