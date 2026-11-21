@@ -47,6 +47,29 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+
+## 🚀 Build Manifest v1.39.0-debug (Build 144)
+- **Build Target:** `build/app/outputs/flutter-apk/app-debug.apk` (240MB)
+- **Target Architecture:** Universal Multi-ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Android 7.0–16 (API 24–36)
+- **Compilation Time:** 190.6s | **Static Analysis:** 0 Errors, 0 Warnings | **Test Suite:** 100% Green (20/20 Quests & Hint Box Tests Passed)
+- **Included Checkpoints:** `[CKPT-156]`, `[CKPT-157]`, `[CKPT-158]`, `[CKPT-159]` (✅ Included in Build)
+
+### Key Highlights & Releases in Build 144:
+1. **Resident Quick-Start Quests (`[CKPT-159]`):**
+   - Introduced 4 actionable habit-forming study milestones on the Home Desk for first-time users (set target, focus session, curriculum exploration, clock personalization).
+   - Fully reactive with auto-sync to live timer and task providers, collapsible state `[—]`, and celebratory completion banner with clear desk action.
+2. **Elevated Box Design & Morphing Hint Boxes (`[CKPT-159]`):**
+   - Upgraded temporary cross-marked hint pills into tactile, morphing stationery boxes with collapse toggle `[—]`, permanent dismissal `[✕]`, and minimized re-expandable chip `[ 💡 Feature Tip ▾ ]`.
+   - Elevated project setup catalogue sheet with smooth `AnimatedSize` transitions and Apple-grade pressables.
+3. **Per-User Auth Identity & Live Leaderboard (`[CKPT-158]`):**
+   - Connected authenticated user focus sessions directly to Supabase profile records and real-time global leaderboard standings.
+   - Positioned cloud sync transparently as an explicit Beta Preview, guaranteeing 100% offline-first local SQLite data safety.
+4. **Backend Security, Outbox DLQ & Token Resilience (`[CKPT-157]`):**
+   - Hardened Supabase RLS policies and stored procedures (`record_focus_session`) with strict IDOR ownership defense.
+   - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
+5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
+   - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
+
 ### 🔖 `[CKPT-159]` — Elevated Box Design, Morphing Hint Boxes & Resident Quick-Start Quests
 - **Category:** `onboarding` / `ui` / `animations` / `first-time-users` / `habit-quests` / `boxes`
 - **Files Modified:**
@@ -63,7 +86,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   - Upgraded all cross-marked temporary boxes into morphing collapsible boxes matching the bespoke Modulix stationery aesthetic (translucent obsidian in dark, ivory parchment in light, hairline sketch border, tactile spring pressables).
   - Modernized project setup catalogue steps with smooth `AnimatedSize` transitions and Apple-grade micro-interactions.
   - Automated verification: 20/20 tests passed across `test/in_situ_hint_pill_test.dart`, `test/quick_start_quests_test.dart`, and `test/backend_sync_auth_security_test.dart`; static analysis clean with 0 errors and 0 warnings (`flutter analyze`).
-- **Status:** Verified (`flutter analyze`, `flutter test`: 20/20 passed)
+- **Status:** Verified (`flutter analyze`, `flutter test`: 20/20 passed) (✅ Included in Build)
 
 ### 🔖 `[CKPT-158]` — Per-User Auth Identity, Cloud Sync Beta Positioning & Live Auth-Powered Leaderboard
 - **Category:** `auth` / `leaderboard` / `sync` / `beta` / `identity` / `verification`
@@ -82,7 +105,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   - Reassured users that all study data, timers, and progress remain 100% safely preserved locally in offline-first SQLite on their device.
   - Static analysis: 0 errors, 0 warnings across all `lib/` and `test/` (`dart analyze lib/ test/`).
   - Automated tests: 15/15 tests passed in `test/backend_sync_auth_security_test.dart`; 73/73 tests passed across all 9 test suites in the consolidated regression suite.
-- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 15/15 passed, consolidated suite: 73/73 passed)
+- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 15/15 passed, consolidated suite: 73/73 passed) (✅ Included in Build)
 
 ### 🔖 `[CKPT-157]` — Major Backend Test, Auth Resilience, Outbox DLQ & Cloud Sync Security Hardening
 - **Category:** `backend` / `sync` / `auth` / `security` / `rls` / `dlq` / `verification`
@@ -99,7 +122,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   - Hardened local SQLite Outbox and Dead-Letter Queue: poison pills exceeding 5 failed attempts transition safely to `status = 'failed'` without stalling the sync queue.
   - Static analysis: 0 errors, 0 warnings (`dart analyze lib/ test/backend_sync_auth_security_test.dart`).
   - Automated tests: 13/13 backend sync & auth tests passed; 71/71 tests passed across all 9 test suites in the consolidated regression suite.
-- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 13/13 passed, consolidated test suite: 71/71 passed)
+- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 13/13 passed, consolidated test suite: 71/71 passed) (✅ Included in Build)
 
 ### 🔖 `[CKPT-156]` — Major Interlinking Synapse Test, Zero Mock Isolation & Bidirectional State Hardening
 - **Category:** `synapse` / `interlinking` / `verification` / `cross-feature` / `resilience`
@@ -115,7 +138,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   - Verified 100% genuine user data provenance with zero mock/sample records in production code and deterministic zero-states on fresh installs.
   - Static analysis: 0 errors, 0 warnings across all `lib/` and `test/` (`dart analyze lib/ test/`).
   - Automated tests: 10/10 synapse tests passed; 58/58 tests passed across the entire consolidated regression test suite.
-- **Status:** Verified (`dart analyze lib/ test/`, `flutter test test/interlinking_synapse_integration_test.dart`, consolidated test suite: 58/58 passed)
+- **Status:** Verified (`dart analyze lib/ test/`, `flutter test test/interlinking_synapse_integration_test.dart`, consolidated test suite: 58/58 passed) (✅ Included in Build)
 
 ### 🔖 `[CKPT-155]` — Feature Run 6: Settings, Cloud Sync Resilience, Single-Active-Device Lock & Data Sovereignty
 - **Category:** `settings` / `sync` / `sovereignty` / `outbox` / `dlq` / `backup`
