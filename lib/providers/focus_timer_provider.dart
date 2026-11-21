@@ -333,7 +333,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         if (nowMs >= targetMs) {
           // Completed while app was closed or device was asleep
           final fullSessionSecs = pomodoroPresetMins * 60;
-          final safeElapsed = focusSecondsElapsed > 0 ? focusSecondsElapsed : fullSessionSecs;
+          final safeElapsed = (focusSecondsElapsed >= fullSessionSecs)
+              ? focusSecondsElapsed
+              : fullSessionSecs;
 
           state = state.copyWith(
             sessionActive: true,
@@ -721,6 +723,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       final newPhase = state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
       final now = DateTime.now();
       _sessionStartTime ??= now;
+      _lastTickWallTime = now;
       int currentRemaining = state.remainingSeconds;
       if (state.mode == TimerMode.pomodoro && currentRemaining == 0) {
         currentRemaining = state.pomodoroPresetMins * 60;
@@ -1151,9 +1154,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           : s.pomodoroCurrentCycle;
 
       // Persist completed focus cycle duration into SQLite immediately
-      final cycleSeconds = s.focusSecondsElapsed > 0
+      final expectedCycleSecs = s.focusDurationMinutes * 60;
+      final cycleSeconds = (s.focusSecondsElapsed >= expectedCycleSecs)
           ? s.focusSecondsElapsed
-          : (s.focusDurationMinutes * 60);
+          : expectedCycleSecs;
 
       if (cycleSeconds > 0) {
         final hasExplicitSubject = s.subjectId.isNotEmpty && s.subjectId != 'general';

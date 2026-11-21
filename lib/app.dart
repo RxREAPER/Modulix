@@ -34,6 +34,7 @@ import 'screens/settings/data_privacy_screen.dart';
 import 'screens/timer/focus_timer_screen.dart';
 import 'services/auth_service.dart';
 import 'services/sync_service.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/lovable_nav_bar.dart';
 import 'widgets/timer/mini_timer_overlay.dart';
@@ -545,6 +546,19 @@ class _MainShellState extends ConsumerState<MainShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Wire live timer notification taps directly into GoRouter
+    NotificationService.onNotificationClick = (payload) {
+      if (payload != null && payload.isNotEmpty) {
+        final ctx = _rootNavigatorKey.currentContext;
+        if (ctx != null) {
+          try {
+            GoRouter.of(ctx).push(payload);
+          } catch (e) {
+            debugPrint('[NotificationClick] Navigation error: $e');
+          }
+        }
+      }
+    };
     // Initial silent sync check on app mount when user is authenticated
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (AuthService.instance.isAuthenticated) {
@@ -555,6 +569,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   @override
   void dispose() {
+    NotificationService.onNotificationClick = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

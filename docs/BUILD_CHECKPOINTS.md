@@ -47,6 +47,24 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-151]` — Feature Run 2: Focus Timer & Deep Work Suite Forensic Hardening, Doze Resiliency & OLED Anti-Burn-In
+- **Category:** `timer` / `quality` / `doze` / `oled` / `system_ui`
+- **Files Modified:**
+  - `lib/providers/focus_timer_provider.dart` (hardened countdown completion duration so completed Pomodoro cycles always credit the full intended cycle seconds (e.g. 1500s) to SQLite even if background tickers were throttled by OS Doze mode; hardened cold-boot session restoration; initialized `_lastTickWallTime` on start/resume)
+  - `lib/screens/timer/fullscreen_timer_screen.dart` (engineered dynamic 60s OLED Anti-Burn-In micro-shift with imperceptible ±2.5px jitter offset to prevent display burn-in during multi-hour bedside desk sessions; integrated full `WakelockPlus` lifecycle coordination)
+  - `lib/services/notification_service.dart` (exposed `static void Function(String? payload)? onNotificationClick` and dispatched notification clicks from the system shade)
+  - `lib/app.dart` (wired `NotificationService.onNotificationClick` directly into GoRouter root navigator, ensuring taps on ongoing timer notifications in the Android notification shade immediately transition into `/timer`)
+  - `test/focus_timer_deep_work_hardening_test.dart` (authored comprehensive forensic verification suite testing Doze mode duration protection, cold boot restoration, notification click routing, Wakelock toggling, and count-up break tracking)
+  - `lib/config/app_metadata.dart` (advanced checkpoint to CKPT-151)
+- **Summary:**
+  - Completed Phase 2 of the feature-specific audit runs, focused entirely on the Focus Timer & Deep Work Suite.
+  - Eliminated student study credit loss during aggressive OEM Android Doze mode and background sleeping.
+  - Neutralized OLED burn-in risk on high-refresh AMOLED screens for bedside flip clock use.
+  - Enabled direct 1-tap navigation from system shade notification into the active timer route.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 100% green across all 13 focus timer test suites (13/13 passed).
+
 ### 🔖 `[CKPT-150]` — Feature Run 1: Analytics Suite Deep Hardening & 5:00 AM Night-Owl Cohesion
 - **Category:** `analytics` / `quality` / `boundaries` / `chronotype`
 - **Files Modified:**

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../widgets/timer/ambient_sound_sheet.dart';
 import '../../widgets/timer/medical_wave_visualizer.dart';
@@ -25,6 +26,7 @@ import '../../widgets/animations/apple_pressable.dart';
 /// - Dedicated Resume / Pause button below the flip cards
 /// - 90° Desk Mode in portrait (matching exact physical orientation in photo)
 ///   with instant toggle to upright portrait or native landscape
+/// - OLED Anti-Burn-In Protection: Subtle 60s micro-jitter shift preventing pixel wear
 class FullscreenTimerScreen extends ConsumerStatefulWidget {
   const FullscreenTimerScreen({super.key});
 
@@ -37,12 +39,33 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
   bool _forceRotatedPortrait = true;
   bool _showControls = true;
   Timer? _sleepTimer;
+  Timer? _burnInTimer;
+  Offset _burnInOffset = Offset.zero;
+  final math.Random _rng = math.Random();
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final keepAwake = ref.read(focusTimerProvider).keepScreenAwake;
+    if (keepAwake) {
+      WakelockPlus.enable();
+    }
     _resetControlsSleepTimer();
+    _startBurnInProtection();
+  }
+
+  void _startBurnInProtection() {
+    _burnInTimer?.cancel();
+    _burnInTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (!mounted) return;
+      setState(() {
+        // Imperceptible ±2.5px shift to continuously cycle active OLED subpixels
+        final dx = (_rng.nextDouble() * 5.0) - 2.5;
+        final dy = (_rng.nextDouble() * 3.0) - 1.5;
+        _burnInOffset = Offset(dx, dy);
+      });
+    });
   }
 
   void _resetControlsSleepTimer() {
@@ -65,12 +88,24 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
   @override
   void dispose() {
     _sleepTimer?.cancel();
+    _burnInTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(
+      focusTimerProvider.select((s) => s.keepScreenAwake),
+      (prev, next) {
+        if (next) {
+          WakelockPlus.enable();
+        } else {
+          WakelockPlus.disable();
+        }
+      },
+    );
+
     final t = ref.watch(focusTimerProvider);
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
@@ -136,29 +171,34 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
                     ),
                   ),
 
-                  // ── Center: Majestic Flip Cards (Design preserved 100% intact) ──
+                  // ── Center: Majestic Flip Cards with OLED Anti-Burn-In Protection ──
                   Expanded(
-                    child: Center(
-                      child: isLandscape
-                          ? _buildLandscapeLayout(
-                              t: t,
-                              card1: card1Str,
-                              card2: card2Str,
-                              cornerSeconds: cornerSeconds,
-                            )
-                          : _forceRotatedPortrait
-                              ? _buildDeskModePortraitLayout(
-                                  t: t,
-                                  card1: card1Str,
-                                  card2: card2Str,
-                                  cornerSeconds: cornerSeconds,
-                                )
-                              : _buildUprightPortraitLayout(
-                                  t: t,
-                                  card1: card1Str,
-                                  card2: card2Str,
-                                  cornerSeconds: cornerSeconds,
-                                ),
+                    child: AnimatedSlide(
+                      offset: Offset(_burnInOffset.dx / 400.0, _burnInOffset.dy / 400.0),
+                      duration: const Duration(milliseconds: 1500),
+                      curve: Curves.easeInOut,
+                      child: Center(
+                        child: isLandscape
+                            ? _buildLandscapeLayout(
+                                t: t,
+                                card1: card1Str,
+                                card2: card2Str,
+                                cornerSeconds: cornerSeconds,
+                              )
+                            : _forceRotatedPortrait
+                                ? _buildDeskModePortraitLayout(
+                                    t: t,
+                                    card1: card1Str,
+                                    card2: card2Str,
+                                    cornerSeconds: cornerSeconds,
+                                  )
+                                : _buildUprightPortraitLayout(
+                                    t: t,
+                                    card1: card1Str,
+                                    card2: card2Str,
+                                    cornerSeconds: cornerSeconds,
+                                  ),
+                      ),
                     ),
                   ),
 

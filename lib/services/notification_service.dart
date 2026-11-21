@@ -15,6 +15,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  /// Global callback dispatched when user taps any system notification
+  static void Function(String? payload)? onNotificationClick;
+
   // Static notification IDs
   static const int idStudyReminder = 1001;
   static const int idStreakReminder = 1002;
@@ -68,6 +71,7 @@ class NotificationService {
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
           debugPrint('[NotificationService] Notification clicked: ${response.payload}');
+          onNotificationClick?.call(response.payload);
         },
       );
 
