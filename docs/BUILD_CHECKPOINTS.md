@@ -70,6 +70,18 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
 
+### 🔖 `[CKPT-163]` — Dynamic Module Planner Hero Card Pacing Status Synchronization
+- **Category:** `analytics` / `ui` / `pacing-engine` / `metrics`
+- **Files Modified:**
+  - `lib/screens/analytics/analytics_screen.dart` (wired `MetricsService.calculateETA(...)` directly into `_ModulePlannerHeroCard` to dynamically evaluate and display `'On track'`, `'Behind pace'`, or `'Overdue'` in sync with `/analytics/plan-insights`)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-163`)
+- **Summary:**
+  - Synchronized the main `/analytics` page's Module Planner Hero Card with the underlying `MetricsService.calculateETA(...)` pacing engine.
+  - Eliminated static hardcoded `'· On track'` text; residents now receive immediate, dynamic feedback (`'$percent% complete · Behind pace'` / `'$percent% complete · Overdue'` / `'$percent% complete · On track'`) directly on the high-level dashboard matching the detailed plan insights page.
+  - Static analysis: 100% clean (`flutter analyze`: 0 errors, 0 warnings across entire project).
+  - Automated tests: 32/32 tests passed (`test/progress_analytics_backend_rules_test.dart` and `test/progress_overhaul_test.dart`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 32/32 passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-162]` — Progress Analytics Backend Rules & Mathematical Logic Verification Test Suite
 - **Category:** `analytics` / `backend-rules` / `mathematical-verification` / `test`
 - **Files Modified:**

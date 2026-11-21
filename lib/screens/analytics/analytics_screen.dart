@@ -136,6 +136,25 @@ class AnalyticsScreen extends ConsumerWidget {
     final double planProgress =
         planTotalVideos > 0 ? (planCompletedVideos / planTotalVideos) : 0.0;
 
+    final String planPacingStatus;
+    if (plan.isConfigured) {
+      final remaining = planTotalVideos - planCompletedVideos;
+      final eta = MetricsService.calculateETA(
+        remaining > 0 ? remaining : 0,
+        plan.videosPerDay ?? 4,
+        plan.targetDate,
+      );
+      if (eta.isOverdue) {
+        planPacingStatus = 'Overdue';
+      } else if (!eta.isOnTrack) {
+        planPacingStatus = 'Behind pace';
+      } else {
+        planPacingStatus = 'On track';
+      }
+    } else {
+      planPacingStatus = '';
+    }
+
     // ── 2. Focus Timer Summary (Today) ─────────────────────────────────────
     final effectiveTodayStart =
         MetricsService.studyDayStart(appState.dayStartHour);
@@ -307,6 +326,7 @@ class AnalyticsScreen extends ConsumerWidget {
                   ? DateFormat('d MMM').format(DateTime.tryParse(plan.targetDate) ?? DateTime.now())
                   : '--',
               isConfigured: plan.isConfigured,
+              pacingStatus: planPacingStatus,
               onTap: () => context.push('/analytics/plan-insights'),
             ),
 
@@ -669,6 +689,7 @@ class _ModulePlannerHeroCard extends StatelessWidget {
   final String dailyTarget;
   final String deadline;
   final bool isConfigured;
+  final String pacingStatus;
   final VoidCallback onTap;
 
   const _ModulePlannerHeroCard({
@@ -680,6 +701,7 @@ class _ModulePlannerHeroCard extends StatelessWidget {
     required this.dailyTarget,
     required this.deadline,
     required this.isConfigured,
+    this.pacingStatus = 'On track',
     required this.onTap,
   });
 
@@ -781,7 +803,7 @@ class _ModulePlannerHeroCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         isConfigured
-                            ? '$percent% complete · On track'
+                            ? '$percent% complete${pacingStatus.isNotEmpty ? ' · $pacingStatus' : ''}'
                             : 'No plan active · Tap to configure target',
                         style: TextStyle(
                           fontSize: 12.5,
