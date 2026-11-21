@@ -70,6 +70,24 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
 
+### 🔖 `[CKPT-162]` — Progress Analytics Backend Rules & Mathematical Logic Verification Test Suite
+- **Category:** `analytics` / `backend-rules` / `mathematical-verification` / `test`
+- **Files Modified:**
+  - `test/progress_analytics_backend_rules_test.dart` (new 22-case comprehensive backend test suite verifying all 7 Progress Page feature boxes)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-162`)
+- **Summary:**
+  - Performed a full backend audit and mathematical verification of all 7 core feature boxes across `/analytics` and its sub-pages:
+    1. Hero Momentum & Study Streak Box (`_HeroMomentumHeader`): 5:00 AM study rollover boundary, streak continuity, yesterday tolerance, in-flight focus session inclusion, top focus subject aggregation with 12-char ellipsis truncation, cold start zero state.
+    2. Focus Leaderboard Arena Box (`_FocusLeaderboardSpecialBox` & `LeaderboardScreen`): 4 timeframe scales (Daily, Weekly, Monthly, Yearly), 10-tier career progression ladder (Intern to Professor), standing calculation and duration formatting.
+    3. Module Planner Hero Card & Pacing Engine (`_ModulePlannerHeroCard` & `StudyPlanAnalyticsPage`): unconfigured guard, unit-scoped video counting, ceiling division ETA calculations, on-track/overdue boundary conditions, zero remaining videos edge cases.
+    4. Today's Focus Tasks Section (`_TodayFocusTasksSection` & `DailyTasksAnalyticsPage`): TasksHubState precedence over legacy DailyTasksState, zero-division clamped completion ratios, workload estimation defaulting to 25m.
+    5. Focus Deep Work & Modality Breakdown (`_FocusDeepWorkCard` & `FocusTimerAnalyticsPage`): tri-modal classification (Video, Q-Bank, Notes), Concentric Donut zero-division defense, 24-hour chronotype binning.
+    6. 14-Week NEET Consistency Heatmap (`NeetConsistencyMatrix`): daily completed item aggregation parsing ISO strings and map dates, multi-asset aggregation (`videos + qbanks + notes`).
+    7. 19-Subject Clinical Mastery (`_SubjectMasteryHeroBanner` & `SubjectMasteryAnalyticsPage`): syllabus traversal across all subjects, multi-asset breakdown, grand syllabus completion ratio with zero division defense.
+  - Static analysis: 100% clean (`flutter analyze`: 0 errors, 0 warnings across entire project).
+  - Automated tests: 22/22 unit tests in `progress_analytics_backend_rules_test.dart` passed; 32/32 tests in existing analytics suites passed.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 54/54 total tests passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-161]` — Elevated Interactive In-Situ Hint Boxes & Stationery Catalogue Elevation
 - **Category:** `ui` / `in-situ-hints` / `catalogues` / `collapsible-boxes` / `stationery-design`
 - **Files Modified:**
