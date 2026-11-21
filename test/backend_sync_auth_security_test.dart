@@ -4,11 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:modulix/models/app_state.dart';
+import 'package:modulix/models/time_log.dart';
+import 'package:modulix/models/user_rank.dart';
+import 'package:modulix/providers/leaderboard_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/services/auth_service.dart';
 import 'package:modulix/services/database_service.dart';
 import 'package:modulix/services/sync_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
@@ -338,6 +343,51 @@ void main() {
       expect(emptyState.leaderboardDisplayName, isNull);
       expect(emptyState.editions, isEmpty);
       expect(emptyState.onboardingDone, isFalse);
+    });
+  });
+
+  group('Pillar 6: Auth-Powered Global Leaderboard & Cloud Sync Beta Invariants', () {
+    test('Leaderboard correctly computes user standing from genuine time logs', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final state = container.read(leaderboardProvider);
+      expect(state.isLoading, isFalse);
+      expect(state.userDailyStanding.totalSeconds, equals(0));
+      expect(state.dailyEntries.isNotEmpty, isTrue);
+
+      // Now log focus time via timeLogsProvider
+      final testLog = TimeLog(
+        id: 'test_log_auth_1',
+        subjectId: 'anatomy',
+        topicId: 'gross_anatomy',
+        topicType: 'video',
+        topicTitle: 'Thorax',
+        chapterName: 'Upper Limb',
+        durationSecs: 3600,
+        timestamp: DateTime.now(),
+      );
+
+      await container.read(timeLogsProvider.notifier).logTime(testLog);
+      await container.read(leaderboardProvider.notifier).refreshStandings();
+
+      final updatedState = container.read(leaderboardProvider);
+      expect(updatedState.userDailyStanding.totalSeconds, equals(3600));
+      expect(updatedState.userDailyStanding.level, equals(UserLevel.intern));
+    });
+
+    test('LeaderboardEntry formats duration correctly and tracks current user', () {
+      const entry = LeaderboardEntry(
+        id: 'user_123',
+        displayName: 'Dr. House',
+        totalSeconds: 7200,
+        rank: 1,
+        isCurrentUser: true,
+        level: UserLevel.juniorResident,
+      );
+
+      expect(entry.isCurrentUser, isTrue);
+      expect(entry.formattedDuration, equals('2h 0m'));
     });
   });
 }

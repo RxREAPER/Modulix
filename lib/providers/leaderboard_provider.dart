@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_rank.dart';
+import '../models/time_log.dart';
 import '../services/auth_service.dart';
 import '../services/metrics_service.dart';
 import 'app_state_provider.dart';
@@ -120,6 +121,11 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
             level: UserLevel.intern,
           ),
         )) {
+    _ref.listen<List<TimeLog>>(timeLogsProvider, (previous, next) {
+      if (previous != null && next.length != previous.length) {
+        refreshStandings();
+      }
+    });
     refreshStandings();
   }
 
@@ -214,6 +220,26 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
           remoteWeekly = parseList(bundleRes['weekly']);
           remoteMonthly = parseList(bundleRes['monthly']);
           remoteYearly = parseList(bundleRes['yearly']);
+
+          // Reconcile: If authenticated user's local verified study time exceeds remote profile, sync up
+          if (currentUserId != 'local_user' && currentUserId.isNotEmpty && userAllTimeSecs > 0) {
+            final serverTotal = (serverUserStanding?['total_secs'] as num?)?.toInt() ?? 0;
+            if (userAllTimeSecs > serverTotal) {
+              try {
+                await client.from('profiles').update({
+                  'daily_study_secs': userTodaySecs,
+                  'weekly_study_secs': userWeekSecs,
+                  'monthly_study_secs': userMonthSecs,
+                  'total_study_secs': userAllTimeSecs,
+                  'doctor_name': userDisplayName,
+                  'display_name': userDisplayName,
+                  'avatar_color_id': avatarColorId,
+                  'avatar_icon_id': avatarIconId,
+                  'updated_at': DateTime.now().toUtc().toIso8601String(),
+                }).eq('id', currentUserId);
+              } catch (_) {}
+            }
+          }
         }
       } catch (e) {
         debugPrint('[LeaderboardNotifier] Bundled RPC query exception, falling back: $e');

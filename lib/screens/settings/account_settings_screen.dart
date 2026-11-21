@@ -324,6 +324,81 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 80),
         children: [
+          // ── Cloud Sync Beta Informational Reassurance Banner ─────────────
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                width: 1.2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'BETA PREVIEW',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Cloud Sync (In Active Development)',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: activeTheme.inkForeground,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Modulix is built offline-first. All your study desk tasks, timers, and syllabus progress live safely in local SQLite on this phone. Multi-device sync is in active Beta development.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                    color: activeTheme.mutedText,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.shield_outlined, size: 14, color: activeTheme.mutedText),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Local JSON Backups available in Settings > Data & Privacy',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: activeTheme.mutedText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
           if (isAuthenticated && user != null) ...[
             // Authenticated Account Details Card
             Container(
@@ -605,7 +680,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        isDeviceActive ? 'Sync Now' : 'Sync Standby (Paused)',
+                        isDeviceActive ? 'Sync Now (Beta Preview)' : 'Sync Standby (Paused)',
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,

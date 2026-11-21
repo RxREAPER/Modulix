@@ -214,13 +214,42 @@ class _SyncDiagnosticsSheetState extends ConsumerState<SyncDiagnosticsSheet> {
                           color: AppTheme.accentPrimary,
                         ),
                       ),
-                      Text(
-                        'Cloud Sync Diagnostics',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: activeTheme.inkForeground,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Cloud Sync Diagnostics',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: activeTheme.inkForeground,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: const Text(
+                              'BETA',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                                color: Color(0xFFD97706),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

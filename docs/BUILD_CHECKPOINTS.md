@@ -47,6 +47,25 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-158]` — Per-User Auth Identity, Cloud Sync Beta Positioning & Live Auth-Powered Leaderboard
+- **Category:** `auth` / `leaderboard` / `sync` / `beta` / `identity` / `verification`
+- **Files Modified:**
+  - `lib/providers/time_log_provider.dart` (integrated `record_focus_session` Supabase RPC in `logTime`: authenticated focus sessions immediately and safely accumulate focus seconds in remote Supabase `profiles`)
+  - `lib/providers/leaderboard_provider.dart` (added auto-refresh listener on `timeLogsProvider`, and added offline-to-online study seconds reconciliation with Supabase profiles in `refreshStandings()`)
+  - `lib/screens/analytics/leaderboard_screen.dart` (added `_AuthLeaderboardStatusBanner`: displays interactive sign-in invitation for unauthenticated users, and verified "Live Global Ranking Active" status pill for authenticated users)
+  - `lib/screens/settings/settings_screen.dart` (repositioned account card with explicit `BETA` pill tag and subtitle confirming offline SQLite storage)
+  - `lib/screens/settings/account_settings_screen.dart` (added prominent `Cloud Sync (Beta Preview)` informational card reassuring users of offline-first local SQLite reliability, updated manual sync button to `Sync Now (Beta Preview)`)
+  - `lib/screens/settings/sync_diagnostics_sheet.dart` (added `BETA` pill badge to title header)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-158`)
+  - `test/backend_sync_auth_security_test.dart` (added Pillar 6 test suite covering auth-powered leaderboard standings, real-time focus log updates, and LeaderboardEntry formatting)
+- **Summary:**
+  - Re-architected Modulix's authentication and synchronization product strategy: promoted per-user authentication as the primary identity system, positioned cloud sync as an explicit Beta Preview, and connected authenticated users directly to the live global leaderboard.
+  - Authenticated students' focus sessions now directly populate their remote profile via `record_focus_session`, allowing genuine rankings against colleagues on the global leaderboard.
+  - Reassured users that all study data, timers, and progress remain 100% safely preserved locally in offline-first SQLite on their device.
+  - Static analysis: 0 errors, 0 warnings across all `lib/` and `test/` (`dart analyze lib/ test/`).
+  - Automated tests: 15/15 tests passed in `test/backend_sync_auth_security_test.dart`; 73/73 tests passed across all 9 test suites in the consolidated regression suite.
+- **Status:** Verified (`dart analyze`, `flutter test test/backend_sync_auth_security_test.dart`: 15/15 passed, consolidated suite: 73/73 passed)
+
 ### 🔖 `[CKPT-157]` — Major Backend Test, Auth Resilience, Outbox DLQ & Cloud Sync Security Hardening
 - **Category:** `backend` / `sync` / `auth` / `security` / `rls` / `dlq` / `verification`
 - **Files Modified:**

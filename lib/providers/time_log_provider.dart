@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/time_log.dart';
@@ -32,6 +34,25 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
     state = updated;
     try {
       await DatabaseService.instance.insertTimeLog(entry);
+
+      // If user is authenticated, post focus session to Supabase profiles via record_focus_session RPC
+      final auth = AuthService.instance;
+      if (auth.isAuthenticated && auth.client != null) {
+        final userId = auth.currentUserId;
+        if (userId != null && userId.isNotEmpty) {
+          unawaited(
+            auth.client!.rpc('record_focus_session', params: {
+              'p_user_id': userId,
+              'p_session_secs': entry.durationSecs,
+              'p_session_id': entry.id,
+            }).catchError((e) {
+              debugPrint('[TimeLogsNotifier] record_focus_session RPC error: $e');
+              return null;
+            }),
+          );
+        }
+      }
+
       if (_ref != null) {
         SyncService.instance.schedulePush(_ref);
       }

@@ -8,9 +8,12 @@ import '../../providers/leaderboard_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/analytics/editorial_podium.dart';
 import '../../widgets/analytics/personal_standing_dock.dart';
+import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/rank_badge.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/study_presence_service.dart';
+import '../auth/auth_screen.dart';
 
 /// Modulix Focus Leaderboard Screen.
 /// Displays Top 20 standings across Daily, Weekly, Monthly, and Yearly scales,
@@ -26,6 +29,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(appThemeDataProvider);
+    final isAuthenticated = ref.watch(isAuthenticatedProvider);
+    final user = ref.watch(currentUserProvider);
     final leaderboardState = ref.watch(leaderboardProvider);
     final activeScale = leaderboardState.activeScale;
     final entries = leaderboardState.currentEntries;
@@ -139,6 +144,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     : (MediaQuery.paddingOf(context).bottom + 100),
               ),
               children: [
+                // ── 0. Global Auth & Standing Status Banner ───────────────────
+                _AuthLeaderboardStatusBanner(
+                  isAuthenticated: isAuthenticated,
+                  user: user,
+                ),
+
                 // ── 1. Tactile 4-Way Spring Switcher ─────────────────────────
                 _TactileScaleSwitcher(
                   activeScale: activeScale,
@@ -642,3 +653,139 @@ class _LeaderboardRow extends StatelessWidget {
     );
   }
 }
+
+/// Informational & Authentication status banner for global leaderboard
+class _AuthLeaderboardStatusBanner extends StatelessWidget {
+  final bool isAuthenticated;
+  final dynamic user;
+
+  const _AuthLeaderboardStatusBanner({
+    required this.isAuthenticated,
+    required this.user,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isAuthenticated) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: AppTheme.accentPrimary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppTheme.accentPrimary.withValues(alpha: 0.22),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: AppTheme.accentPrimary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.public_rounded,
+                size: 16,
+                color: AppTheme.accentPrimary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Compete on Global Leaderboard',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.inkForeground,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sign in to post your verified study hours live.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.mutedText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ApplePressable(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                AuthScreen.show(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentPrimary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'Sign In',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final email = (user?.email as String?) ?? 'Doctor';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF10B981).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF10B981).withValues(alpha: 0.22),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: Color(0xFF10B981),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Global Ranking Active • Signed in as $email',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF047857),
+              ),
+            ),
+          ),
+          const Icon(
+            Icons.verified_rounded,
+            size: 14,
+            color: Color(0xFF10B981),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
