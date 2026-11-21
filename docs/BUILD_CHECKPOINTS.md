@@ -69,6 +69,26 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
+### 🔖 `[CKPT-164]` — Focus Timer Architecture Audit, Rules Test Suite & Display Hardening
+- **Category:** `timer` / `backend-rules` / `audio-mixer` / `flip-clock` / `overlay` / `test`
+- **Files Modified:**
+  - `lib/widgets/timer/mini_timer_overlay.dart` (fixed break phase display so `displaySeconds` renders `breakSecondsElapsed` across all timer modes)
+  - `lib/providers/focus_timer_provider.dart` (fixed `_computeRemaining` for `TimerMode.moduleLinked` to return `modulePresetMins * 60`)
+  - `test/focus_timer_backend_rules_test.dart` (new 23-case comprehensive unit test suite verifying all 7 Focus Timer feature pillars)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-164`)
+- **Summary:**
+  - Performed a full architectural audit and mathematical verification of all 7 Focus Timer pillars:
+    1. Timer Engine & State Machine: Clamped stepper boundaries (1–300m focus, 1–60m break, 1–12 cycles, 1–60m long break), mode switches (`pomodoro`, `countUp`, `moduleLinked`), universal count-up break with focus time preservation, cycle progression, and long break intervals.
+    2. Task Binding & Interlinking Synapse: Direct binding to `DailyDeskTask` and Tasks Hub `TaskItem`, conflict preemption prompts, in-situ header check-offs with animated strikethrough, clean unbinding, and idempotent multi-asset auto-completion.
+    3. Multi-Track Ambient Audio Mixer: 10 ambient tracks across 3 categories, 4 curated presets, independent volume controls, headphone unplug detection (`onAudioBecomingNoisy`), and timer lifecycle ducking.
+    4. Display & Waveform Telemetry: 13 thematic palettes with video loop support, dead-center monospace typography without drop shadows, 60Hz ECG waveform visualizer, and dynamic phase badges.
+    5. Zen Bedside Flip Clock: 50/50 split-flap mechanical cards on pure `#000000` black, OLED anti-burn-in micro-jitter ($\pm 2.5\text{px}$), Desk Mode 90° rotation, inactivity control sleep, and dynamic $< 1\text{h}$ vs $\ge 1\text{h}$ digit layouts.
+    6. Reliability & Doze Defense: Deep Doze piercer (`AlarmClockService.setAlarmClock`), OEM battery optimization guide sheet, live persistent chronometer notification, and Supabase Realtime study lounge presence.
+    7. Session Completion & SQLite Logging: 0-second recording defense, subject/topic normalization, `TimeLog` SQLite persistence, summary dialog next actions, and background sync queuing.
+  - Resolved two logic inconsistencies: `MiniTimerOverlay` break phase time resolution and `_computeRemaining` module-linked preset calculation.
+  - Static analysis: 100% clean (`flutter analyze`: 0 errors, 0 warnings across entire project).
+  - Automated tests: 23/23 tests in `focus_timer_backend_rules_test.dart` passed; 36/36 focus timer suite tests passed (100% green).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 36/36 passed) (Pending APK Build)
 
 ### 🔖 `[CKPT-163]` — Dynamic Module Planner Hero Card Pacing Status Synchronization
 - **Category:** `analytics` / `ui` / `pacing-engine` / `metrics`

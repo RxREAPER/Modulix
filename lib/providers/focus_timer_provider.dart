@@ -1291,7 +1291,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       case TimerMode.pomodoro:
         return state.pomodoroPresetMins * 60;
       case TimerMode.moduleLinked:
-        return state.pomodoroPresetMins * 60;
+        return state.modulePresetMins * 60;
       case TimerMode.countUp:
         return 0;
     }
