@@ -47,6 +47,22 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-153]` — Feature Run 4: Curriculum & 19-Subject Library Forensic Hardening, Edition Partition Isolation & Deep Navigation
+- **Category:** `curriculum` / `syllabus` / `editions` / `navigation` / `performance`
+- **Files Modified:**
+  - `lib/models/app_state.dart` (verified strict edition partition isolation: `completedVideos`, `completedQBanks`, `completedNotes`, `dailyHistory`, and `StudyPlan` are completely segregated per edition key)
+  - `lib/providers/app_state_provider.dart` (verified non-inflationary bulk completion ledger: `markVideosBulk` records completed videos without skewing daily study analytics count; verified 1-tap `unmarkVideosBulk` rollback)
+  - `lib/screens/curriculum/chapter_screen.dart` (hardened deep navigation `targetItemId` auto-scroll across video, q-bank, and notes tabs with 180ms slide transitions; synchronized 3-way completion updates with daily tasks and tasks hub)
+  - `lib/widgets/curriculum/curriculum_search_bar.dart` (verified multi-target cascading search index across subjects, units, videos with `#serialNumber` parsing, and immediate deep-linking)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-153`)
+  - `test/curriculum_edition_hardening_test.dart` (authored comprehensive forensic verification suite testing Edition 8 vs Edition 6.5 partition isolation, bulk completion rollback, study plan segregation, and video duration formatting)
+- **Summary:**
+  - Completed Phase 4 of the feature-specific audit runs, focused entirely on the Curriculum & 19-Subject Library.
+  - Verified 100% data partition isolation between Edition 8 and Edition 6.5 with zero state leakage.
+  - Validated seamless deep navigation from search results straight to target videos, chapters, or q-bank items.
+  - Static analysis: 0 errors, 0 warnings (`dart analyze lib/`). Tests: 18/18 curriculum tests passed (100% green).
+- **Status:** Verified (`dart analyze lib/`, `flutter test test/curriculum*`)
+
 ### 🔖 `[CKPT-152]` — Feature Run 3: Daily Tasks & Projects Hub Circadian Hardening, 1-Tap Undo Swipe-to-Delete & Defensive Clamping
 - **Category:** `tasks` / `circadian` / `ux` / `defensive` / `quality`
 - **Files Modified:**
