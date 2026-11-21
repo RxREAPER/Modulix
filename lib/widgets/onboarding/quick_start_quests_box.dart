@@ -131,48 +131,50 @@ class QuickStartQuestsBox extends ConsumerWidget {
         children: [
           // ── Header Row ────────────────────────────────────────────────────
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7.5),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.35),
-                        width: 1.0,
+              Container(
+                padding: const EdgeInsets.all(7.5),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.35),
+                    width: 1.0,
+                  ),
+                ),
+                child: Icon(Icons.auto_awesome_rounded, size: 16, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'RESIDENT QUICK-START',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                        color: accent,
                       ),
                     ),
-                    child: Icon(Icons.auto_awesome_rounded, size: 16, color: accent),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'RESIDENT QUICK-START',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                          color: accent,
-                        ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Build your clinical study rhythm',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.0,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Build your clinical study rhythm',
-                        style: TextStyle(
-                          fontSize: 13.0,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Row(
                 children: [
                   // Progress Pill

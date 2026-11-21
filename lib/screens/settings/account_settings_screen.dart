@@ -358,12 +358,16 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'Cloud Sync (In Active Development)',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: activeTheme.inkForeground,
+                    Expanded(
+                      child: Text(
+                        'Cloud Sync (In Active Development)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: activeTheme.inkForeground,
+                        ),
                       ),
                     ),
                   ],

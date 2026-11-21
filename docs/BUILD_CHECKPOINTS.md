@@ -70,6 +70,22 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
 
+### 🔖 `[CKPT-160]` — High-DPI UI Overflow Hardening, Unified Debug-Release Keystore Signing & Gradle JVM Optimization
+- **Category:** `ui` / `overflow` / `device-verification` / `build` / `gradle` / `signing`
+- **Files Modified:**
+  - `lib/widgets/onboarding/quick_start_quests_box.dart` (fixed 43px horizontal overflow on 560 DPI displays by wrapping title Column in `Expanded` with `maxLines: 1` and `TextOverflow.ellipsis`)
+  - `lib/screens/settings/settings_screen.dart` (fixed 4.3px horizontal overflow in `_AccountCard` by wrapping `Text('Account & Sync')` in `Flexible` with `TextOverflow.ellipsis`)
+  - `lib/screens/settings/account_settings_screen.dart` (wrapped `Cloud Sync (In Active Development)` title in `Expanded` with truncation ellipsis)
+  - `android/app/build.gradle.kts` (configured `buildTypes.debug` to utilize `signingConfigs.getByName("release")` whenever `upload-keystore.jks` and `key.properties` exist, permanently unifying signatures between debug and release builds)
+  - `android/gradle.properties` (optimized JVM heap from `-Xmx1536m` to `-Xmx1024m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=64m` to prevent Linux OOM daemon termination on 3.7GB RAM host)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-160`)
+- **Summary:**
+  - Resolved physical device installation signature conflict (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) by aligning debug build signing configuration with the permanent release keystore.
+  - Eliminated high-DPI (560 DPI) `RenderFlex` overflows in `QuickStartQuestsBox` header and Settings screens through responsive constraints and single-line ellipsis handling.
+  - Stabilized Gradle compilation on constrained host memory.
+  - Deployed debug APK onto connected physical device (`OnePlus CPH2691`, `ba009d81`) and visually verified clean rendering, smooth collapsible animations, and reactive quest progression.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, on-device screencap verification clean) (Pending APK Build)
+
 ### 🔖 `[CKPT-159]` — Elevated Box Design, Morphing Hint Boxes & Resident Quick-Start Quests
 - **Category:** `onboarding` / `ui` / `animations` / `first-time-users` / `habit-quests` / `boxes`
 - **Files Modified:**

@@ -367,13 +367,17 @@ class _AccountCard extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'Account & Sync',
-                        style: TextStyle(
-                          fontSize: 15.0,
-                          fontWeight: FontWeight.w600,
-                          color: activeTheme.inkForeground,
+                      Flexible(
+                        child: Text(
+                          'Account & Sync',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.w600,
+                            color: activeTheme.inkForeground,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
