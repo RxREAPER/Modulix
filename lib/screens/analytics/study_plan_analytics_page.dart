@@ -118,7 +118,7 @@ class _StudyPlanAnalyticsPageState
 
     // Filter chapters
     final filteredChapters = chapterStats.where((ch) {
-      final pct = ch['percent'] as double;
+      final pct = (ch['percent'] as num?)?.toDouble() ?? 0.0;
       switch (_selectedFilterIndex) {
         case 1:
           return pct > 0.0 && pct < 1.0; // In Progress

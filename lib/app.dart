@@ -104,22 +104,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                   state: state,
                   child: const HomeScreen(),
                 ),
-                routes: [
-                  GoRoute(
-                    path: 'planner',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const PlannerScreen(),
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'daily-tasks',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const DailyTasksScreen(),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -136,6 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
                 routes: [
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: ':subjectId',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -192,6 +177,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
                 routes: [
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'plan-insights',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -199,6 +185,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'focus-analytics',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -206,6 +193,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'tasks-analytics',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -213,6 +201,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'subject-mastery',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -220,6 +209,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'leaderboard',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -245,6 +235,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
                 routes: [
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'profile',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -252,6 +243,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'account',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -259,6 +251,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'theme-studio',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -266,6 +259,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'syllabus-edition',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -273,6 +267,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'notifications',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -284,6 +279,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     redirect: (_, __) => '/settings/notifications',
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'guide',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -291,6 +287,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'privacy',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -298,6 +295,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'about',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -305,6 +303,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'auth',
                     pageBuilder: (context, state) => _buildSlideUpTransitionPage(
                       state: state,
@@ -356,6 +355,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: const ModuleTasksScreen(),
         ),
       ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/daily-tasks',
+        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+          state: state,
+          child: const DailyTasksScreen(),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/planner',
+        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+          state: state,
+          child: const PlannerScreen(),
+        ),
+      ),
+
       GoRoute(
         path: '/auth',
         redirect: (_, __) => '/settings/auth',

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../config/app_metadata.dart';
 import '../../models/app_state.dart';
+
 import '../../providers/app_state_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
@@ -718,7 +720,7 @@ class _ResourcesGroup extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              'v1.36.0',
+              'v${AppMetadata.currentVersion}',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,

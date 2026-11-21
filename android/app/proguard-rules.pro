@@ -18,8 +18,14 @@
 # SQLite / sqflite plugin
 -keep class com.tekartik.sqflite.** { *; }
 
-# Flutter Local Notifications
+# Flutter Local Notifications & Gson reflection signatures
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.google.gson.** { *; }
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
+
 
 # Audio Players
 -keep class xyz.luan.audioplayers.** { *; }

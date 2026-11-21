@@ -158,7 +158,7 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
       if (historyJson != null) {
         try {
           history = (jsonDecode(historyJson) as Map<String, dynamic>)
-              .map((k, v) => MapEntry(k, v as int));
+              .map((k, v) => MapEntry(k, (v as num?)?.toInt() ?? 0));
         } catch (_) {
           history = {};
         }

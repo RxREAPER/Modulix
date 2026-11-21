@@ -105,7 +105,10 @@ class _FocusTimerAnalyticsPageState
 
     final double maxHours = dailyData.fold<double>(
       4.0,
-      (max, d) => (d['hours'] as double) > max ? (d['hours'] as double) : max,
+      (max, d) {
+        final h = (d['hours'] as num?)?.toDouble() ?? 0.0;
+        return h > max ? h : max;
+      },
     );
 
     return Scaffold(
@@ -409,7 +412,7 @@ class _FocusTimerAnalyticsPageState
                                 ),
                                 borderData: FlBorderData(show: false),
                                 barGroups: List.generate(dailyData.length, (i) {
-                                  final h = dailyData[i]['hours'] as double;
+                                  final h = (dailyData[i]['hours'] as num?)?.toDouble() ?? 0.0;
                                   final isSelected = _touchedBarIndex == i;
                                   return BarChartGroupData(
                                     x: i,
@@ -534,7 +537,7 @@ class _FocusTimerAnalyticsPageState
                                   LineChartBarData(
                                     spots: List.generate(
                                       dailyData.length,
-                                      (i) => FlSpot(i.toDouble(), dailyData[i]['hours'] as double),
+                                      (i) => FlSpot(i.toDouble(), (dailyData[i]['hours'] as num?)?.toDouble() ?? 0.0),
                                     ),
                                     isCurved: true,
                                     curveSmoothness: 0.28,

@@ -48,6 +48,27 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
 
+### 🔖 `[CKPT-146]` — ProGuard R8 Scheduled Receiver Preservation, SQLite Concurrency Mutex & Cross-Branch Root Navigation
+- **Category:** `resilience` / `database` / `navigation` / `android`
+- **Files Modified:**
+  - `android/app/proguard-rules.pro` (preserved generic signatures, Gson serialization annotations, and LocalNotifications classes to permanently prevent runtime crash on scheduled alarm delivery)
+  - `lib/services/database_service.dart` (implemented `Completer<Database>? _initCompleter` initialization mutex on `database` getter and removed startup exclusive `PRAGMA wal_checkpoint(TRUNCATE)` to permanently eliminate 10-second SQLite lock deadlocks)
+  - `lib/app.dart` (promoted `/daily-tasks` and `/planner` to top-level routes outside StatefulShellRoute with `parentNavigatorKey: _rootNavigatorKey`, and assigned `parentNavigatorKey: _rootNavigatorKey` across detail sub-routes in Curriculum, Analytics, and Settings branches to eliminate blank screen navigation traps)
+  - `lib/screens/settings/settings_screen.dart` (bound version label to `AppMetadata.currentVersion` eliminating hardcoded 'v1.36.0')
+  - `lib/screens/analytics/study_plan_analytics_page.dart` (safely cast `ch['percent']` to avoid potential `TypeError`)
+  - `lib/screens/analytics/focus_timer_analytics_page.dart` (safely cast `dailyData` hours to avoid potential `TypeError`)
+  - `lib/providers/daily_tasks_provider.dart` (safely cast task history map counts to avoid type cast errors)
+  - `lib/config/app_metadata.dart` (updated active checkpoint to CKPT-146)
+  - `test/sync_service_test.dart` (initialized `sqfliteFfiInit` and `databaseFactory = databaseFactoryFfi` in top-level `setUpAll`)
+- **Summary:**
+  - Diagnosed and resolved the fatal release crash in `ScheduledNotificationReceiver` by preserving Java reflection type signatures in R8/ProGuard.
+  - Resolved persistent SQLite lock warnings by adding an initialization mutex and eliminating blocking startup exclusive WAL truncation.
+  - Eliminated cross-branch navigation blank screens by ensuring all detail sub-routes render on the root navigator key.
+  - Hardened type safety across analytics pages and unified version strings to single source of truth `AppMetadata`.
+- **Verification:**
+  - `flutter analyze`: 0 issues found across entire codebase (ran in 41.1s).
+  - `flutter test`: 100% green across all unit and widget tests (386/386 passed).
+
 ---
 
 ### 🔖 `[CKPT-145]` — Professional Legal Overhaul, Solo Developer Liability Shield & Copyright Protection

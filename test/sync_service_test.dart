@@ -16,6 +16,11 @@ import 'package:modulix/services/sync_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
   group('SyncService & Additive Merge Unit Tests', () {
     late SyncService syncService;
 

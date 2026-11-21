@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -19,14 +21,27 @@ class DatabaseService {
   static DatabaseService get instance => _instance ??= DatabaseService._();
 
   Database? _db;
+  Completer<Database>? _initCompleter;
 
   DatabaseService._();
 
   Future<Database> get database async {
     if (_db != null && _db!.isOpen) return _db!;
-    _db = await _initDb();
-    return _db!;
+    if (_initCompleter != null) return _initCompleter!.future;
+    final completer = Completer<Database>();
+    _initCompleter = completer;
+    try {
+      _db = await _initDb();
+      completer.complete(_db);
+      return _db!;
+    } catch (e, st) {
+      completer.completeError(e, st);
+      rethrow;
+    } finally {
+      _initCompleter = null;
+    }
   }
+
 
   @visibleForTesting
   void setTestDatabase(Database? testDb) {
@@ -157,12 +172,6 @@ class DatabaseService {
 
     // Run legacy migration if needed
     await _migrateLegacyPreferences(db);
-
-    // Compact storage and truncate WAL on startup to keep footprint minimal (< 1MB)
-    try {
-      await db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
-      await db.execute('PRAGMA incremental_vacuum;');
-    } catch (_) {}
 
     return db;
   }
