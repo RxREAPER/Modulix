@@ -89,6 +89,7 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
   void dispose() {
     _sleepTimer?.cancel();
     _burnInTimer?.cancel();
+    WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }

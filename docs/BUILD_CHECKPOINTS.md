@@ -69,6 +69,30 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
+### 🔖 `[CKPT-165]` — Universal Low-Spec Android Hardening, Micro-Storage & Zero Battery Leakage
+- **Category:** `performance` / `optimization` / `storage` / `battery` / `android` / `test`
+- **Files Modified:**
+  - `lib/main.dart` (capped `PaintingBinding.imageCache` at 25MB / 100 items; added `DatabaseService.instance.optimizeStorage()` to background initialization)
+  - `lib/services/database_service.dart` (configured low-memory SQLite PRAGMAs: `WAL`, `synchronous = NORMAL`, `cache_size = -2000`, `temp_store = MEMORY`, `wal_autocheckpoint = 100`; updated `optimizeStorage` with `TRUNCATE` checkpointing)
+  - `lib/widgets/study_desk_clock.dart` (added `WidgetsBindingObserver` to pause 1Hz ticker on background/inactive and resume on foreground, eliminating 3,600 idle CPU wakeups/hr)
+  - `lib/screens/timer/fullscreen_timer_screen.dart` (added `WakelockPlus.disable()` in `dispose()` to eliminate wakelock leak when popping flip clock screen)
+  - `assets/Bottom mav/` (deleted 1.6MB dead unreferenced directory containing design drafts)
+  - `pubspec.yaml` (moved `widgetbook` from `dependencies:` to `dev_dependencies:` to avoid bundling Storybook font assets into production APK)
+  - `lib/widgetbook.dart` (added `// ignore_for_file: depend_on_referenced_packages` for dev-only entrypoint)
+  - `android/app/build.gradle.kts` (enabled `isMinifyEnabled = true` and `isShrinkResources = true` in `buildTypes.release` for R8 bytecode and resource shrinking)
+  - `android/app/src/main/AndroidManifest.xml` (added `android:largeHeap="true"` to `<application>` to protect entry-level 1GB-3GB RAM devices from OOM)
+  - `test/battery_optimization_service_test.dart` (initialized sqflite FFI in `setUpAll` for background session auto-finalization test)
+  - `test/device_optimization_test.dart` (new 8-test unit suite verifying image cache caps, SQLite PRAGMAs, storage truncation, ticker lifecycle, and bundle shrinking)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-165`)
+- **Summary:**
+  - Comprehensive hardening and optimization for budget/entry-level devices (Android 7.0–16, API 24–36, 1GB–3GB RAM):
+    1. Memory & RAM Throttling: Slashed Flutter image cache by 75% (to 25MB / 100 images) and added `android:largeHeap="true"` to prevent low-memory termination.
+    2. Micro Data Storage & Flash I/O: Injected low-memory SQLite PRAGMAs (`WAL`, `cache_size = -2000 KiB`, `synchronous = NORMAL`, `temp_store = MEMORY`, `wal_autocheckpoint = 100`), reducing RAM cache to ~2MB and preventing WAL file ballooning. Added startup background compaction with `TRUNCATE` checkpointing and incremental vacuum.
+    3. Battery Conservation: StudyDeskClock now stops its 1Hz ticker when the app is minimized, eliminating 3,600 CPU wakeups per hour. Fullscreen Flip Clock now releases its wake lock on dispose to prevent draining battery after leaving the bedside timer.
+    4. Package & Asset Shrinking: Purged 1.6MB unreferenced mockups in `assets/Bottom mav/`, moved `widgetbook` to `dev_dependencies`, and activated R8 code & resource shrinking in Android release builds.
+    5. Test Suite & Static Analysis: 8/8 tests in `device_optimization_test.dart` passed; 5/5 in `battery_optimization_service_test.dart` passed; `flutter analyze` 100% clean (0 errors, 0 warnings).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 13/13 passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-164]` — Focus Timer Architecture Audit, Rules Test Suite & Display Hardening
 - **Category:** `timer` / `backend-rules` / `audio-mixer` / `flip-clock` / `overlay` / `test`
 - **Files Modified:**

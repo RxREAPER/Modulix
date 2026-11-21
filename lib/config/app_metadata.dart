@@ -16,7 +16,7 @@ class AppMetadata {
   static const String fullVersionString = 'v$currentVersion (Build $buildNumber)';
 
   /// Active build checkpoint ledger ID.
-  static const String checkpoint = 'CKPT-164';
+  static const String checkpoint = 'CKPT-165';
 
 
   /// Official landing page & account portal URL.

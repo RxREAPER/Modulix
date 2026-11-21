@@ -92,6 +92,11 @@ class DatabaseService {
       onConfigure: (db) async {
         try {
           await db.execute('PRAGMA foreign_keys = ON;');
+          await db.execute('PRAGMA journal_mode = WAL;');
+          await db.execute('PRAGMA synchronous = NORMAL;');
+          await db.execute('PRAGMA cache_size = -2000;'); // Cap SQLite memory cache to ~2MB
+          await db.execute('PRAGMA temp_store = MEMORY;');
+          await db.execute('PRAGMA wal_autocheckpoint = 100;'); // Checkpoint every ~400KB to prevent WAL ballooning
         } catch (_) {}
       },
       onCreate: (db, version) async {
@@ -645,7 +650,7 @@ class DatabaseService {
   Future<void> optimizeStorage() async {
     try {
       final db = await database;
-      await db.rawQuery('PRAGMA wal_checkpoint(PASSIVE);');
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE);');
       await db.execute('PRAGMA incremental_vacuum;');
     } catch (_) {}
   }

@@ -30,6 +30,12 @@ void main() async {
     return true; // handled
   };
 
+  // Low-Spec Android & Universal RAM Optimization:
+  // Cap PaintingBinding imageCache at 25MB / 100 items (default is 100MB / 1000 items)
+  // to prevent OOM / LMK terminations on 1GB-3GB RAM budget phones.
+  PaintingBinding.instance.imageCache.maximumSize = 100;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 25 << 20;
+
   // Initialize critical local storage & database in parallel
   await Future.wait([
     StorageService.init(),
@@ -70,5 +76,12 @@ Future<void> _initBackgroundServices() async {
     await CrashReportingService.instance.init();
   } catch (e) {
     debugPrint('[Analytics/CrashReporting] Init error: $e');
+  }
+
+  // Optimize SQLite storage footprint & flush WAL in background
+  try {
+    await DatabaseService.instance.optimizeStorage();
+  } catch (e) {
+    debugPrint('[DatabaseService] Storage optimization error: $e');
   }
 }

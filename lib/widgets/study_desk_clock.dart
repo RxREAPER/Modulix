@@ -27,14 +27,20 @@ class StudyDeskClock extends StatefulWidget {
   State<StudyDeskClock> createState() => _StudyDeskClockState();
 }
 
-class _StudyDeskClockState extends State<StudyDeskClock> {
+class _StudyDeskClockState extends State<StudyDeskClock> with WidgetsBindingObserver {
   late DateTime _time;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _time = DateTime.now();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() {
@@ -44,9 +50,30 @@ class _StudyDeskClockState extends State<StudyDeskClock> {
     });
   }
 
+  void _stopTimer() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      // Eliminate background CPU wakeups and conserve battery
+      _stopTimer();
+    } else if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        setState(() {
+          _time = DateTime.now();
+        });
+      }
+      _startTimer();
+    }
+  }
+
   @override
   void dispose() {
-    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopTimer();
     super.dispose();
   }
 
