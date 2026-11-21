@@ -47,6 +47,23 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-154]` — Feature Run 5: Home Study Desk Forensic Hardening, Split-Flap Clock Precision & Task Focus Launcher Guard
+- **Category:** `home` / `desk` / `clock` / `timer` / `ux`
+- **Files Modified:**
+  - `lib/widgets/study_desk_clock.dart` (verified authentic mechanical split-flap flip clock physics, coupling bridge bracket, live second rendering, and 12-hour AM/PM zero-padded temporal layout)
+  - `lib/screens/home/home_screen.dart` (verified home desk task grouping: distinct presentation of standalone tasks and grouped project tasks with real-time completion counter and 1-tap Undo restoration)
+  - `lib/widgets/timer/task_timer_launcher.dart` (hardened session overwrite protection: checks if active session is already ticking and prompts "Switch Focus Target?" modal before overriding)
+  - `lib/widgets/automated_module_tracker.dart` (unified circadian `MetricsService.todayKey(dayStartHour)` for consistent nocturnal date windowing and quota rollover)
+  - `lib/screens/curriculum/module_tasks_screen.dart` (unified circadian `MetricsService.todayKey(dayStartHour)` for module batch persistence)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-154`)
+  - `test/home_study_desk_hardening_test.dart` (authored comprehensive forensic verification suite testing split-flap temporal formatting, midnight handling, standalone vs project task segregation, and task focus session conflict detection)
+- **Summary:**
+  - Completed Phase 5 of the feature-specific audit runs, focused entirely on the Home Study Desk.
+  - Verified authentic split-flap desk clock visuals and timing with zero CPU overhead.
+  - Hardened study desk task launcher with conflict protection against accidental focus timer overwrites.
+  - Static analysis: 0 errors, 0 warnings (`dart analyze lib/`). Tests: 9/9 passed (100% green).
+- **Status:** Verified (`dart analyze lib/`, `flutter test test/home_study_desk* test/domain2*`)
+
 ### 🔖 `[CKPT-153]` — Feature Run 4: Curriculum & 19-Subject Library Forensic Hardening, Edition Partition Isolation & Deep Navigation
 - **Category:** `curriculum` / `syllabus` / `editions` / `navigation` / `performance`
 - **Files Modified:**

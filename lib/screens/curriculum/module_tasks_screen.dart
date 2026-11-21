@@ -11,6 +11,7 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/daily_tasks_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/syllabus_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../services/tour/app_tour_controller.dart';
@@ -226,9 +227,7 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
 
           // Day Window Calculation linked to start of the day setting
           final dayStartHour = appState.dayStartHour;
-          final now = DateTime.now().subtract(Duration(hours: dayStartHour));
-          final todayKey =
-              '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+          final todayKey = MetricsService.todayKey(dayStartHour);
 
           final targetQuota = plan.videosPerDay ?? 4;
 

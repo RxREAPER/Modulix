@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
 import '../models/syllabus.dart';
 import '../providers/app_state_provider.dart';
+import '../services/metrics_service.dart';
 import '../theme/app_theme.dart';
 import 'curriculum/subject_sketch_icon.dart';
 import 'animations/apple_pressable.dart';
@@ -64,9 +65,7 @@ class AutomatedModuleTracker extends ConsumerWidget {
     final dayStartHour = ref.watch(
       appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5),
     );
-    final now = DateTime.now().subtract(Duration(hours: dayStartHour));
-    final todayKey =
-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final todayKey = MetricsService.todayKey(dayStartHour);
 
     final targetQuota = plan.videosPerDay ?? 4;
 
