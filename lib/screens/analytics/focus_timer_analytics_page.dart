@@ -80,7 +80,6 @@ class _FocusTimerAnalyticsPageState
     };
 
     // Calculate daily bars
-    final now = DateTime.now();
     final List<Map<String, dynamic>> dailyData = [];
 
     for (int i = daysCount - 1; i >= 0; i--) {
@@ -90,7 +89,7 @@ class _FocusTimerAnalyticsPageState
 
       int daySecs = 0;
       for (final log in timeLogs) {
-        if (log.timestamp.isAfter(dayStart) && log.timestamp.isBefore(dayEnd)) {
+        if (!log.timestamp.isBefore(dayStart) && log.timestamp.isBefore(dayEnd)) {
           daySecs += log.durationSecs;
         }
       }
@@ -591,9 +590,9 @@ class _FocusTimerAnalyticsPageState
             // ── 4. Recent Focus Sessions Log ───────────────────────────────
             Builder(
               builder: (context) {
-                final todayStart = DateTime(now.year, now.month, now.day);
+                final todayStart = effectiveTodayStart;
                 final yesterdayStart = todayStart.subtract(const Duration(days: 1));
-                final weekStart = todayStart.subtract(Duration(days: now.weekday - 1));
+                final weekStart = MetricsService.studyWeekStart(dayStartHour);
 
                 final filteredLogs = timeLogs.where((log) {
                   switch (_recentDateFilterIndex) {

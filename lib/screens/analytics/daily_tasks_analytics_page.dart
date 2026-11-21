@@ -9,6 +9,7 @@ import '../../models/task_project.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/animations/page_entrance.dart';
 import '../../widgets/animations/apple_pressable.dart';
@@ -145,7 +146,7 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
             final k = DateFormat('yyyy-MM-dd').format(d);
             final dayCount = hubState.tasks.where((t) {
               if (!t.isCompleted || t.completedAt == null) return false;
-              final compDateKey = DateFormat('yyyy-MM-dd').format(t.completedAt!);
+              final compDateKey = MetricsService.todayKey(dayStartHour, t.completedAt);
               return compDateKey == k;
             }).length;
 

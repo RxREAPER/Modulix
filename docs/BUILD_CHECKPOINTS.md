@@ -47,6 +47,21 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-150]` — Feature Run 1: Analytics Suite Deep Hardening & 5:00 AM Night-Owl Cohesion
+- **Category:** `analytics` / `quality` / `boundaries` / `chronotype`
+- **Files Modified:**
+  - `lib/screens/analytics/analytics_screen.dart` (upgraded `_aggregateDailyCompleted` to pass `appState.dayStartHour` and parse ISO timestamps via `MetricsService.todayKey`, attributing midnight-to-5:00 AM Q-Banks and Notes to the active study day)
+  - `lib/screens/analytics/daily_tasks_analytics_page.dart` (synchronized 14-day task activity matrix completion keys via `MetricsService.todayKey(dayStartHour, t.completedAt)`, eliminating date misalignment for late-night study sessions)
+  - `lib/screens/analytics/focus_timer_analytics_page.dart` (enforced inclusive half-open interval `!isBefore(dayStart) && isBefore(dayEnd)` in daily bar charts and harmonized Recent Focus Sessions filters with `effectiveTodayStart` and `studyWeekStart`)
+  - `lib/config/app_metadata.dart` (advanced checkpoint to CKPT-150)
+- **Summary:**
+  - Completed Phase 1 of the feature-specific audit runs, dedicated entirely to the Analytics & Cognitive Intelligence Suite.
+  - Eliminated circadian date-shifting bugs across consistency heatmaps, tasks velocity bars, and recent focus session filters.
+  - Verified against 29 targeted analytics unit, widget, and architectural test suites.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 100% green across all analytics test suites.
+
 ### 🔖 `[CKPT-149]` — Holy Grail Hardening: Timer Conflict Resolution, Bulk Complete Undo Guarantees & Seamless Audio Fading
 - **Category:** `quality` / `timer` / `tasks` / `curriculum` / `audio`
 - **Files Modified:**

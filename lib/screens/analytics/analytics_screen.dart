@@ -43,19 +43,21 @@ class AnalyticsScreen extends ConsumerWidget {
     return '0m';
   }
 
-  static Map<String, int> _aggregateDailyCompleted(Map<String, dynamic> completedItems) {
+  static Map<String, int> _aggregateDailyCompleted(
+    Map<String, dynamic> completedItems, [
+    int dayStartHour = 5,
+  ]) {
     final map = <String, int>{};
     for (final val in completedItems.values) {
+      DateTime? dt;
       if (val is String && val.isNotEmpty) {
-        final key = val.split('T').first;
-        if (key.length == 10) {
-          map[key] = (map[key] ?? 0) + 1;
-        }
+        dt = DateTime.tryParse(val);
       } else if (val is Map && val['date'] != null) {
-        final key = val['date'].toString().split('T').first;
-        if (key.length == 10) {
-          map[key] = (map[key] ?? 0) + 1;
-        }
+        dt = DateTime.tryParse(val['date'].toString());
+      }
+      if (dt != null) {
+        final key = MetricsService.todayKey(dayStartHour, dt);
+        map[key] = (map[key] ?? 0) + 1;
       }
     }
     return map;
@@ -343,8 +345,14 @@ class AnalyticsScreen extends ConsumerWidget {
             // ── Consistency Matrix Section ─────────────────────────────────
             NeetConsistencyMatrix(
               dailyVideos: edition.dailyHistory,
-              dailyQBanks: _aggregateDailyCompleted(edition.completedQBanks),
-              dailyNotes: _aggregateDailyCompleted(edition.completedNotes),
+              dailyQBanks: _aggregateDailyCompleted(
+                edition.completedQBanks,
+                appState.dayStartHour,
+              ),
+              dailyNotes: _aggregateDailyCompleted(
+                edition.completedNotes,
+                appState.dayStartHour,
+              ),
               accentColor: AppTheme.accentPrimary,
               weeksCount: 14,
             ),
