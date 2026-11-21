@@ -22,6 +22,7 @@ import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
+import '../../widgets/onboarding/quick_start_quests_box.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -154,6 +155,9 @@ class HomeScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 18),
                         child: RepaintBoundary(child: StudyDeskClock(doctorName: doctorName)),
                       ),
+
+                      // Resident Quick-Start Quests (Habit-building Onboarding Quests)
+                      const QuickStartQuestsBox(),
 
                       // ③ Today's Tasks Section
                       const Padding(

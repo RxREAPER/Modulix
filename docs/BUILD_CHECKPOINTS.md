@@ -47,6 +47,24 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-159]` — Elevated Box Design, Morphing Hint Boxes & Resident Quick-Start Quests
+- **Category:** `onboarding` / `ui` / `animations` / `first-time-users` / `habit-quests` / `boxes`
+- **Files Modified:**
+  - `lib/widgets/in_situ_hint_pill.dart` (elevated from blunt dismiss pill into a morphing, collapsible Modulix Feature Hint Box with two fluid states: expanded stationery box with accent badge & collapse toggle [✕], and minimized floating capsule `[ 💡 Tip ▾ ]` that re-expands on tap)
+  - `lib/providers/quick_start_provider.dart` (new Riverpod state notifier tracking 4 habit milestones: daily target, focus session, curriculum exploration, and desk clock personalization; auto-syncs with live task/timer states and persists dismissal/collapse states)
+  - `lib/widgets/onboarding/quick_start_quests_box.dart` (new hero habit card on Home Desk featuring real-time progress bar, animated checkmarks, collapse toggle [—], actionable task/timer/curriculum jump actions, and celebratory completion banner)
+  - `lib/screens/home/home_screen.dart` (embedded `QuickStartQuestsBox` seamlessly between Hero Desk Clock and Today's Tasks)
+  - `lib/widgets/tasks/project_setup_catalogue_sheet.dart` (elevated `_buildCollapsedSummary` to modern box styling with `ApplePressable`, smooth `AnimatedSize` transitions, and refined typography)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-159`)
+  - `test/in_situ_hint_pill_test.dart` (verified backwards compatibility and expanded/collapsed states)
+  - `test/quick_start_quests_test.dart` (authored comprehensive test suite covering 4 quests, collapse toggle, celebratory completion banner, and clear desk dismissal)
+- **Summary:**
+  - Solved the first-time user vs regular user state divide by introducing the "Resident Quick-Start Quests" system on the Home Desk: newcomers receive clear, actionable, habit-forming study milestones with instant gratification, while regular users enjoy an uncluttered, distraction-free study desk.
+  - Upgraded all cross-marked temporary boxes into morphing collapsible boxes matching the bespoke Modulix stationery aesthetic (translucent obsidian in dark, ivory parchment in light, hairline sketch border, tactile spring pressables).
+  - Modernized project setup catalogue steps with smooth `AnimatedSize` transitions and Apple-grade micro-interactions.
+  - Automated verification: 20/20 tests passed across `test/in_situ_hint_pill_test.dart`, `test/quick_start_quests_test.dart`, and `test/backend_sync_auth_security_test.dart`; static analysis clean with 0 errors and 0 warnings (`flutter analyze`).
+- **Status:** Verified (`flutter analyze`, `flutter test`: 20/20 passed)
+
 ### 🔖 `[CKPT-158]` — Per-User Auth Identity, Cloud Sync Beta Positioning & Live Auth-Powered Leaderboard
 - **Category:** `auth` / `leaderboard` / `sync` / `beta` / `identity` / `verification`
 - **Files Modified:**

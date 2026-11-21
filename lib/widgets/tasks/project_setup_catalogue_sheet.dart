@@ -11,6 +11,7 @@ import '../../providers/syllabus_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/tasks_theme.dart';
+import '../animations/apple_pressable.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
 /// or "Self Study" project with progressive disclosure steps.
@@ -236,24 +237,28 @@ class _ProjectSetupCatalogueSheetState
 
                       // Step 2: Subject Selection
                       _buildSectionHeader('2', 'SUBJECT'),
-                      if (_isSubjectCollapsed && (_selectedSubject != null || _isGeneralStudy))
-                        _buildCollapsedSummary(
-                          icon: _isGeneralStudy
-                              ? Icons.menu_book_rounded
-                              : subjectMeta(_selectedSubject!.id).icon,
-                          iconColor: _isGeneralStudy
-                              ? const Color(0xFF10B981)
-                              : subjectMeta(_selectedSubject!.id).accent,
-                          title: _isGeneralStudy
-                              ? 'General Study'
-                              : _selectedSubject!.displayName,
-                          onChange: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _isSubjectCollapsed = false);
-                          },
-                        )
-                      else
-                        _buildSubjectSelector(subjects),
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: _isSubjectCollapsed && (_selectedSubject != null || _isGeneralStudy)
+                            ? _buildCollapsedSummary(
+                                icon: _isGeneralStudy
+                                    ? Icons.menu_book_rounded
+                                    : subjectMeta(_selectedSubject!.id).icon,
+                                iconColor: _isGeneralStudy
+                                    ? const Color(0xFF10B981)
+                                    : subjectMeta(_selectedSubject!.id).accent,
+                                title: _isGeneralStudy
+                                    ? 'General Study'
+                                    : _selectedSubject!.displayName,
+                                onChange: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _isSubjectCollapsed = false);
+                                },
+                              )
+                            : _buildSubjectSelector(subjects),
+                      ),
 
                       // Step 3: Unit Selection
                       if (_selectedSubject != null || _isGeneralStudy) ...[
@@ -263,24 +268,28 @@ class _ProjectSetupCatalogueSheetState
                           'UNIT',
                           optionalBadge: _selectedMode == 'self_study' ? 'Optional' : null,
                         ),
-                        if (_isUnitCollapsed &&
-                            (_selectedUnit != null ||
-                                (_selectedMode == 'self_study' && _selectedUnit == null)))
-                          _buildCollapsedSummary(
-                            icon: Icons.bookmark_outline_rounded,
-                            iconColor: TasksTheme.accent,
-                            title: _selectedUnit != null
-                                ? '${_selectedUnit!.name} · ${_selectedUnit!.videos.length} videos'
-                                : (_isGeneralStudy
-                                    ? 'General Study Curriculum'
-                                    : 'Entire Subject'),
-                            onChange: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _isUnitCollapsed = false);
-                            },
-                          )
-                        else
-                          _buildUnitSelector(),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: _isUnitCollapsed &&
+                              (_selectedUnit != null ||
+                                  (_selectedMode == 'self_study' && _selectedUnit == null))
+                              ? _buildCollapsedSummary(
+                                  icon: Icons.bookmark_outline_rounded,
+                                  iconColor: TasksTheme.accent,
+                                  title: _selectedUnit != null
+                                      ? '${_selectedUnit!.name} · ${_selectedUnit!.videos.length} videos'
+                                      : (_isGeneralStudy
+                                          ? 'General Study Curriculum'
+                                          : 'Entire Subject'),
+                                  onChange: () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _isUnitCollapsed = false);
+                                  },
+                                )
+                              : _buildUnitSelector(),
+                        ),
                       ],
 
                       // Step 4: Deadline & Pace for Module Based
@@ -530,13 +539,27 @@ class _ProjectSetupCatalogueSheetState
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: TasksTheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: TasksTheme.border),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: TasksTheme.border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Icon(icon, color: iconColor, size: 22),
-          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,8 +569,9 @@ class _ProjectSetupCatalogueSheetState
                   title,
                   style: const TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: TasksTheme.textPrimary,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -556,6 +580,7 @@ class _ProjectSetupCatalogueSheetState
                     subtitle,
                     style: const TextStyle(
                       fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       color: TasksTheme.textTertiary,
                     ),
                   ),
@@ -563,19 +588,37 @@ class _ProjectSetupCatalogueSheetState
               ],
             ),
           ),
-          TextButton(
-            onPressed: onChange,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: const Text(
-              'Change',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: TasksTheme.accent,
+          ApplePressable(
+            pressedScale: 0.92,
+            onTap: onChange,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: TasksTheme.accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: TasksTheme.accent.withValues(alpha: 0.25),
+                  width: 0.8,
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Change',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TasksTheme.accent,
+                    ),
+                  ),
+                  SizedBox(width: 3),
+                  Icon(
+                    Icons.unfold_more_rounded,
+                    size: 13,
+                    color: TasksTheme.accent,
+                  ),
+                ],
               ),
             ),
           ),
