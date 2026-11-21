@@ -185,7 +185,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
           side: const BorderSide(color: Color(0xFFEF4444), width: 1.4),
         ),
         title: const Text(
-          'Delete Cloud Account?',
+          'Delete Account & Wipe Device Data?',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -193,7 +193,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
           ),
         ),
         content: Text(
-          'This will permanently delete your remote cloud account and all synchronized records from our servers. Your local study progress on this device will remain safely preserved in Guest mode.',
+          'This will permanently delete your cloud account and all remote records. In compliance with data privacy regulations, all local study databases, time logs, and progress on this device will also be completely wiped.',
           style: TextStyle(
             fontSize: 13,
             color: activeTheme.mutedText,

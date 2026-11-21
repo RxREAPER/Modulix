@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/syllabus.dart';
 import '../../providers/app_state_provider.dart';
+import '../../providers/daily_tasks_provider.dart';
+import '../../providers/tasks_hub_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../data/subjects_metadata.dart';
 import '../../theme/app_theme.dart';
@@ -633,16 +635,32 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           accentColor: meta.accent,
           onToggle: () {
             if (isCompleted) {
-              ref
-                  .read(appStateProvider.notifier)
-                  .markVideoIncomplete(video.id);
+              ref.read(appStateProvider.notifier).markVideoIncomplete(video.id);
+              ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_${video.id}');
+              ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(video.id);
+              final hubTasks = ref.read(tasksHubProvider).valueOrNull?.tasks ?? [];
+              for (final t in hubTasks.where((t) => t.moduleId == video.id && t.isCompleted)) {
+                ref.read(tasksHubProvider.notifier).toggleComplete(t.id);
+              }
             } else {
               ref.read(appStateProvider.notifier).markVideoComplete(video.id);
+              ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_${video.id}');
+              ref.read(dailyTasksProvider.notifier).markTaskComplete(video.id);
+              final hubTasks = ref.read(tasksHubProvider).valueOrNull?.tasks ?? [];
+              for (final t in hubTasks.where((t) => t.moduleId == video.id && !t.isCompleted)) {
+                ref.read(tasksHubProvider.notifier).toggleComplete(t.id);
+              }
               ModulixToast.showUndo(
                 context,
                 message: 'Completed "${video.title}"',
                 onUndo: () {
                   ref.read(appStateProvider.notifier).markVideoIncomplete(video.id);
+                  ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_${video.id}');
+                  ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(video.id);
+                  final undoneHubTasks = ref.read(tasksHubProvider).valueOrNull?.tasks ?? [];
+                  for (final t in undoneHubTasks.where((t) => t.moduleId == video.id && t.isCompleted)) {
+                    ref.read(tasksHubProvider.notifier).toggleComplete(t.id);
+                  }
                 },
               );
             }

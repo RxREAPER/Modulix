@@ -9,6 +9,7 @@ import '../../models/app_state.dart';
 import '../../models/syllabus.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/daily_tasks_provider.dart';
+import '../../providers/tasks_hub_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
@@ -826,6 +827,17 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
               ref.read(dailyTasksProvider.notifier).toggleTask('vid_${video.id}');
             } else if (!isDone && !isDeskDone) {
               ref.read(dailyTasksProvider.notifier).toggleTask('vid_${video.id}');
+            }
+          }
+
+          // Also sync with tasksHubProvider
+          final hubTasks = ref.read(tasksHubProvider).valueOrNull?.tasks ?? [];
+          final matchingHub = hubTasks.where((t) => t.moduleId == video.id).toList();
+          for (final t in matchingHub) {
+            if (isDone && t.isCompleted) {
+              ref.read(tasksHubProvider.notifier).toggleComplete(t.id);
+            } else if (!isDone && !t.isCompleted) {
+              ref.read(tasksHubProvider.notifier).toggleComplete(t.id);
             }
           }
         },

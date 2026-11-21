@@ -262,6 +262,14 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
     }
   }
 
+  Future<void> markTaskIncomplete(String taskId) async {
+    if (state.completedIds.contains(taskId)) {
+      await toggleTask(taskId);
+    }
+  }
+
+  Future<void> unmarkTaskComplete(String taskId) => markTaskIncomplete(taskId);
+
   Future<void> removeTaskAt(int index) async {
     await _loadFuture;
     final updatedTasks = List<DailyDeskTask>.from(state.tasks);

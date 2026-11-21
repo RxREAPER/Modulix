@@ -132,9 +132,10 @@ class _StudyPlanAnalyticsPageState
     }).toList();
 
     // Projected completion with simulator
+    final int safeRemainingVideos = remainingVideos > 0 ? remainingVideos : 0;
     final int simulatedDaysRemaining = _simulatorPace > 0
-        ? (remainingVideos / _simulatorPace).ceil()
-        : 999;
+        ? (safeRemainingVideos / _simulatorPace).ceil()
+        : 0;
     final simulatedProjectedDate =
         DateTime.now().add(Duration(days: simulatedDaysRemaining));
 

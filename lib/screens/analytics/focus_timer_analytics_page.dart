@@ -84,9 +84,9 @@ class _FocusTimerAnalyticsPageState
     final List<Map<String, dynamic>> dailyData = [];
 
     for (int i = daysCount - 1; i >= 0; i--) {
-      final date = now.subtract(Duration(days: i));
-      final dayStart = DateTime(date.year, date.month, date.day, dayStartHour);
+      final dayStart = effectiveTodayStart.subtract(Duration(days: i));
       final dayEnd = dayStart.add(const Duration(days: 1));
+      final date = dayStart;
 
       int daySecs = 0;
       for (final log in timeLogs) {

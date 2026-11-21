@@ -44,7 +44,7 @@ class AboutScreen extends StatelessWidget {
     final uri = Uri(
       scheme: 'mailto',
       path: supportEmail,
-      query: 'subject=Modulix%20v1.36.0%20Support%20Inquiry',
+      query: 'subject=Modulix%20v${Uri.encodeComponent(AppMetadata.currentVersion)}%20Support%20Inquiry',
     );
     try {
       if (await canLaunchUrl(uri)) {

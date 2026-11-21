@@ -129,13 +129,6 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     }
   }
 
-  /// Calculates start of current week (Monday 00:00)
-  static DateTime _startOfWeek(DateTime date) {
-    final dayOfWeek = date.weekday; // 1 = Monday, 7 = Sunday
-    final monday = date.subtract(Duration(days: dayOfWeek - 1));
-    return DateTime(monday.year, monday.month, monday.day, 0, 0, 0);
-  }
-
   /// Refreshes all 4 scales: reads verified SQLite time_logs, queries Supabase if online,
   /// and synthesizes Top 20 lists and user standings.
   Future<void> refreshStandings() async {
@@ -146,10 +139,10 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
 
     final startHour = appState?.dayStartHour ?? 5;
     final now = DateTime.now();
-    final todayStart = MetricsService.studyDayStart(startHour);
-    final weekStart = _startOfWeek(now);
-    final monthStart = DateTime(now.year, now.month, 1, 0, 0, 0);
-    final yearStart = DateTime(now.year, 1, 1, 0, 0, 0);
+    final todayStart = MetricsService.studyDayStart(startHour, now);
+    final weekStart = MetricsService.studyWeekStart(startHour, now);
+    final monthStart = MetricsService.studyMonthStart(startHour, now);
+    final yearStart = DateTime(now.year, 1, 1, startHour, 0, 0);
 
     // ── 1. Calculate Authenticated / Local User Genuine Study Times ─────────
     int userTodaySecs = 0;

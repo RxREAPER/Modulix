@@ -5,6 +5,8 @@ import '../models/syllabus.dart' show Video;
 import '../models/task_item.dart';
 import '../models/task_project.dart';
 import '../services/database_service.dart';
+import 'app_state_provider.dart';
+import 'daily_tasks_provider.dart';
 
 String _generateId(String prefix) =>
     '${prefix}_${DateTime.now().microsecondsSinceEpoch}_${math.Random().nextInt(9999)}';
@@ -119,50 +121,97 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   // ─── Task CRUD ────────────────────────────────────────────────
 
   Future<void> addTask(TaskItem task) async {
-    final db = await DatabaseService.instance.database;
-    await db.insert('task_items', task.toMap());
-    final tasks = <TaskItem>[...(state.value?.tasks ?? []), task];
-    state = AsyncData(state.value!.copyWith(tasks: tasks));
+    final previousState = state.value;
+    if (previousState != null) {
+      final tasks = <TaskItem>[...previousState.tasks, task];
+      state = AsyncData(previousState.copyWith(tasks: tasks));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.insert('task_items', task.toMap());
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   Future<void> addTasksBatch(List<TaskItem> newTasks) async {
     if (newTasks.isEmpty) return;
-    final db = await DatabaseService.instance.database;
-    final batch = db.batch();
-    for (final task in newTasks) {
-      batch.insert('task_items', task.toMap());
+    final previousState = state.value;
+    if (previousState != null) {
+      final tasks = <TaskItem>[...previousState.tasks, ...newTasks];
+      state = AsyncData(previousState.copyWith(tasks: tasks));
     }
-    await batch.commit(noResult: true);
-    final tasks = <TaskItem>[...(state.value?.tasks ?? []), ...newTasks];
-    state = AsyncData(state.value!.copyWith(tasks: tasks));
+    try {
+      final db = await DatabaseService.instance.database;
+      final batch = db.batch();
+      for (final task in newTasks) {
+        batch.insert('task_items', task.toMap());
+      }
+      await batch.commit(noResult: true);
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateTask(TaskItem task) async {
-    final db = await DatabaseService.instance.database;
+    final previousState = state.value;
     final updated = task.copyWith(updatedAt: DateTime.now());
-    await db.update(
-      'task_items',
-      updated.toMap(),
-      where: 'id = ?',
-      whereArgs: [task.id],
-    );
-    final tasks = <TaskItem>[
-      for (final t in state.value!.tasks)
-        if (t.id == task.id) updated else t,
-    ];
-    state = AsyncData(state.value!.copyWith(tasks: tasks));
+    if (previousState != null) {
+      final tasks = <TaskItem>[
+        for (final t in previousState.tasks)
+          if (t.id == task.id) updated else t,
+      ];
+      state = AsyncData(previousState.copyWith(tasks: tasks));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.update(
+        'task_items',
+        updated.toMap(),
+        where: 'id = ?',
+        whereArgs: [task.id],
+      );
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   Future<void> toggleComplete(String taskId) async {
     final existing = state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
     if (existing == null) return;
     final now = DateTime.now();
+    final willBeDone = !existing.isCompleted;
     final updated = existing.copyWith(
-      isCompleted: !existing.isCompleted,
-      completedAt: !existing.isCompleted ? now : null,
+      isCompleted: willBeDone,
+      completedAt: willBeDone ? now : null,
       updatedAt: now,
     );
     await updateTask(updated);
+
+    // Bidirectional sync with curriculum video and daily tasks if linked
+    if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
+      final mId = existing.moduleId!;
+      try {
+        if (willBeDone) {
+          ref.read(appStateProvider.notifier).markVideoComplete(mId);
+          ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+          ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
+        } else {
+          ref.read(appStateProvider.notifier).markVideoIncomplete(mId);
+          ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_$mId');
+          ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(mId);
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> toggleTaskComplete(String taskId) => toggleComplete(taskId);
@@ -177,13 +226,32 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       updatedAt: now,
     );
     await updateTask(updated);
+
+    if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
+      final mId = existing.moduleId!;
+      try {
+        ref.read(appStateProvider.notifier).markVideoComplete(mId);
+        ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+        ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
+      } catch (_) {}
+    }
   }
 
   Future<void> deleteTask(String taskId) async {
-    final db = await DatabaseService.instance.database;
-    await db.delete('task_items', where: 'id = ?', whereArgs: [taskId]);
-    final tasks = state.value!.tasks.where((t) => t.id != taskId).toList();
-    state = AsyncData(state.value!.copyWith(tasks: tasks));
+    final previousState = state.value;
+    if (previousState != null) {
+      final tasks = previousState.tasks.where((t) => t.id != taskId).toList();
+      state = AsyncData(previousState.copyWith(tasks: tasks));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.delete('task_items', where: 'id = ?', whereArgs: [taskId]);
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   // ─── Project Creation Pipelines ──────────────────────────────
@@ -241,15 +309,16 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     }
 
     final db = await DatabaseService.instance.database;
-    await db.insert('task_projects', project.toMap());
-
-    if (newTasks.isNotEmpty) {
-      final batch = db.batch();
-      for (final t in newTasks) {
-        batch.insert('task_items', t.toMap());
+    await db.transaction((txn) async {
+      await txn.insert('task_projects', project.toMap());
+      if (newTasks.isNotEmpty) {
+        final batch = txn.batch();
+        for (final t in newTasks) {
+          batch.insert('task_items', t.toMap());
+        }
+        await batch.commit(noResult: true);
       }
-      await batch.commit(noResult: true);
-    }
+    });
 
     final updatedProjects = <TaskProject>[...(state.value?.projects ?? []), project];
     final updatedTasks = <TaskItem>[...(state.value?.tasks ?? []), ...newTasks];
@@ -293,25 +362,45 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   // ─── Project Management ───────────────────────────────────────
 
   Future<void> addProject(TaskProject project) async {
-    final db = await DatabaseService.instance.database;
-    await db.insert('task_projects', project.toMap());
-    final projects = <TaskProject>[...(state.value?.projects ?? []), project];
-    state = AsyncData(state.value!.copyWith(projects: projects));
+    final previousState = state.value;
+    if (previousState != null) {
+      final projects = <TaskProject>[...previousState.projects, project];
+      state = AsyncData(previousState.copyWith(projects: projects));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.insert('task_projects', project.toMap());
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateProject(TaskProject project) async {
-    final db = await DatabaseService.instance.database;
-    await db.update(
-      'task_projects',
-      project.toMap(),
-      where: 'id = ?',
-      whereArgs: [project.id],
-    );
-    final projects = <TaskProject>[
-      for (final p in state.value!.projects)
-        if (p.id == project.id) project else p,
-    ];
-    state = AsyncData(state.value!.copyWith(projects: projects));
+    final previousState = state.value;
+    if (previousState != null) {
+      final projects = <TaskProject>[
+        for (final p in previousState.projects)
+          if (p.id == project.id) project else p,
+      ];
+      state = AsyncData(previousState.copyWith(projects: projects));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.update(
+        'task_projects',
+        project.toMap(),
+        where: 'id = ?',
+        whereArgs: [project.id],
+      );
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   Future<void> toggleArchiveProject(String projectId) async {
@@ -322,13 +411,24 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   }
 
   Future<void> deleteProject(String projectId) async {
-    final db = await DatabaseService.instance.database;
-    await db.delete('task_items', where: 'project_id = ?', whereArgs: [projectId]);
-    await db.delete('task_projects', where: 'id = ?', whereArgs: [projectId]);
-
-    final projects = state.value!.projects.where((p) => p.id != projectId).toList();
-    final tasks = state.value!.tasks.where((t) => t.projectId != projectId).toList();
-    state = AsyncData(state.value!.copyWith(projects: projects, tasks: tasks));
+    final previousState = state.value;
+    if (previousState != null) {
+      final projects = previousState.projects.where((p) => p.id != projectId).toList();
+      final tasks = previousState.tasks.where((t) => t.projectId != projectId).toList();
+      state = AsyncData(previousState.copyWith(projects: projects, tasks: tasks));
+    }
+    try {
+      final db = await DatabaseService.instance.database;
+      await db.transaction((txn) async {
+        await txn.delete('task_items', where: 'project_id = ?', whereArgs: [projectId]);
+        await txn.delete('task_projects', where: 'id = ?', whereArgs: [projectId]);
+      });
+    } catch (e) {
+      if (previousState != null) {
+        state = AsyncData(previousState);
+      }
+      rethrow;
+    }
   }
 
   // ─── Factory helpers ──────────────────────────────────────────

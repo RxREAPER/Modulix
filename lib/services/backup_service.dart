@@ -108,7 +108,7 @@ class BackupService {
   static Future<bool> restoreFromPayload(WidgetRef ref, String jsonString) async {
     try {
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
-      final version = decoded['schema_version'] as int? ?? 1;
+      final version = (decoded['schema_version'] as num?)?.toInt() ?? 1;
       if (version > currentSchemaVersion) {
         throw Exception('Backup version ($version) is newer than supported ($currentSchemaVersion).');
       }
@@ -142,7 +142,7 @@ class BackupService {
         final prefs = await SharedPreferences.getInstance();
         final tasksList = dailyTasksMap['tasks'] as List<dynamic>? ?? [];
         final completedIds = (dailyTasksMap['completed_ids'] as List<dynamic>? ?? [])
-            .map((e) => e as String)
+            .map((e) => e.toString())
             .toList();
         final dateHist = dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {};
         final lastActiveDate = dailyTasksMap['last_active_date'] as String? ??
@@ -167,25 +167,28 @@ class BackupService {
         await prefs.setString('flowmd_tasks_last_date_v1', lastActiveDate);
       }
 
-      // Restore tasks hub projects and items if present
+      // Restore tasks hub projects and items atomically
       final tasksHubMap = decoded['tasks_hub'] as Map<String, dynamic>?;
       if (tasksHubMap != null) {
         final db = await DatabaseService.instance.database;
         final projectsList = tasksHubMap['projects'] as List<dynamic>? ?? [];
         final itemsList = tasksHubMap['items'] as List<dynamic>? ?? [];
-        await DatabaseService.instance.clearAllTasksData();
-        final batch = db.batch();
-        for (final p in projectsList) {
-          if (p is Map<String, dynamic>) {
-            batch.insert('task_projects', p, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.transaction((txn) async {
+          await txn.delete('task_items');
+          await txn.delete('task_projects');
+          final batch = txn.batch();
+          for (final p in projectsList) {
+            if (p is Map<String, dynamic>) {
+              batch.insert('task_projects', p, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
           }
-        }
-        for (final i in itemsList) {
-          if (i is Map<String, dynamic>) {
-            batch.insert('task_items', i, conflictAlgorithm: ConflictAlgorithm.replace);
+          for (final i in itemsList) {
+            if (i is Map<String, dynamic>) {
+              batch.insert('task_items', i, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
           }
-        }
-        await batch.commit(noResult: true);
+          await batch.commit(noResult: true);
+        });
         ref.invalidate(tasksHubProvider);
       }
 

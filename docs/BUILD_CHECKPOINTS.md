@@ -47,6 +47,32 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-148]` — Full-Stack Audit Hardening: Focus Timer Persistence, Tasks Atomicity, Bidirectional Cohesion & Analytics Synchronization
+- **Category:** `quality` / `database` / `timer` / `tasks` / `analytics`
+- **Files Modified:**
+  - `lib/screens/timer/focus_timer_screen.dart` (hardened `onViewAnalytics` to route to `/analytics` instead of invalid `/curriculum/general/analytics` when general/task focus; converted custom minutes stepper dialog to `_CustomMinutesDialog` with proper controller disposal and inline bounds validation)
+  - `lib/providers/focus_timer_provider.dart` (persisted completed Pomodoro focus cycle `TimeLog` into SQLite immediately upon countdown end, preventing data loss on app kill during break; added `focusDurationMinutes` getter to `FocusTimerState`)
+  - `lib/providers/tasks_hub_provider.dart` (enclosed `createModuleProject` and `deleteProject` in atomic `db.transaction(...)`; made `addTask`, `deleteTask`, `updateTask`, `addTasksBatch` optimistic with rollback on error; added bidirectional sync to `AppState` and `dailyTasksProvider` on task complete)
+  - `lib/providers/daily_tasks_provider.dart` (implemented `markTaskIncomplete` and `unmarkTaskComplete`)
+  - `lib/screens/daily_tasks/daily_tasks_screen.dart` (enabled task row tapping to open `_EditTaskModal` bottom sheet allowing in-place task title, note, and due date editing with deletion support)
+  - `lib/screens/curriculum/module_tasks_screen.dart` (synced module video completions bidirectionally with matching `TaskItem` records in `tasksHubProvider`)
+  - `lib/screens/curriculum/chapter_screen.dart` (synced chapter video completion toggle bidirectionally with both `dailyTasksProvider` and `tasksHubProvider` tasks)
+  - `lib/screens/analytics/focus_timer_analytics_page.dart` (refactored daily bars calculation to derive day buckets from `effectiveTodayStart` via `MetricsService.studyDayStart`, fixing 5:00 AM night-owl study drift)
+  - `lib/providers/leaderboard_provider.dart` (aligned `weekStart` and `monthStart` with `MetricsService.studyWeekStart` and `studyMonthStart`, eliminating 5-hour reset divergence)
+  - `lib/screens/analytics/study_plan_analytics_page.dart` (clamped `remainingVideos` to `>= 0` in velocity simulator to prevent negative days or NaN projected dates)
+  - `lib/screens/settings/about_screen.dart` (dynamically injected `AppMetadata.currentVersion` into mailto support inquiry query, strictly honoring Rule 5.B)
+  - `lib/screens/settings/account_settings_screen.dart` (corrected deletion warning dialog to honestly describe full remote cloud deletion and local SQLite/storage GDPR device wipe)
+  - `lib/services/backup_service.dart` (defensively parsed `schema_version` via `num?.toInt()`, converted `completed_ids` via `e.toString()`, and wrapped tasks hub restore in `db.transaction(...)`)
+  - `lib/config/app_metadata.dart` (advanced active checkpoint to CKPT-148)
+- **Summary:**
+  - Resolved all identified gaps and half-cooked edge cases from the 6-Pillar Diabolical Full-Stack Audit Ledger across all prioritized clusters.
+  - Eliminated countdown data-loss vulnerability, general focus navigation route crash, and task hub multi-row corruption vulnerabilities.
+  - Enabled cross-screen reactive state cohesion between Curriculum, Daily Tasks, and Tasks Hub.
+  - Aligned midnight-to-5:00 AM study rollover and weekly leaderboard boundaries to unified `MetricsService` standards.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 100% green across all unit, widget, and architecture tests (387/387 passed).
+
 ### 🔖 `[CKPT-147]` — Root Navigation Subroute Traps Elimination, SQLite Connection Optimization & PopScope Defenses
 - **Category:** `resilience` / `navigation` / `database` / `ui`
 - **Files Modified:**

@@ -226,7 +226,9 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
         onViewAnalytics: () {
           Navigator.of(dCtx).pop();
           notifier.reset();
-          if (timerState.subjectId.isNotEmpty) {
+          if (timerState.subjectId.isNotEmpty &&
+              timerState.subjectId != 'general' &&
+              timerState.subjectId != 'tasks') {
             context.go('/curriculum/${timerState.subjectId}/analytics');
           } else {
             context.go('/analytics');
@@ -307,69 +309,14 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
     required int maxMins,
     required ValueChanged<int> onSave,
   }) {
-    final controller = TextEditingController(text: currentMins.toString());
     showDialog(
       context: context,
-      builder: (dCtx) => AlertDialog(
-        backgroundColor: AppTheme.cardWhite,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: AppTheme.borderLight),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.inkForeground),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter exact duration in minutes:',
-              style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.inkForeground),
-              decoration: InputDecoration(
-                suffixText: 'mins',
-                suffixStyle: TextStyle(fontSize: 14, color: AppTheme.mutedText, fontWeight: FontWeight.w600),
-                filled: true,
-                fillColor: AppTheme.parchmentSurface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.primaryBlue, width: 1.8)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dCtx).pop(),
-            child: Text('Cancel', style: TextStyle(color: AppTheme.mutedText, fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryBlue,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              final val = int.tryParse(controller.text.trim());
-              if (val != null && val >= minMins && val <= maxMins) {
-                onSave(val);
-                Navigator.of(dCtx).pop();
-              }
-            },
-            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
+      builder: (dCtx) => _CustomMinutesDialog(
+        title: title,
+        currentMins: currentMins,
+        minMins: minMins,
+        maxMins: maxMins,
+        onSave: onSave,
       ),
     );
   }
@@ -1886,6 +1833,143 @@ class _SessionDoneDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CustomMinutesDialog extends StatefulWidget {
+  final String title;
+  final int currentMins;
+  final int minMins;
+  final int maxMins;
+  final ValueChanged<int> onSave;
+
+  const _CustomMinutesDialog({
+    required this.title,
+    required this.currentMins,
+    required this.minMins,
+    required this.maxMins,
+    required this.onSave,
+  });
+
+  @override
+  State<_CustomMinutesDialog> createState() => _CustomMinutesDialogState();
+}
+
+class _CustomMinutesDialogState extends State<_CustomMinutesDialog> {
+  late final TextEditingController _controller;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.currentMins.toString());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _validateAndSubmit() {
+    final val = int.tryParse(_controller.text.trim());
+    if (val == null) {
+      HapticFeedback.lightImpact();
+      setState(() => _errorText = 'Enter a valid number');
+      return;
+    }
+    if (val < widget.minMins || val > widget.maxMins) {
+      HapticFeedback.lightImpact();
+      setState(() => _errorText = 'Must be between ${widget.minMins} and ${widget.maxMins} mins');
+      return;
+    }
+    widget.onSave(val);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppTheme.cardWhite,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: AppTheme.borderLight),
+      ),
+      title: Text(
+        widget.title,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: AppTheme.inkForeground,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Enter exact duration in minutes:',
+            style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.inkForeground,
+            ),
+            decoration: InputDecoration(
+              suffixText: 'mins',
+              suffixStyle: TextStyle(
+                fontSize: 14,
+                color: AppTheme.mutedText,
+                fontWeight: FontWeight.w600,
+              ),
+              errorText: _errorText,
+              filled: true,
+              fillColor: AppTheme.parchmentSurface,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.primaryBlue, width: 1.8),
+              ),
+            ),
+            onSubmitted: (_) => _validateAndSubmit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            'Cancel',
+            style: TextStyle(color: AppTheme.mutedText, fontWeight: FontWeight.w600),
+          ),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primaryBlue,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: _validateAndSubmit,
+          child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
     );
   }
 }

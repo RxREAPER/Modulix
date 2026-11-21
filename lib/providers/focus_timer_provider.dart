@@ -82,6 +82,8 @@ class FocusTimerState {
 
   bool get isBreak => phase == TimerPhase.onBreak;
   int get pomodoroMinutes => pomodoroPresetMins;
+  int get focusDurationMinutes =>
+      mode == TimerMode.moduleLinked ? modulePresetMins : pomodoroPresetMins;
   bool get isTaskBound => boundTaskId != null && boundTaskId!.isNotEmpty;
 
   FocusTimerState copyWith({
@@ -1148,9 +1150,45 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           ? s.pomodoroCurrentCycle + 1
           : s.pomodoroCurrentCycle;
 
+      // Persist completed focus cycle duration into SQLite immediately
+      final cycleSeconds = s.focusSecondsElapsed > 0
+          ? s.focusSecondsElapsed
+          : (s.focusDurationMinutes * 60);
+
+      if (cycleSeconds > 0) {
+        final hasExplicitSubject = s.subjectId.isNotEmpty && s.subjectId != 'general';
+        final effectiveSubjectId = hasExplicitSubject ? s.subjectId : 'general';
+        final effectiveTopicType = s.topicType.isNotEmpty ? s.topicType : 'general';
+        final effectiveTopicTitle = s.hasTarget && s.topicTitle.isNotEmpty
+            ? s.topicTitle
+            : (hasExplicitSubject
+                ? '${s.subjectName.isNotEmpty ? s.subjectName : s.subjectId} Focus'
+                : 'General Focus');
+
+        final log = TimeLog(
+          id: 'log_${DateTime.now().millisecondsSinceEpoch}',
+          subjectId: effectiveSubjectId,
+          topicId: s.topicId,
+          topicType: effectiveTopicType,
+          topicTitle: effectiveTopicTitle,
+          chapterName: s.chapterName,
+          durationSecs: cycleSeconds,
+          timestamp: DateTime.now(),
+        );
+
+        _ref.read(timeLogsProvider.notifier).logTime(log);
+        AnalyticsService.instance.logTimerCompleted(
+          mode: s.mode.name,
+          subject: effectiveSubjectId,
+          durationMins: cycleSeconds ~/ 60,
+          breakMins: 0,
+        );
+      }
+
       state = s.copyWith(
         isRunning: false,
         remainingSeconds: 0,
+        focusSecondsElapsed: 0,
         pomodoroCompletedCycles: nextCompleted,
         pomodoroCurrentCycle: nextCycle,
         isLongBreak: isLong,

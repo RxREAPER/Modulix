@@ -512,17 +512,24 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen> {
             ),
             const SizedBox(width: 12),
 
-            // Task text in middle
+            // Task text in middle (tap to edit)
             Expanded(
-              child: Text(
-                task.title,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: isDone ? FontWeight.w400 : FontWeight.w600,
-                  color: isDone ? AppTheme.mutedText : AppTheme.inkForeground,
-                  decoration: isDone ? TextDecoration.lineThrough : null,
-                  decorationColor: AppTheme.mutedText,
-                  height: 1.25,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _showEditTaskSheet(context, task);
+                },
+                child: Text(
+                  task.title,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: isDone ? FontWeight.w400 : FontWeight.w600,
+                    color: isDone ? AppTheme.mutedText : AppTheme.inkForeground,
+                    decoration: isDone ? TextDecoration.lineThrough : null,
+                    decorationColor: AppTheme.mutedText,
+                    height: 1.25,
+                  ),
                 ),
               ),
             ),
@@ -952,6 +959,15 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen> {
       builder: (ctx) => const _NewProjectModal(),
     );
   }
+
+  void _showEditTaskSheet(BuildContext context, TaskItem task) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _EditTaskModal(task: task),
+    );
+  }
 }
 
 class _NewProjectModal extends ConsumerStatefulWidget {
@@ -1147,6 +1163,197 @@ class _NewProjectModalState extends ConsumerState<_NewProjectModal> {
       subjectId: _selectedSubject!.id,
       subjectName: _selectedSubject!.displayName,
       unitName: chapter.name,
+    );
+  }
+}
+
+class _EditTaskModal extends ConsumerStatefulWidget {
+  final TaskItem task;
+  const _EditTaskModal({required this.task});
+
+  @override
+  ConsumerState<_EditTaskModal> createState() => _EditTaskModalState();
+}
+
+class _EditTaskModalState extends ConsumerState<_EditTaskModal> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _noteController;
+  DateTime? _dueDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.task.title);
+    _noteController = TextEditingController(text: widget.task.note ?? '');
+    _dueDate = widget.task.dueDate;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? now,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now.add(const Duration(days: 365 * 3)),
+    );
+    if (picked != null) {
+      setState(() => _dueDate = picked);
+    }
+  }
+
+  void _save() {
+    final newTitle = _titleController.text.trim();
+    if (newTitle.isEmpty) {
+      HapticFeedback.lightImpact();
+      return;
+    }
+    final updated = widget.task.copyWith(
+      title: newTitle,
+      note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+      dueDate: _dueDate,
+      updatedAt: DateTime.now(),
+    );
+    ref.read(tasksHubProvider.notifier).updateTask(updated);
+    Navigator.pop(context);
+    ModulixToast.showSuccess(context, message: 'Task updated');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+      decoration: BoxDecoration(
+        color: AppTheme.cardWhite,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppTheme.mutedText.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Edit Task',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.inkForeground,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+                tooltip: 'Delete task',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  final toDelete = widget.task;
+                  ref.read(tasksHubProvider.notifier).deleteTask(widget.task.id);
+                  Navigator.pop(context);
+                  ModulixToast.showUndo(
+                    context,
+                    message: 'Task removed',
+                    onUndo: () {
+                      ref.read(tasksHubProvider.notifier).addTask(toDelete);
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _titleController,
+            autofocus: false,
+            maxLength: 120,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.inkForeground,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Title',
+              counterText: '',
+              filled: true,
+              fillColor: AppTheme.parchmentSurface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _noteController,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AppTheme.inkForeground,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Note (optional)',
+              filled: true,
+              fillColor: AppTheme.parchmentSurface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.borderLight)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: _pickDueDate,
+                icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                label: Text(
+                  _dueDate != null
+                      ? '${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}'
+                      : 'Set Due Date',
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.inkForeground,
+                  side: BorderSide(color: AppTheme.borderLight),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              if (_dueDate != null) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  onPressed: () => setState(() => _dueDate = null),
+                ),
+              ],
+              const Spacer(),
+              ElevatedButton(
+                onPressed: _save,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
