@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,19 +6,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:modulix/config/app_metadata.dart';
 import 'package:modulix/models/app_state.dart';
-import 'package:modulix/models/daily_desk_task.dart';
-import 'package:modulix/models/time_log.dart';
-import 'package:modulix/models/task_item.dart';
-import 'package:modulix/models/task_project.dart';
 import 'package:modulix/services/backup_service.dart';
 import 'package:modulix/services/database_service.dart';
 import 'package:modulix/services/storage_service.dart';
 import 'package:modulix/services/sync_service.dart';
 import 'package:modulix/screens/settings/about_screen.dart';
-import 'package:modulix/providers/app_state_provider.dart';
-import 'package:modulix/providers/daily_tasks_provider.dart';
-import 'package:modulix/providers/tasks_hub_provider.dart';
-import 'package:modulix/providers/time_log_provider.dart';
 
 class TestWidgetRef implements WidgetRef {
   final ProviderContainer container;

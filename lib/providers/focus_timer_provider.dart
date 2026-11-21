@@ -163,12 +163,14 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   DateTime? _sessionTargetEndTime;
   DateTime? _lastTickWallTime;
   int _lastPersistSeconds = 0;
+  Future<void>? _restoreFuture;
+  Future<void> get restoreFuture => _restoreFuture ?? Future.value();
 
   FocusTimerNotifier(this._ref)
       : super(FocusTimerState(theme: kTimerThemes.first)) {
     _loadKeepAwakePreference();
     WidgetsBinding.instance.addObserver(this);
-    restoreSessionFromDisk();
+    _restoreFuture = restoreSessionFromDisk();
   }
 
   Future<void> _loadKeepAwakePreference() async {
@@ -236,8 +238,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   /// Reconstruct active focus session from disk following cold boot or OS process death
   Future<void> restoreSessionFromDisk() async {
+    if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final raw = prefs.getString(_prefSessionAnchorKey);
       if (raw == null || raw.isEmpty) return;
 
@@ -337,6 +341,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
               ? focusSecondsElapsed
               : fullSessionSecs;
 
+          if (!mounted) return;
           state = state.copyWith(
             sessionActive: true,
             isRunning: false,
@@ -363,6 +368,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
           // Automatically finalize study session and log to database
           await finishSession();
+          if (!mounted) return;
 
           final alertsEnabled = _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ?? true;
           if (alertsEnabled) {
@@ -380,6 +386,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           _sessionTargetEndTime = DateTime.fromMillisecondsSinceEpoch(targetMs);
           _lastTickWallTime = now;
 
+          if (!mounted) return;
           state = state.copyWith(
             sessionActive: true,
             isRunning: true,
@@ -434,6 +441,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         }
 
         _lastTickWallTime = now;
+        if (!mounted) return;
         state = state.copyWith(
           sessionActive: true,
           isRunning: true,

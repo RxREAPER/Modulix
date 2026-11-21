@@ -5,11 +5,11 @@ import 'package:modulix/models/syllabus.dart';
 void main() {
   group('Curriculum Edition Isolation (Edition 8 vs Edition 6.5)', () {
     test('mutations to Edition 8 never bleed into Edition 6.5', () {
-      final initial = AppState(
+      const initial = AppState(
         activeEdition: 'marrow_8',
         editions: {
-          'marrow_8': const EditionState(),
-          'marrow_6_5': const EditionState(),
+          'marrow_8': EditionState(),
+          'marrow_6_5': EditionState(),
         },
       );
 
@@ -43,10 +43,10 @@ void main() {
     });
 
     test('bulk completion and undo restoration operate safely on partition', () {
-      final initial = AppState(
+      const initial = AppState(
         activeEdition: 'marrow_8',
         editions: {
-          'marrow_8': const EditionState(),
+          'marrow_8': EditionState(),
         },
       );
 
@@ -83,15 +83,15 @@ void main() {
     });
 
     test('StudyPlan is partitioned per edition', () {
-      final initial = AppState(
+      const initial = AppState(
         activeEdition: 'marrow_8',
         editions: {
-          'marrow_8': const EditionState(),
-          'marrow_6_5': const EditionState(),
+          'marrow_8': EditionState(),
+          'marrow_6_5': EditionState(),
         },
       );
 
-      final planE8 = const StudyPlan(
+      const planE8 = StudyPlan(
         targetSubject: 'pathology',
         targetDate: '2026-12-31',
         videosPerDay: 5,
@@ -137,7 +137,7 @@ void main() {
     });
 
     test('handles empty chapter and 0 items defensively', () {
-      final emptyChapter = const Chapter(
+      const emptyChapter = Chapter(
         name: 'Empty Unit',
         videos: [],
         qbanks: [],

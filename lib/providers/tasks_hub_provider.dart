@@ -213,13 +213,13 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       final mId = existing.moduleId!;
       try {
         if (willBeDone) {
-          ref.read(appStateProvider.notifier).markVideoComplete(mId);
-          ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
-          ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
+          await ref.read(appStateProvider.notifier).markVideoComplete(mId);
+          await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+          await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
         } else {
-          ref.read(appStateProvider.notifier).markVideoIncomplete(mId);
-          ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_$mId');
-          ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(mId);
+          await ref.read(appStateProvider.notifier).markVideoIncomplete(mId);
+          await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_$mId');
+          await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(mId);
         }
       } catch (_) {}
     }
@@ -241,9 +241,9 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
       try {
-        ref.read(appStateProvider.notifier).markVideoComplete(mId);
-        ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
-        ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
+        await ref.read(appStateProvider.notifier).markVideoComplete(mId);
+        await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+        await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
       } catch (_) {}
     }
   }

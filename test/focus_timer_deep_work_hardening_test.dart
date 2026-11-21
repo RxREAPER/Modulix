@@ -90,8 +90,8 @@ void main() {
       addTearDown(container.dispose);
 
       // Calling read on focusTimerProvider invokes constructor which automatically restores session
-      container.read(focusTimerProvider.notifier);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final timerNotifier = container.read(focusTimerProvider.notifier);
+      await timerNotifier.restoreFuture;
 
       // Session should have been automatically finished and logged into SQLite database
       final dbLogs = await DatabaseService.instance.getAllTimeLogs();

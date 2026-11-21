@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:modulix/models/task_item.dart';
-import 'package:modulix/models/task_project.dart';
 import 'package:modulix/models/timer_theme.dart';
 import 'package:modulix/providers/focus_timer_provider.dart';
-import 'package:modulix/providers/tasks_hub_provider.dart';
-import 'package:modulix/services/metrics_service.dart';
 
 void main() {
   group('Home Study Desk Clock Formatting & Temporal Logic', () {

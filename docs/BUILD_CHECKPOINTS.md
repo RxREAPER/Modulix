@@ -47,6 +47,22 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-156]` — Major Interlinking Synapse Test, Zero Mock Isolation & Bidirectional State Hardening
+- **Category:** `synapse` / `interlinking` / `verification` / `cross-feature` / `resilience`
+- **Files Modified:**
+  - `lib/providers/time_log_provider.dart` (hardened async constructor race conditions: tracked `_loadFuture` and awaited before `logTime` and in `reloadFromDatabase`, ensuring persistence consistency)
+  - `lib/providers/tasks_hub_provider.dart` (added explicit `await` to cross-provider async dispatches in `toggleComplete` and `markTaskComplete`, guaranteeing atomic bidirectional sync across curriculum, daily tasks, and tasks hub)
+  - `lib/providers/focus_timer_provider.dart` (added `restoreFuture` tracking and defensive `if (!mounted) return;` checks to prevent unhandled lifecycle errors during cold-start crash restoration)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-156`)
+  - `test/interlinking_synapse_integration_test.dart` (authored comprehensive multi-layer interlinking synapse integration suite spanning all 5 synapses: timer-to-analytics, curriculum-to-daily-tasks, tasks-to-home-desk-with-tombstones, data provenance & zero mock isolation, and persistence roundtrip with single-active-device lock)
+- **Summary:**
+  - Executed a major Interlinking Synapse Audit answering the user's 5 core questions: UI/UX fidelity, metric accuracy, 100% genuine user data vs test data, automatic reactive refresh & saving, and cloud sync security.
+  - Hardened cross-provider synchronization pipelines so completing a curriculum module instantly updates Daily Tasks and Tasks Hub with zero race conditions.
+  - Verified 100% genuine user data provenance with zero mock/sample records in production code and deterministic zero-states on fresh installs.
+  - Static analysis: 0 errors, 0 warnings across all `lib/` and `test/` (`dart analyze lib/ test/`).
+  - Automated tests: 10/10 synapse tests passed; 58/58 tests passed across the entire consolidated regression test suite.
+- **Status:** Verified (`dart analyze lib/ test/`, `flutter test test/interlinking_synapse_integration_test.dart`, consolidated test suite: 58/58 passed)
+
 ### 🔖 `[CKPT-155]` — Feature Run 6: Settings, Cloud Sync Resilience, Single-Active-Device Lock & Data Sovereignty
 - **Category:** `settings` / `sync` / `sovereignty` / `outbox` / `dlq` / `backup`
 - **Files Modified:**

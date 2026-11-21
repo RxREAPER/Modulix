@@ -12,9 +12,11 @@ final timeLogsProvider =
 
 class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   final Ref? _ref;
+  Future<void>? _loadFuture;
+  Future<void> get loadFuture => _loadFuture ?? Future.value();
 
   TimeLogsNotifier([this._ref]) : super([]) {
-    _load();
+    _loadFuture = _load();
   }
 
   Future<void> _load() async {
@@ -25,6 +27,7 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   }
 
   Future<void> logTime(TimeLog entry) async {
+    await _loadFuture;
     final updated = [...state, entry];
     state = updated;
     try {
@@ -36,7 +39,8 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   }
 
   Future<void> reloadFromDatabase() async {
-    await _load();
+    _loadFuture = _load();
+    await _loadFuture;
   }
 
   Future<void> clearAll() async {
