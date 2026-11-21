@@ -14,6 +14,7 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
+import '../../widgets/in_situ_hint_pill.dart';
 
 class CurriculumScreen extends ConsumerWidget {
   const CurriculumScreen({super.key});
@@ -123,7 +124,18 @@ class CurriculumScreen extends ConsumerWidget {
                     // 2. Animated Configure Study Plan Banner
                     plan != null ? StudyPlanBanner(plan: plan) : const SizedBox.shrink(),
 
-                    const SizedBox(height: 20),
+                    // In-Situ Feature Hint Box: 19 MBBS Subjects & Editions
+                    const InSituHintPill(
+                      prefKey: 'hint_curriculum_catalog_seen',
+                      title: '19 MBBS SUBJECTS & EDITIONS',
+                      message:
+                          'Browse video modules, Q-Banks, and notes across Editions 6.5, 8, and 8.5 with real-time completion tracking.',
+                      icon: Icons.menu_book_rounded,
+                      margin: EdgeInsets.only(top: 14),
+                      tapToDismiss: false,
+                    ),
+
+                    const SizedBox(height: 18),
 
                     // 3. Filter Chips
                     RepaintBoundary(

@@ -20,6 +20,8 @@ class InSituHintPill extends StatefulWidget {
   final Color? textColor;
   final Color? backgroundColor;
   final Color? borderColor;
+  final VoidCallback? onTap;
+  final bool tapToDismiss;
 
   const InSituHintPill({
     super.key,
@@ -31,6 +33,8 @@ class InSituHintPill extends StatefulWidget {
     this.textColor,
     this.backgroundColor,
     this.borderColor,
+    this.onTap,
+    this.tapToDismiss = true,
   });
 
   @override
@@ -241,7 +245,15 @@ class _InSituHintPillState extends State<InSituHintPill>
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: _permanentlyDismiss,
+              onTap: () {
+                if (widget.onTap != null) {
+                  widget.onTap!();
+                } else if (widget.tapToDismiss) {
+                  _permanentlyDismiss();
+                } else {
+                  _toggleCollapse();
+                }
+              },
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

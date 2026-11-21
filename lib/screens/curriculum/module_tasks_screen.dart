@@ -22,6 +22,7 @@ import '../../widgets/animations/page_entrance.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
 import '../../widgets/curriculum/unit_card.dart';
+import '../../widgets/in_situ_hint_pill.dart';
 
 class ModuleTasksScreen extends ConsumerStatefulWidget {
   const ModuleTasksScreen({super.key});
@@ -335,7 +336,19 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
                   isUnitScope: isUnitScope,
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+
+                // In-Situ Feature Hint Box: Automated Pacing Queue
+                const InSituHintPill(
+                  prefKey: 'hint_module_tracker_seen',
+                  title: 'AUTOMATED PACING QUEUE',
+                  message:
+                      'Chapters are grouped into manageable study batches. Complete video modules or mark chapters done to advance your pace trajectory.',
+                  icon: Icons.view_timeline_outlined,
+                  tapToDismiss: false,
+                ),
+
+                const SizedBox(height: 8),
 
                 // PART 2: The New Module View (Today's Video Modules)
                 _buildModuleSection(

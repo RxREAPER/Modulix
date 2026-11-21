@@ -70,6 +70,23 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
    - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
 
+### 🔖 `[CKPT-161]` — Elevated Interactive In-Situ Hint Boxes & Stationery Catalogue Elevation
+- **Category:** `ui` / `in-situ-hints` / `catalogues` / `collapsible-boxes` / `stationery-design`
+- **Files Modified:**
+  - `lib/widgets/in_situ_hint_pill.dart` (added `onTap` and `tapToDismiss` parameters; preserves test dismissal compatibility while enabling header/collapse toggle morphing into tactile floating chip `[ 💡 Feature Tip ▾ ]`)
+  - `lib/screens/tasks/tasks_hub_screen.dart` (embedded collapsible `InSituHintPill` for study queues and daily time buckets with `hint_tasks_hub_seen`)
+  - `lib/screens/curriculum/curriculum_screen.dart` (embedded collapsible `InSituHintPill` for 19 MBBS subjects, editions, and modules with `hint_curriculum_catalog_seen`)
+  - `lib/screens/curriculum/module_tasks_screen.dart` (embedded collapsible `InSituHintPill` for automated pacing batches with `hint_module_tracker_seen`)
+  - `lib/widgets/tasks/project_setup_catalogue_sheet.dart` (elevated Dynamic Guide box to a bespoke Modulix stationery pacing box featuring accent telemetry icon, hairline sketch border, and sleek typography)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-161`)
+- **Summary:**
+  - Re-architected and elevated in-situ hint boxes across all core learning screens (Tasks Hub, Curriculum, Module Tracker, Project Setup Catalogue) to seamlessly match the bespoke Modulix stationery aesthetic.
+  - Eliminated harsh/inconsistent box designs with smooth, morphing collapsible states `[—]` and permanent dismissal `[✕]`.
+  - Upgraded project catalogue dynamic pacing feedback with structured telemetry and tactile styling.
+  - Static analysis: 100% clean (0 errors, 0 warnings across all files).
+  - Automated tests: 22/22 unit tests passed (`test/in_situ_hint_pill_test.dart` and `test/quick_start_quests_test.dart`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 22/22 passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-160]` — High-DPI UI Overflow Hardening, Unified Debug-Release Keystore Signing & Gradle JVM Optimization
 - **Category:** `ui` / `overflow` / `device-verification` / `build` / `gradle` / `signing`
 - **Files Modified:**

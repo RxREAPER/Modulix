@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/subjects_metadata.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/tasks_theme.dart';
+import '../../widgets/in_situ_hint_pill.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../widgets/tasks/tasks_bucket_row.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
@@ -33,10 +34,25 @@ class TasksHubScreen extends ConsumerWidget {
                       // Header
                       const SliverToBoxAdapter(
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
+                          padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
                           child: Text(
                             'Tasks',
                             style: TasksTheme.headlineLarge,
+                          ),
+                        ),
+                      ),
+
+                      // Feature Hint Box (Collapsible & Dismissible)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
+                          child: InSituHintPill(
+                            prefKey: 'hint_tasks_hub_seen',
+                            title: 'TASKS & STUDY QUEUES',
+                            message:
+                                'Organize daily study goals across Today, Tomorrow, and This Week, or build dedicated subject projects with custom pacing.',
+                            icon: Icons.checklist_rounded,
+                            tapToDismiss: false,
                           ),
                         ),
                       ),

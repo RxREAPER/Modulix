@@ -298,23 +298,73 @@ class _ProjectSetupCatalogueSheetState
                         _buildSectionHeader('4', 'SCHEDULE & PACING'),
                         _buildModulePaceControls(),
 
-                        // Dynamic Guide Text
+                        // Dynamic Guide Text (Stationery Pacing Box)
                         Container(
                           margin: const EdgeInsets.only(top: 14),
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: TasksTheme.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: TasksTheme.border),
-                          ),
-                          child: Text(
-                            _formatDynamicGuide(),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                              color: TasksTheme.textPrimary,
-                              height: 1.35,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: TasksTheme.accent.withValues(alpha: 0.35),
+                              width: 1.2,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: TasksTheme.accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                    color: TasksTheme.accent.withValues(alpha: 0.35),
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.auto_graph_rounded,
+                                  size: 15,
+                                  color: TasksTheme.accent,
+                                ),
+                              ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'STUDY PACING TRAJECTORY',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.8,
+                                        color: TasksTheme.accent,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      _formatDynamicGuide(),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: TasksTheme.textPrimary,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
