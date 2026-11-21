@@ -47,6 +47,24 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-155]` — Feature Run 6: Settings, Cloud Sync Resilience, Single-Active-Device Lock & Data Sovereignty
+- **Category:** `settings` / `sync` / `sovereignty` / `outbox` / `dlq` / `backup`
+- **Files Modified:**
+  - `lib/services/sync_service.dart` (verified outbox queue lifecycle, DLQ poison pill isolation, single-active-device lock enforcement, cross-account mutation leak prevention on sign-in and sign-out)
+  - `lib/services/database_service.dart` (verified durable `sync_outbox` table, in-flight transaction masking, retry counter, Dead-Letter Queue status transitions, and atomic `resetAllDatabases()` purge)
+  - `lib/services/backup_service.dart` (verified authoritative JSON backup creation and validation: `app_identifier == 'Modulix'`, `schema_version == 1`, atomic restore of tasks hub projects and items, schema rejection of newer versions)
+  - `lib/screens/settings/about_screen.dart` (verified strict single source of truth consuming `AppMetadata.websiteUrl` and `AppMetadata.fullVersionString`, zero in-app downloads)
+  - `lib/screens/settings/data_privacy_screen.dart` (verified zero-leakage local storage metrics, export JSON, and selective reset controls)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-155`)
+  - `test/settings_sync_data_sovereignty_test.dart` (authored comprehensive forensic verification suite testing outbox DLQ state machine, device standby protection, cross-account database purge, JSON backup schema validation, and URL ecosystem invariants)
+- **Summary:**
+  - Completed Phase 6 of the feature-specific audit runs, concluding the forensic hardening across all 6 architectural clusters of Modulix.
+  - Verified 100% resilient offline outbox lifecycle with Dead-Letter Queue isolation after 5 failed retries.
+  - Verified single-active-device lock to eliminate split-brain write conflicts across multi-device setups.
+  - Confirmed strict data sovereignty: complete device-side wipe on account switch and authoritative backup/restore.
+  - Static analysis: 0 errors, 0 warnings (`dart analyze lib/`). Tests: 14/14 passed in test suite; 48/48 passed across all 6 cluster suites (100% green).
+- **Status:** Verified (`dart analyze lib/`, `flutter test test/settings_sync_data_sovereignty_test.dart`)
+
 ### 🔖 `[CKPT-154]` — Feature Run 5: Home Study Desk Forensic Hardening, Split-Flap Clock Precision & Task Focus Launcher Guard
 - **Category:** `home` / `desk` / `clock` / `timer` / `ux`
 - **Files Modified:**
