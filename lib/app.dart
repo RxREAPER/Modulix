@@ -144,9 +144,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootNavigatorKey,
                         path: ':chapterIndex',
                         pageBuilder: (context, state) {
-                          final extra = state.extra as Map<String, dynamic>?;
-                          final initialTab = state.uri.queryParameters['tab'] ?? extra?['tab'] as String?;
-                          final targetItemId = state.uri.queryParameters['itemId'] ?? extra?['itemId'] as String?;
+                          final extra = state.extra is Map ? (state.extra as Map) : null;
+                          final initialTab = state.uri.queryParameters['tab'] ?? extra?['tab']?.toString();
+                          final targetItemId = state.uri.queryParameters['itemId'] ?? extra?['itemId']?.toString();
                           return _buildSlideHorizontalTransitionPage(
                             state: state,
                             child: ChapterScreen(
@@ -327,17 +327,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         path: '/timer',
         pageBuilder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = state.extra is Map ? (state.extra as Map) : null;
           return _buildSlideUpTransitionPage(
             state: state,
             child: FocusTimerScreen(
-              initialSubjectId: extra?['subjectId'] as String?,
-              initialSubjectName: extra?['subjectName'] as String?,
-              initialTopicId: extra?['topicId'] as String?,
-              initialTopicTitle: extra?['topicTitle'] as String?,
-              initialChapterName: extra?['chapterName'] as String?,
-              initialTopicType: extra?['topicType'] as String? ?? 'standalone',
-              initialDurationMins: extra?['durationMins'] as int?,
+              initialSubjectId: extra?['subjectId']?.toString(),
+              initialSubjectName: extra?['subjectName']?.toString(),
+              initialTopicId: extra?['topicId']?.toString(),
+              initialTopicTitle: extra?['topicTitle']?.toString(),
+              initialChapterName: extra?['chapterName']?.toString(),
+              initialTopicType: extra?['topicType']?.toString() ?? 'standalone',
+              initialDurationMins: (extra?['durationMins'] as num?)?.toInt(),
             ),
           );
         },

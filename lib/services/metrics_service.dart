@@ -116,10 +116,8 @@ class MetricsService {
   ) {
     if (!plan.isConfigured) return [];
 
-    final subject = subjects.firstWhere(
-      (s) => s.id == plan.targetSubject,
-      orElse: () => throw StateError('Subject not found: ${plan.targetSubject}'),
-    );
+    final subject = subjects.where((s) => s.id == plan.targetSubject).firstOrNull;
+    if (subject == null) return [];
 
     if (edState.queueBatchVideoIds.isNotEmpty) {
       // Validate batch videos are from this subject
@@ -259,12 +257,18 @@ class MetricsService {
     return StreakResult(current: currentStreak, best: bestStreak);
   }
 
-  /// Last N days of history for bar chart
-  static List<DayCount> lastNDays(Map<String, int> dailyHistory, int n) {
+  /// Last N days of history for bar chart respecting study day boundary
+  static List<DayCount> lastNDays(
+    Map<String, int> dailyHistory,
+    int n, {
+    int dayStartHour = 5,
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
     return List.generate(n, (i) {
-      final date = DateTime.now().subtract(Duration(days: n - 1 - i));
-      final key = DateFormat('yyyy-MM-dd').format(date);
-      return DayCount(date: date, count: dailyHistory[key] ?? 0);
+      final date = ref.subtract(Duration(days: n - 1 - i));
+      final key = todayKey(dayStartHour, date);
+      return DayCount(date: studyDayDate(dayStartHour, date), count: dailyHistory[key] ?? 0);
     });
   }
 }

@@ -31,13 +31,22 @@ class TimeLog {
       };
 
   factory TimeLog.fromJson(Map<String, dynamic> json) => TimeLog(
-        id: json['id'] as String,
-        subjectId: json['subjectId'] as String,
-        topicId: json['topicId'] as String?,
-        topicType: json['topicType'] as String? ?? 'standalone',
-        topicTitle: json['topicTitle'] as String? ?? '',
-        chapterName: json['chapterName'] as String? ?? '',
-        durationSecs: json['durationSecs'] as int? ?? 0,
-        timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
+        id: json['id']?.toString() ?? '',
+        subjectId: json['subjectId']?.toString() ?? '',
+        topicId: json['topicId']?.toString(),
+        topicType: json['topicType']?.toString() ?? 'standalone',
+        topicTitle: json['topicTitle']?.toString() ?? '',
+        chapterName: json['chapterName']?.toString() ?? '',
+        durationSecs: _parseInt(json['durationSecs'], 0),
+        timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? '') ?? DateTime.now(),
       );
+}
+
+int _parseInt(dynamic val, [int fallback = 0]) {
+  if (val == null) return fallback;
+  if (val is num) return val.toInt();
+  if (val is String) {
+    return int.tryParse(val) ?? double.tryParse(val)?.toInt() ?? fallback;
+  }
+  return fallback;
 }

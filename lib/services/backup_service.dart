@@ -145,8 +145,8 @@ class BackupService {
             .map((e) => e.toString())
             .toList();
         final dateHist = dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {};
-        final lastActiveDate = dailyTasksMap['last_active_date'] as String? ??
-            dailyTasksMap['last_date'] as String? ??
+        final lastActiveDate = dailyTasksMap['last_active_date']?.toString() ??
+            dailyTasksMap['last_date']?.toString() ??
             MetricsService.todayKey(restoredAppState.dayStartHour);
 
         final tasksJson = jsonEncode(tasksList);

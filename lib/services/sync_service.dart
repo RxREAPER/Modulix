@@ -430,16 +430,17 @@ class SyncService {
           await prefs.setInt('modulix_local_profile_updated_at', DateTime.now().toUtc().millisecondsSinceEpoch);
         } else if (remoteUpdatedMs > localProfileUpdatedMs) {
           // Remote is legitimately newer (e.g. from web portal or another device)
-          final docName = profileRes['doctor_name'] as String? ?? '';
-          final displayName = profileRes['display_name'] as String?;
-          final lbVisible = profileRes['leaderboard_visible'] as bool? ?? true;
-          final avatarIcon = profileRes['avatar_icon_id'] as String? ?? 'letter';
-          final avatarColor = profileRes['avatar_color_id'] as String? ?? 'indigo';
-          final palette = profileRes['palette_preset_id'] as String? ?? 'paper';
-          final accent = profileRes['accent_color_id'] as String? ?? 'cobalt';
-          final themeStr = profileRes['theme_pref'] as String? ?? 'system';
-          final activeEd = profileRes['active_edition'] as String? ?? 'marrow_8';
-          final startHour = profileRes['day_start_hour'] as int? ?? 5;
+          final docName = profileRes['doctor_name']?.toString() ?? '';
+          final displayName = profileRes['display_name']?.toString();
+          final rawLb = profileRes['leaderboard_visible'];
+          final lbVisible = rawLb == null ? true : (rawLb == true || rawLb == 1 || rawLb == 'true');
+          final avatarIcon = profileRes['avatar_icon_id']?.toString() ?? 'letter';
+          final avatarColor = profileRes['avatar_color_id']?.toString() ?? 'indigo';
+          final palette = profileRes['palette_preset_id']?.toString() ?? 'paper';
+          final accent = profileRes['accent_color_id']?.toString() ?? 'cobalt';
+          final themeStr = profileRes['theme_pref']?.toString() ?? 'system';
+          final activeEd = profileRes['active_edition']?.toString() ?? 'marrow_8';
+          final startHour = (profileRes['day_start_hour'] as num?)?.toInt() ?? 5;
 
           ThemePref pref = ThemePref.system;
           if (themeStr == 'light') pref = ThemePref.light;
@@ -815,7 +816,7 @@ class SyncService {
                   (k, v) => MapEntry(k, (v as num?)?.toInt() ?? 0),
                 ) ??
                 {};
-        final remoteLastDate = remoteDailyRes['last_active_date'] as String? ?? '';
+        final remoteLastDate = remoteDailyRes['last_active_date']?.toString() ?? '';
 
         final localTasks = dailyState.tasks;
         final localCompleted = dailyState.completedIds;
@@ -1142,7 +1143,8 @@ class SyncService {
 
       final docName = row['doctor_name']?.toString();
       final displayName = row['display_name']?.toString();
-      final lbVisible = row['leaderboard_visible'] as bool?;
+      final rawLb = row['leaderboard_visible'];
+      final lbVisible = rawLb == null ? null : (rawLb == true || rawLb == 1 || rawLb == 'true');
       final avatarIcon = row['avatar_icon_id']?.toString();
       final avatarColor = row['avatar_color_id']?.toString();
       final palette = row['palette_preset_id']?.toString();

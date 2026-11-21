@@ -71,7 +71,7 @@ class CrashReportingService {
   }) async {
     _recordLocal(exception.toString());
     if (kDebugMode) {
-      debugPrint('[CrashReporting] ⚠️ Exception logged: $exception (reason: $reason)');
+      debugPrint('[CrashReporting] [Warning] Exception logged: $exception (reason: $reason)');
     }
     if (_isInitialized && _crashlytics != null) {
       try {

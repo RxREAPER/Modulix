@@ -27,8 +27,8 @@ class StorageService {
   AppState load() {
     final raw = _prefs?.getString(_kAppStateKey) ??
         _prefs?.getString(_kLegacyAppStateKey) ??
-        _fallbackMemory[_kAppStateKey] as String? ??
-        _fallbackMemory[_kLegacyAppStateKey] as String?;
+        _fallbackMemory[_kAppStateKey]?.toString() ??
+        _fallbackMemory[_kLegacyAppStateKey]?.toString();
     if (raw == null) return AppState.empty;
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
@@ -59,8 +59,8 @@ class StorageService {
   Map<String, int> getRecentSubjectTimestamps() {
     final raw = _prefs?.getString(_kRecentSubjectsKey) ??
         _prefs?.getString(_kLegacyRecentSubjectsKey) ??
-        _fallbackMemory[_kRecentSubjectsKey] as String? ??
-        _fallbackMemory[_kLegacyRecentSubjectsKey] as String?;
+        _fallbackMemory[_kRecentSubjectsKey]?.toString() ??
+        _fallbackMemory[_kLegacyRecentSubjectsKey]?.toString();
     if (raw == null) return {};
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -92,8 +92,8 @@ class StorageService {
   String getCurriculumSortMode() {
     return _prefs?.getString(_kSortModeKey) ??
         _prefs?.getString(_kLegacySortModeKey) ??
-        (_fallbackMemory[_kSortModeKey] as String?) ??
-        (_fallbackMemory[_kLegacySortModeKey] as String?) ??
+        _fallbackMemory[_kSortModeKey]?.toString() ??
+        _fallbackMemory[_kLegacySortModeKey]?.toString() ??
         'default';
   }
 

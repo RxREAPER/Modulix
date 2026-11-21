@@ -1,3 +1,37 @@
+bool _parseBool(dynamic val, [bool fallback = false]) {
+  if (val == null) return fallback;
+  if (val is bool) return val;
+  if (val is num) return val != 0;
+  if (val is String) {
+    final s = val.trim().toLowerCase();
+    if (s == 'true' || s == '1') return true;
+    if (s == 'false' || s == '0') return false;
+  }
+  return fallback;
+}
+
+int? _parseIntOrNull(dynamic val) {
+  if (val == null) return null;
+  if (val is num) return val.toInt();
+  if (val is String) {
+    return int.tryParse(val) ?? double.tryParse(val)?.toInt();
+  }
+  return null;
+}
+
+int _parseInt(dynamic val, [int fallback = 0]) {
+  return _parseIntOrNull(val) ?? fallback;
+}
+
+double _parseDouble(dynamic val, [double fallback = 0.0]) {
+  if (val == null) return fallback;
+  if (val is num) return val.toDouble();
+  if (val is String) {
+    return double.tryParse(val) ?? fallback;
+  }
+  return fallback;
+}
+
 /// The user's single subject study plan
 class StudyPlan {
   final String targetSubject;      // subject id
@@ -54,14 +88,14 @@ class StudyPlan {
   factory StudyPlan.fromJson(Map<String, dynamic> json) => StudyPlan(
         targetSubject: json['targetSubject']?.toString() ?? '',
         targetDate: json['targetDate']?.toString() ?? '',
-        videosPerDay: (json['videosPerDay'] as num?)?.toInt(),
+        videosPerDay: _parseIntOrNull(json['videosPerDay']),
         targetUnits: (json['targetUnits'] as List<dynamic>?)
                 ?.map((e) => e.toString())
                 .toList() ??
             [],
         focusChapterName: json['focusChapterName']?.toString(),
-        dailyHours: (json['dailyHours'] as num?)?.toDouble() ?? 4.0,
-        revisionCycles: (json['revisionCycles'] as num?)?.toInt() ?? 1,
+        dailyHours: _parseDouble(json['dailyHours'], 4.0),
+        revisionCycles: _parseInt(json['revisionCycles'], 1),
       );
 
   static const empty = StudyPlan();
@@ -141,7 +175,7 @@ class EditionState {
             ? Map<String, dynamic>.from(json['completedNotes'] as Map)
             : {},
         dailyHistory: (json['dailyHistory'] as Map?)
-                ?.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0)) ??
+                ?.map((k, v) => MapEntry(k.toString(), _parseInt(v, 0))) ??
             {},
         bulkCompletedChapters:
             (json['bulkCompletedChapters'] as List<dynamic>?)
@@ -158,7 +192,7 @@ class EditionState {
                     ?.map((e) => e.toString())
                     .toList() ??
                 [],
-        queueCompletedInBatch: (json['queueCompletedInBatch'] as num?)?.toInt() ?? 0,
+        queueCompletedInBatch: _parseInt(json['queueCompletedInBatch'], 0),
       );
 
   static const empty = EditionState();
@@ -312,33 +346,33 @@ class AppState {
       };
 
   factory AppState.fromJson(Map<String, dynamic> json) => AppState(
-        onboardingDone: json['onboardingDone'] as bool? ?? false,
+        onboardingDone: _parseBool(json['onboardingDone'], false),
         doctorName: json['doctorName']?.toString() ?? 'Dr',
         activeEdition: json['activeEdition']?.toString() ?? 'marrow_8',
         themePref: ThemePref.values.firstWhere(
-          (e) => e.name == json['themePref'],
+          (e) => e.name == json['themePref']?.toString(),
           orElse: () => ThemePref.system,
         ),
         palettePresetId: json['palettePresetId']?.toString() ?? 'paper',
         accentColorId: json['accentColorId']?.toString() ?? 'cobalt',
         avatarColorId: json['avatarColorId']?.toString() ?? 'indigo',
         avatarIconId: json['avatarIconId']?.toString() ?? 'letter',
-        dayStartHour: (json['dayStartHour'] as num?)?.toInt() ?? 5,
-        dailyReminderEnabled: json['dailyReminderEnabled'] as bool? ?? true,
+        dayStartHour: _parseInt(json['dayStartHour'], 5),
+        dailyReminderEnabled: _parseBool(json['dailyReminderEnabled'], true),
         studyReminderTime: json['studyReminderTime']?.toString() ?? '08:30',
-        streakReminderEnabled: json['streakReminderEnabled'] as bool? ?? true,
+        streakReminderEnabled: _parseBool(json['streakReminderEnabled'], true),
         streakReminderTime: json['streakReminderTime']?.toString() ?? '20:30',
         moduleTasksReminderEnabled:
-            json['moduleTasksReminderEnabled'] as bool? ?? true,
+            _parseBool(json['moduleTasksReminderEnabled'], true),
         moduleTasksReminderTime:
             json['moduleTasksReminderTime']?.toString() ?? '08:00',
         focusTimerAlertsEnabled:
-            json['focusTimerAlertsEnabled'] as bool? ?? true,
+            _parseBool(json['focusTimerAlertsEnabled'], true),
         liveTimerNotificationEnabled:
-            json['liveTimerNotificationEnabled'] as bool? ?? true,
+            _parseBool(json['liveTimerNotificationEnabled'], true),
         leaderboardDisplayName: json['leaderboardDisplayName']?.toString(),
-        isLeaderboardAnonymous: json['isLeaderboardAnonymous'] as bool? ?? false,
-        leaderboardVisible: json['leaderboardVisible'] as bool? ?? true,
+        isLeaderboardAnonymous: _parseBool(json['isLeaderboardAnonymous'], false),
+        leaderboardVisible: _parseBool(json['leaderboardVisible'], true),
         editions: (json['editions'] as Map?)?.entries.fold<Map<String, EditionState>>(
               {},
               (acc, entry) {

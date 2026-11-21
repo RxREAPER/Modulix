@@ -8,9 +8,9 @@ import 'animations/apple_pressable.dart';
 ///
 /// Features two fluid states:
 /// 1. **Expanded Box**: An elegant, frosted stationery box with accent badge,
-///    concise guidance, and a collapse toggle button [✕].
-/// 2. **Collapsed Capsule**: Tapping [✕] smoothly morphs the card into a
-///    minimalist floating chip `[ 💡 Tip ▾ ]` that re-expands on tap.
+///    concise guidance, and a collapse toggle button [X].
+/// 2. **Collapsed Capsule**: Tapping [X] smoothly morphs the card into a
+///    minimalist floating chip `[ Hint Tip v ]` that re-expands on tap.
 class InSituHintPill extends StatefulWidget {
   final String prefKey;
   final String message;
@@ -156,7 +156,7 @@ class _InSituHintPillState extends State<InSituHintPill>
     );
   }
 
-  /// Minimized floating chip: [ 💡 Quick Tip ▾ ]
+  /// Minimized floating chip: [ Quick Tip ▾ ]
   Widget _buildCollapsedCapsule(Color accent, Color bg, Color border, bool isDark) {
     return Padding(
       padding: widget.margin ?? const EdgeInsets.symmetric(vertical: 4),
@@ -285,7 +285,7 @@ class _InSituHintPillState extends State<InSituHintPill>
           ),
           const SizedBox(width: 8),
 
-          // Action Buttons: Collapse [—] and Close [✕]
+          // Action Buttons: Collapse [—] and Close [X]
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -309,7 +309,7 @@ class _InSituHintPillState extends State<InSituHintPill>
                 ),
               ),
               const SizedBox(width: 4),
-              // Close button [✕]
+              // Close button [X]
               ApplePressable(
                 pressedScale: 0.88,
                 onTap: _permanentlyDismiss,

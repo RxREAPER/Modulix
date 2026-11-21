@@ -28,7 +28,7 @@ class AnalyticsService {
 
   Future<void> logEvent(String name, [Map<String, Object>? parameters]) async {
     if (kDebugMode) {
-      debugPrint('[Analytics] 📊 $name -> ${parameters ?? {}}');
+      debugPrint('[Analytics] [Event] $name -> ${parameters ?? {}}');
     }
     if (_isInitialized && _analytics != null) {
       try {
@@ -41,7 +41,7 @@ class AnalyticsService {
 
   Future<void> logScreenView({required String screenName}) async {
     if (kDebugMode) {
-      debugPrint('[Analytics] 📱 Screen -> $screenName');
+      debugPrint('[Analytics] [Screen] -> $screenName');
     }
     if (_isInitialized && _analytics != null) {
       try {

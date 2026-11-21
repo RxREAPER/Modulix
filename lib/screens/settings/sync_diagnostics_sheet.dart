@@ -561,7 +561,7 @@ class _SyncDiagnosticsSheetState extends ConsumerState<SyncDiagnosticsSheet> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '$op ➔ $table',
+                                    '$op -> $table',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

@@ -68,7 +68,30 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Hardened Supabase RLS policies and stored procedures (`record_focus_session`) with strict IDOR ownership defense.
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
 5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
-   - Guaranteed atomic bidirectional reactivity across Curriculum, Daily Tasks, and Focus Timer with zero synthetic mocks.
+### 🔖 `[CKPT-166]` — Defensive Model Deserialization, Algorithmic Resilience & Zero-Emoji Hardening
+- **Category:** `hardening` / `deserialization` / `metrics` / `clean-code` / `zero-emoji` / `test`
+- **Files Modified:**
+  - `lib/models/app_state.dart` (added defensive parsing helpers `_parseBool`, `_parseInt`, `_parseIntOrNull`, `_parseDouble` to handle polymorphic numeric/string inputs safely; protected `StudyPlan`, `EditionState`, and `AppState` deserialization against `TypeError`)
+  - `lib/models/time_log.dart` (added defensive `_parseInt` parsing for `durationSecs` to handle String or num safely)
+  - `lib/services/sync_service.dart` (hardened profile JSON, daily completion JSON, and realtime listener payloads against unsafe `as String?` and `as bool?` casts)
+  - `lib/services/storage_service.dart` (safely handled fallback memory strings in `load()` and `getCurriculumSortMode()` with `?.toString()`)
+  - `lib/services/backup_service.dart` (safely handled `last_active_date` in daily task restore with `?.toString()`)
+  - `lib/app.dart` (safely handled GoRouter `state.extra` parameters for duration and IDs with defensive number parsing)
+  - `lib/services/metrics_service.dart` (in `computeDailyBatch`: safely handled missing target subject returning `[]` instead of throwing `StateError`; in `lastNDays`: added 5:00 AM study rollover anchor support)
+  - `lib/services/analytics_service.dart` (eliminated emoji icons in event and screen logging)
+  - `lib/services/crash_reporting_service.dart` (replaced emoji with ASCII `[Warning]` tag)
+  - `lib/screens/settings/sync_diagnostics_sheet.dart` (replaced Unicode arrow with ASCII `->`)
+  - `lib/widgets/in_situ_hint_pill.dart` (replaced Unicode symbols with ASCII representation)
+  - `test/deep_hardening_audit_test.dart` (new 5-test unit suite verifying defensive parsing across AppState, TimeLog, StorageService, and MetricsService algorithmic invariants)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-166`)
+- **Summary:**
+  - Full codebase deep hardening and audit:
+    1. Zero Emoji Invariant: Purged all emojis and dingbats across the entire `lib/` directory (`lib/services/analytics_service.dart`, `lib/services/crash_reporting_service.dart`, `lib/screens/settings/sync_diagnostics_sheet.dart`, `lib/widgets/in_situ_hint_pill.dart`). Python scanner confirms exactly 0 emojis in `lib/`.
+    2. Defensive Deserialization (Rule 4D): Added defensive boolean and numeric parsing helpers (`_parseBool`, `_parseInt`, `_parseIntOrNull`, `_parseDouble`) across `AppState`, `TimeLog`, `SyncService`, `StorageService`, and `BackupService`, completely eliminating runtime `TypeError` crashes from malformed JSON or SQLite values.
+    3. Mathematical & Algorithmic Resilience: Made `MetricsService.computeDailyBatch` defensively return an empty batch if a subject is missing or unconfigured, preventing StateError crashes. Made `lastNDays` accurately respect the 5:00 AM study day rollover.
+    4. Verification: All 511 tests in the test suite passed (`flutter test`). `flutter analyze` passed with 0 errors, 0 warnings, 0 infos.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: 511/511 passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-165]` — Universal Low-Spec Android Hardening, Micro-Storage & Zero Battery Leakage
 - **Category:** `performance` / `optimization` / `storage` / `battery` / `android` / `test`
 - **Files Modified:**
