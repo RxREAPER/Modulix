@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
+import '../../widgets/timer/task_timer_launcher.dart';
 
 class ThisWeekPage extends ConsumerStatefulWidget {
   const ThisWeekPage({super.key});
@@ -134,12 +133,7 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                                     ? projectMap[task.projectId]
                                     : null,
                                 onToggle: () => _handleToggle(task.id),
-                                onPlay: () {
-                                  ref
-                                      .read(focusTimerProvider.notifier)
-                                      .startTaskItemFocus(task);
-                                  context.push('/timer');
-                                },
+                                onPlay: () => TaskTimerLauncher.launch(context, ref, task),
                               ),
                               if (index < activeTasks.length - 1)
                                 Padding(

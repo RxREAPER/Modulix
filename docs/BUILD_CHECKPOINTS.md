@@ -47,6 +47,28 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-149]` — Holy Grail Hardening: Timer Conflict Resolution, Bulk Complete Undo Guarantees & Seamless Audio Fading
+- **Category:** `quality` / `timer` / `tasks` / `curriculum` / `audio`
+- **Files Modified:**
+  - `lib/widgets/timer/task_timer_launcher.dart` (created centralized launcher guarding against accidental timer session overwrite when a study timer is actively ticking, prompting conflict resolution dialog)
+  - `lib/screens/home/home_screen.dart` (wired task play button to `TaskTimerLauncher.launch`)
+  - `lib/screens/daily_tasks/daily_tasks_screen.dart` (wired task play button to `TaskTimerLauncher.launch`)
+  - `lib/screens/tasks/today_page.dart` (wired task play to `TaskTimerLauncher.launch` and removed unused imports)
+  - `lib/screens/tasks/tomorrow_page.dart` (wired task play to `TaskTimerLauncher.launch` and removed unused imports)
+  - `lib/screens/tasks/this_week_page.dart` (wired task play to `TaskTimerLauncher.launch` and removed unused imports)
+  - `lib/screens/tasks/project_page.dart` (wired task play to `TaskTimerLauncher.launch` and removed unused imports)
+  - `lib/screens/curriculum/chapter_screen.dart` (upgraded `_confirmBulkComplete` for videos, qbanks, and notes to show `ModulixToast.showUndo` with reverse unmark callbacks)
+  - `lib/services/ambient_audio_service.dart` (added smooth 150ms fade-out before audio pause/stop to eliminate click and pop artifacts on Android audio HAL)
+  - `lib/config/app_metadata.dart` (advanced checkpoint to CKPT-149)
+- **Summary:**
+  - Sealed all 4 remaining Holy Grail polish frontiers identified in the gap ledger.
+  - Eliminated silent timer cancellation when students tap play on tasks while studying another subject.
+  - Provided 1-tap batch undo safety for bulk module completions in chapters.
+  - Eliminated audio pops and clicks when headphones are unplugged or timers pause.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 387/387 passed (100% green).
+
 ### 🔖 `[CKPT-148]` — Full-Stack Audit Hardening: Focus Timer Persistence, Tasks Atomicity, Bidirectional Cohesion & Analytics Synchronization
 - **Category:** `quality` / `database` / `timer` / `tasks` / `analytics`
 - **Files Modified:**

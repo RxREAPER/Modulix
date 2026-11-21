@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
 import '../../models/time_log.dart';
-import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/database_service.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
+import '../../widgets/timer/task_timer_launcher.dart';
 
 class ProjectPage extends ConsumerStatefulWidget {
   final String projectId;
@@ -457,12 +456,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                 onToggle: () => ref
                                     .read(tasksHubProvider.notifier)
                                     .toggleComplete(task.id),
-                                onPlay: () {
-                                  ref
-                                      .read(focusTimerProvider.notifier)
-                                      .startTaskItemFocus(task);
-                                  context.push('/timer');
-                                },
+                                onPlay: () => TaskTimerLauncher.launch(context, ref, task),
                               ),
                               if (index < activeTasks.length - 1)
                                 Padding(

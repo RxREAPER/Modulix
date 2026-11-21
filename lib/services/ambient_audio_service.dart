@@ -378,8 +378,14 @@ class AmbientAudioService extends ChangeNotifier {
     final player = _players[soundId];
     if (player != null) {
       try {
+        final baseVol = _effectiveVolume(soundId);
+        await player.setVolume(baseVol * 0.3);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
         await player.stop();
-      } catch (_) {}
+        await player.setVolume(baseVol);
+      } catch (_) {
+        await player.stop();
+      }
     }
   }
 
@@ -424,10 +430,21 @@ class AmbientAudioService extends ChangeNotifier {
   Future<void> onTimerPause() async {
     _isPlaying = false;
     if (!bypassNativeAudio) {
-      for (final player in _players.values) {
-        try {
-          await player.pause();
-        } catch (_) {}
+      for (final soundId in _activeTrackIds) {
+        final player = _players[soundId];
+        if (player != null && player.state == PlayerState.playing) {
+          try {
+            final baseVol = _effectiveVolume(soundId);
+            await player.setVolume(baseVol * 0.4);
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await player.setVolume(baseVol * 0.1);
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            await player.pause();
+            await player.setVolume(baseVol);
+          } catch (_) {
+            await player.pause();
+          }
+        }
       }
     }
     notifyListeners();

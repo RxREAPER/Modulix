@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/loading/app_shimmer.dart';
+import '../../widgets/timer/task_timer_launcher.dart';
 
 class DailyTasksScreen extends ConsumerStatefulWidget {
   const DailyTasksScreen({super.key});
@@ -537,16 +538,7 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen> {
 
             // Play button to the right
             ApplePressable(
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                ref.read(focusTimerProvider.notifier).startTaskItemFocus(task);
-                context.push('/timer');
-                ModulixToast.showInfo(
-                  context,
-                  message: 'Focus session initialized · ${task.title}',
-                  icon: Icons.play_arrow_rounded,
-                );
-              },
+              onTap: () => TaskTimerLauncher.launch(context, ref, task),
               child: Container(
                 width: 32,
                 height: 32,

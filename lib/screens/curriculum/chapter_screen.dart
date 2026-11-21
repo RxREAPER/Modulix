@@ -712,9 +712,12 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       onConfirm = () {
         final qbankIds = chapter.qbanks.map((q) => q.id).toList();
         ref.read(appStateProvider.notifier).markQBanksBulk(qbankIds);
-        ModulixToast.showSuccess(
+        ModulixToast.showUndo(
           context,
           message: 'Marked ${chapter.qbanks.length} Q-Banks complete',
+          onUndo: () {
+            ref.read(appStateProvider.notifier).unmarkQBanksBulk(qbankIds);
+          },
         );
       };
     } else if (currentTab == 'notes') {
@@ -724,9 +727,12 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       onConfirm = () {
         final noteIds = chapter.notes.map((n) => n.id).toList();
         ref.read(appStateProvider.notifier).markNotesBulk(noteIds);
-        ModulixToast.showSuccess(
+        ModulixToast.showUndo(
           context,
           message: 'Marked ${chapter.notes.length} notes complete',
+          onUndo: () {
+            ref.read(appStateProvider.notifier).unmarkNotesBulk(noteIds);
+          },
         );
       };
     } else {
@@ -739,9 +745,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               chapter.name,
               videoIds,
             );
-        ModulixToast.showSuccess(
+        ModulixToast.showUndo(
           context,
           message: 'Marked ${chapter.videos.length} lectures complete',
+          onUndo: () {
+            ref.read(appStateProvider.notifier).unmarkVideosBulk(
+                  videoIds,
+                  chapter.name,
+                );
+          },
         );
       };
     }

@@ -21,6 +21,7 @@ import '../../widgets/loading/app_shimmer.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
+import '../../widgets/timer/task_timer_launcher.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -556,16 +557,7 @@ class _HomeTasksSection extends ConsumerWidget {
 
               // Play launcher button on right
               ApplePressable(
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  ref.read(focusTimerProvider.notifier).startTaskItemFocus(task);
-                  context.push('/timer');
-                  ModulixToast.showInfo(
-                    context,
-                    message: 'Focus session initialized · ${task.title}',
-                    icon: Icons.play_arrow_rounded,
-                  );
-                },
+                onTap: () => TaskTimerLauncher.launch(context, ref, task),
                 child: Container(
                   width: 32,
                   height: 32,
