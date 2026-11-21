@@ -55,7 +55,7 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
       final userId = auth.currentUserId;
       if (userId != null && userId.isNotEmpty) {
         // Enqueue durable outbox delete mutation to guarantee cloud deletion even if offline
-        DatabaseService.instance.enqueueOutboxMutation(
+        await DatabaseService.instance.enqueueOutboxMutation(
           tableName: 'time_logs',
           operation: 'DELETE',
           payload: {

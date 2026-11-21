@@ -226,7 +226,11 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
         onViewAnalytics: () {
           Navigator.of(dCtx).pop();
           notifier.reset();
-          context.go('/curriculum/${timerState.subjectId}/analytics');
+          if (timerState.subjectId.isNotEmpty) {
+            context.go('/curriculum/${timerState.subjectId}/analytics');
+          } else {
+            context.go('/analytics');
+          }
         },
         onStartAnother: () {
           Navigator.of(dCtx).pop();
@@ -1035,6 +1039,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
 
 // ── Unified Session Config Bottom Sheet ───────────────────────────────────────
 class _SessionConfigSheet extends ConsumerWidget {
+  final BuildContext parentContext;
   final Function({
     required BuildContext context,
     required String title,
@@ -1045,6 +1050,7 @@ class _SessionConfigSheet extends ConsumerWidget {
   }) onShowCustomDialog;
 
   const _SessionConfigSheet({
+    required this.parentContext,
     required this.onShowCustomDialog,
   });
 
@@ -1069,6 +1075,7 @@ class _SessionConfigSheet extends ConsumerWidget {
         curve: Curves.easeOutCubic,
       ),
       builder: (_) => _SessionConfigSheet(
+        parentContext: context,
         onShowCustomDialog: onShowCustomDialog,
       ),
     );
@@ -1169,17 +1176,19 @@ class _SessionConfigSheet extends ConsumerWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () {
               Navigator.pop(context);
-              TaskPickerSheet.show(context, theme: theme, onSelect: (task) {
-                notifier.setTask(
-                  subjectId: task.subjectId,
-                  subjectName: task.subjectName,
-                  topicId: task.topicId,
-                  topicTitle: task.topicTitle,
-                  chapterName: task.chapterName,
-                  topicType: task.topicType,
-                  durationMins: task.presetDurationMins,
-                );
-              });
+              if (parentContext.mounted) {
+                TaskPickerSheet.show(parentContext, theme: theme, onSelect: (task) {
+                  notifier.setTask(
+                    subjectId: task.subjectId,
+                    subjectName: task.subjectName,
+                    topicId: task.topicId,
+                    topicTitle: task.topicTitle,
+                    chapterName: task.chapterName,
+                    topicType: task.topicType,
+                    durationMins: task.presetDurationMins,
+                  );
+                });
+              }
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

@@ -41,15 +41,30 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     if (entries.length > 2) third = entries[2];
     if (entries.length > 3) listEntries = entries.sublist(3);
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
-      appBar: AppBar(
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/analytics');
+        } catch (_) {}
+      },
+      child: Scaffold(
         backgroundColor: AppTheme.paperBackground,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
-          onPressed: () => context.pop(),
-        ),
+        appBar: AppBar(
+          backgroundColor: AppTheme.paperBackground,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/analytics');
+              }
+            },
+          ),
         title: Text(
           'Focus Leaderboard',
           style: AppTheme.headingStyle(
@@ -293,8 +308,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 /// Modern Tactile Segmented Sliding Capsule Switcher

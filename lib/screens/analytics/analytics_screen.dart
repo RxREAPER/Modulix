@@ -265,7 +265,7 @@ class AnalyticsScreen extends ConsumerWidget {
           children: [
             if (isColdStart)
               _AnalyticsColdStartBanner(
-                onStartSession: () => context.go('/timer'),
+                onStartSession: () => context.push('/timer'),
               ),
 
             // ── ZONE 1: Editorial Momentum Header (Non-card, breathless) ───
@@ -347,6 +347,13 @@ class AnalyticsScreen extends ConsumerWidget {
               dailyNotes: _aggregateDailyCompleted(edition.completedNotes),
               accentColor: AppTheme.accentPrimary,
               weeksCount: 14,
+            ),
+
+            const SizedBox(height: 18),
+
+            // ── 19-Subject Mastery & Completion Breakdown ───────────────────
+            _SubjectMasteryHeroBanner(
+              onTap: () => context.push('/analytics/subject-mastery'),
             ),
           ],
         ),
@@ -1487,6 +1494,106 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubjectMasteryHeroBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SubjectMasteryHeroBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return ApplePressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: AppTheme.accentPrimary.withValues(alpha: 0.25),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.accentPrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.auto_stories_rounded,
+                color: AppTheme.accentPrimary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '19-Subject Mastery',
+                        style: AppTheme.headingStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.inkForeground,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentSubtle,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'CURRICULUM',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            color: AppTheme.accentPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Track individual subject completion, videos, QBank & notes',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.mutedText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: AppTheme.mutedText,
             ),
           ],
         ),

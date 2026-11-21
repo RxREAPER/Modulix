@@ -82,8 +82,17 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   Widget build(BuildContext context) {
     final activeTheme = context.modulixTheme;
 
-    return Scaffold(
-      backgroundColor: activeTheme.scaffoldBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/settings');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: activeTheme.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: activeTheme.scaffoldBackground,
         elevation: 0,
@@ -302,6 +311,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

@@ -88,8 +88,17 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen> {
     final tasksStateAsync = ref.watch(tasksHubProvider);
     final timerState = ref.watch(focusTimerProvider);
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -141,8 +150,9 @@ class _DailyTasksScreenState extends ConsumerState<DailyTasksScreen> {
           }
         },
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildTactileSwitcher() {
     final isDark = AppTheme.current.isDark;

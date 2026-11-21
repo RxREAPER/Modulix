@@ -12,21 +12,36 @@ class AppGuideScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTheme = context.modulixTheme;
 
-    return Scaffold(
-      backgroundColor: activeTheme.scaffoldBackground,
-      appBar: AppBar(
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/settings');
+        } catch (_) {}
+      },
+      child: Scaffold(
         backgroundColor: activeTheme.scaffoldBackground,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: activeTheme.inkForeground.withValues(alpha: 0.1),
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-            color: activeTheme.inkForeground,
+        appBar: AppBar(
+          backgroundColor: activeTheme.scaffoldBackground,
+          elevation: 0,
+          scrolledUnderElevation: 1,
+          shadowColor: activeTheme.inkForeground.withValues(alpha: 0.1),
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: activeTheme.inkForeground,
+            ),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/settings');
+              }
+            },
           ),
-          onPressed: () => context.pop(),
-        ),
         title: Text(
           'App Guide & Reference',
           style: TextStyle(
@@ -202,8 +217,9 @@ class AppGuideScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 // Interactive Tour Launcher Banner

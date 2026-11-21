@@ -111,8 +111,17 @@ class _FocusTimerAnalyticsPageState
       },
     );
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/analytics');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -772,8 +781,9 @@ class _FocusTimerAnalyticsPageState
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _modeIndicator(String label, Color color) {
     return Row(

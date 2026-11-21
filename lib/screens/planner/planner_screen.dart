@@ -73,8 +73,17 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
     final todayFormatted = DateFormat('EEEE, MMM d').format(DateTime.now()).toUpperCase();
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -338,8 +347,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildSubjectFilterChip({
     required String label,

@@ -138,8 +138,17 @@ class _StudyPlanAnalyticsPageState
     final simulatedProjectedDate =
         DateTime.now().add(Duration(days: simulatedDaysRemaining));
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/analytics');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -699,8 +708,9 @@ class _StudyPlanAnalyticsPageState
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _filterChip(int index, String label) {
     final isSelected = _selectedFilterIndex == index;

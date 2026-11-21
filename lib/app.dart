@@ -130,6 +130,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                     routes: [
                       GoRoute(
+                        parentNavigatorKey: _rootNavigatorKey,
                         path: 'analytics',
                         pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                           state: state,
@@ -139,6 +140,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                       GoRoute(
+                        parentNavigatorKey: _rootNavigatorKey,
                         path: ':chapterIndex',
                         pageBuilder: (context, state) {
                           final extra = state.extra as Map<String, dynamic>?;

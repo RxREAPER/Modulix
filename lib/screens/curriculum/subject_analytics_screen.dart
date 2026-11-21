@@ -50,12 +50,24 @@ class SubjectAnalyticsScreen extends ConsumerWidget {
               elevation: 0,
               leading: IconButton(
                 icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
-                onPressed: () => context.pop(),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/curriculum');
+                  }
+                },
               ),
             ),
             body: AppErrorStateView(
               error: RangeError('Subject not found: $subjectId'),
-              onPrimaryAction: () => context.pop(),
+              onPrimaryAction: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/curriculum');
+                }
+              },
             ),
           );
         }

@@ -218,8 +218,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     final isDark = AppTheme.current.isDark;
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/settings');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -610,8 +619,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 // ── Artsy Curved Wave Header ──────────────────────────────────────────

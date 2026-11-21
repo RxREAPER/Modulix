@@ -202,11 +202,11 @@ class SyncService {
         'queue_batch_video_ids': ed.queueBatchVideoIds,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
-      DatabaseService.instance.enqueueOutboxMutation(
+      unawaited(DatabaseService.instance.enqueueOutboxMutation(
         tableName: 'study_editions',
         operation: 'UPSERT',
         payload: payload,
-      );
+      ));
     } catch (_) {}
   }
 
@@ -232,11 +232,11 @@ class SyncService {
         'day_start_hour': updated.dayStartHour,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
-      DatabaseService.instance.enqueueOutboxMutation(
+      unawaited(DatabaseService.instance.enqueueOutboxMutation(
         tableName: 'profiles',
         operation: 'UPSERT',
         payload: payload,
-      );
+      ));
     } catch (_) {}
   }
 
@@ -263,11 +263,11 @@ class SyncService {
         'last_active_date': lastActiveDate,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
-      DatabaseService.instance.enqueueOutboxMutation(
+      unawaited(DatabaseService.instance.enqueueOutboxMutation(
         tableName: 'daily_tasks',
         operation: 'UPSERT',
         payload: payload,
-      );
+      ));
     } catch (_) {}
   }
 

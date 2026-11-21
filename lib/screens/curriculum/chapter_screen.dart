@@ -112,13 +112,25 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               elevation: 0,
               leading: IconButton(
                 icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
-                onPressed: () => context.pop(),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/curriculum/${widget.subjectId}');
+                  }
+                },
               ),
             ),
             body: AppErrorStateView(
               headline: 'Chapter not found',
               error: RangeError('Chapter index ${widget.chapterIndex} out of bounds'),
-              onPrimaryAction: () => context.pop(),
+              onPrimaryAction: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/curriculum/${widget.subjectId}');
+                }
+              },
             ),
           );
         }

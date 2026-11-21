@@ -16,16 +16,31 @@ class SyllabusEditionScreen extends ConsumerWidget {
             'marrow_8';
     final notifier = ref.read(appStateProvider.notifier);
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
-      appBar: AppBar(
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/settings');
+        } catch (_) {}
+      },
+      child: Scaffold(
         backgroundColor: AppTheme.paperBackground,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
-          onPressed: () => context.pop(),
-        ),
+        appBar: AppBar(
+          backgroundColor: AppTheme.paperBackground,
+          elevation: 0,
+          centerTitle: false,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/settings');
+              }
+            },
+          ),
         title: Text(
           'Syllabus Edition',
           style: AppTheme.headingStyle(
@@ -93,8 +108,9 @@ class SyllabusEditionScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _EditionCard extends StatelessWidget {

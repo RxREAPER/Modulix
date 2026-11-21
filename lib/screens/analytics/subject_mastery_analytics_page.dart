@@ -108,8 +108,17 @@ class _SubjectMasteryAnalyticsPageState
     final int grandDone = completedAllVideos + completedAllQBanks + completedAllNotes;
     final double overallProgress = grandTotal > 0 ? (grandDone / grandTotal) : 0.0;
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/analytics');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -307,8 +316,9 @@ class _SubjectMasteryAnalyticsPageState
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _miniMetric(String label, String value, Color color) {
     return Column(

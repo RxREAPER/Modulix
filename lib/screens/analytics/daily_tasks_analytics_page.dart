@@ -30,8 +30,17 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
     final timerState = ref.watch(focusTimerProvider);
     final isDark = AppTheme.current.isDark;
 
-    return Scaffold(
-      backgroundColor: AppTheme.paperBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/analytics');
+        } catch (_) {}
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
         backgroundColor: AppTheme.paperBackground,
         elevation: 0,
@@ -478,8 +487,9 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
           );
         },
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildProjectAnalyticsCard({
     required TaskProject project,

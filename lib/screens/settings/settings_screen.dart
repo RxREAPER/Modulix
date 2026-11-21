@@ -26,8 +26,27 @@ class SettingsScreen extends ConsumerWidget {
     ref.watch(appThemeDataProvider);
     final activeTheme = context.modulixTheme;
 
-    return Scaffold(
-      backgroundColor: activeTheme.scaffoldBackground,
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else if (from != null && from!.isNotEmpty) {
+          try {
+            context.go(from!);
+          } catch (_) {
+            context.go('/');
+          }
+        } else {
+          try {
+            context.go('/');
+          } catch (_) {}
+        }
+      },
+      child: Scaffold(
+        backgroundColor: activeTheme.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: activeTheme.scaffoldBackground,
         elevation: 0,
@@ -88,8 +107,9 @@ class SettingsScreen extends ConsumerWidget {
           _ResourcesGroup(),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 // ── Section Micro Header ──────────────────────────────────────────────────────

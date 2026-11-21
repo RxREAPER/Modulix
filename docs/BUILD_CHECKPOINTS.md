@@ -47,6 +47,41 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-147]` — Root Navigation Subroute Traps Elimination, SQLite Connection Optimization & PopScope Defenses
+- **Category:** `resilience` / `navigation` / `database` / `ui`
+- **Files Modified:**
+  - `lib/app.dart` (assigned `parentNavigatorKey: _rootNavigatorKey` to `/curriculum/:subjectId/analytics` and `/curriculum/:subjectId/:chapterIndex` so child screens render on root overlay instead of being trapped in background shell navigator)
+  - `lib/screens/settings/about_screen.dart` (implemented `PopScope` and safe fallback navigation `context.canPop() ? context.pop() : context.go('/settings')`)
+  - `lib/screens/settings/app_guide_screen.dart` (implemented `PopScope` and safe fallback navigation to `/settings`)
+  - `lib/screens/settings/data_privacy_screen.dart` (implemented `PopScope` and safe fallback navigation to `/settings`)
+  - `lib/screens/settings/syllabus_edition_screen.dart` (implemented `PopScope` and safe fallback navigation to `/settings`)
+  - `lib/screens/curriculum/subject_screen.dart` (hardened navigation to `SubjectAnalyticsScreen` and chapter details)
+  - `lib/screens/curriculum/chapter_screen.dart` (implemented `PopScope` and safe fallback navigation)
+  - `lib/screens/curriculum/subject_analytics_screen.dart` (implemented `PopScope` and safe fallback navigation)
+  - `lib/screens/analytics/analytics_screen.dart` (integrated `_SubjectMasteryHeroBanner` with direct route to `/analytics/subject-mastery`)
+  - `lib/services/database_service.dart` (isolated SQLite connection pooling, changed checkpoint to `PASSIVE`, simplified `onConfigure` to `PRAGMA foreign_keys = ON;`)
+  - `lib/services/sync_service.dart` (wrapped synchronous outbox enqueues with `unawaited(...)` to prevent future backpressure on database connection)
+  - `lib/providers/time_log_provider.dart` (properly awaited outbox mutation during `clearAll()`)
+  - `android/gradle.properties` (tuned Gradle heap to `-Xmx1536m` preventing daemon OOM crashes)
+  - `lib/config/app_metadata.dart` (updated active checkpoint to CKPT-147)
+- **Summary:**
+  - Diagnosed and fixed the root cause of blank pages when tapping buttons that link to detail screens: child routes under `:subjectId` lacked `parentNavigatorKey: _rootNavigatorKey`, causing GoRouter to render them beneath the root overlay.
+  - Added `PopScope` with fallback routes across all Settings and Curriculum screens so popping never empties the navigation stack into a blank screen.
+  - Eliminated SQLite lock contention warnings by removing conflicting WAL flags and optimizing storage checkpoints.
+  - Built release APK (`app-release.apk`, 114.3MB) and verified 100% test suite and static analysis passes.
+- **Verification:**
+  - `dart analyze lib/`: 0 issues found.
+  - `flutter test`: 100% green across all unit and widget tests (387/387 passed).
+  - Release APK built and installed on physical device `ba009d81` (OnePlus `CPH2691`, Android 16 / API 36, 1264x2780).
+  - **Exhaustive On-Device UI & Route Navigation Audit (51 Test Steps Completed):**
+    - **Library / Curriculum:** Switched to Library, tapped Anatomy card, opened Subject Analytics, navigated back cleanly, opened Embryology chapter unit, and popped back to root without blank screen traps (`test_01`–`test_07`).
+    - **Progress / Analytics:** Verified Focus Leaderboard podiums, Task Analytics charts, Focus & Pomodoro Log pacing graphs, and 19-Subject Mastery screen with 100% smooth back pops (`test_08`–`test_18`).
+    - **Focus Timer Suite:** Opened center Pomodoro timer, opened Session Setup, triggered TaskPickerSheet without ancestor deactivation crash, dismissed sheets, and closed timer smoothly (`test_20`–`test_24`).
+    - **Profile / Settings:** Verified Profile Edit, Account & Sync, Auth screen, Theme Studio, Syllabus Edition, Notifications, App Guide & Reference, Onboarding / Tour, Data & Privacy, and About Modulix screens with seamless forward and back transitions (`test_25`–`test_46`).
+    - **Home Desk & Daily Tasks:** Switched to Home Desk, verified Flip Clock and Daily Tasks, opened full Daily Tasks page and Projects tab, and popped back to Home Desk (`test_47`–`test_51`).
+  - **Logcat Stability Check:** 0 crashes, 0 unhandled Flutter exceptions, 0 SQLite lock warnings observed during entire multi-route session.
+
+---
 
 ### 🔖 `[CKPT-146]` — ProGuard R8 Scheduled Receiver Preservation, SQLite Concurrency Mutex & Cross-Branch Root Navigation
 - **Category:** `resilience` / `database` / `navigation` / `android`

@@ -91,17 +91,32 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeTheme = context.modulixTheme;
 
-    return Scaffold(
-      backgroundColor: activeTheme.scaffoldBackground,
-      appBar: AppBar(
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        try {
+          context.go('/settings');
+        } catch (_) {}
+      },
+      child: Scaffold(
         backgroundColor: activeTheme.scaffoldBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded,
-              color: activeTheme.inkForeground, size: 20),
-          onPressed: () => context.pop(),
-        ),
+        appBar: AppBar(
+          backgroundColor: activeTheme.scaffoldBackground,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded,
+                color: activeTheme.inkForeground, size: 20),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/settings');
+              }
+            },
+          ),
         centerTitle: false,
         title: Text(
           'About Modulix',
@@ -301,8 +316,9 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 32),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _sectionHeader(BuildContext context, String text) {
     final activeTheme = context.modulixTheme;

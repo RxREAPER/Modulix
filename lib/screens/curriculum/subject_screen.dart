@@ -425,12 +425,24 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
               elevation: 0,
               leading: IconButton(
                 icon: Icon(Icons.arrow_back_rounded, color: AppTheme.inkForeground),
-                onPressed: () => context.pop(),
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/curriculum');
+                  }
+                },
               ),
             ),
             body: AppErrorStateView(
               error: RangeError('Subject not found: ${widget.subjectId}'),
-              onPrimaryAction: () => context.pop(),
+              onPrimaryAction: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/curriculum');
+                }
+              },
             ),
           );
         }
@@ -536,7 +548,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
                           completedVideosCount: completedVideosCount,
                           completedQBanksCount: completedQBanksCount,
                           completedNotesCount: completedNotesCount,
-                          onTapAnalytics: () => context.go('/curriculum/${widget.subjectId}/analytics'),
+                          onTapAnalytics: () => context.push('/curriculum/${widget.subjectId}/analytics'),
                         ),
 
                         const SizedBox(height: 14),
