@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/task_item.dart';
 import '../../models/task_project.dart';
+import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/tasks_theme.dart';
 
 /// Minimal quick-add sheet that docks above the soft keyboard.
@@ -61,7 +63,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     final title = _controller.text.trim();
     if (title.isEmpty) return;
     final notifier = ref.read(tasksHubProvider.notifier);
-    final task = notifier.buildNewTask(
+    final task = TasksHubNotifier.buildNewTask(
       title: title,
       dueDate: _dueDate,
       projectId: _projectId,
@@ -77,6 +79,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   Widget build(BuildContext context) {
     final projects = ref.watch(
         tasksHubProvider.select((s) => s.value?.projects ?? []));
+    final dayStartHour = ref.watch(
+        appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
@@ -116,6 +120,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                     child: TextField(
                       controller: _controller,
                       focusNode: _focusNode,
+                      maxLength: 120,
+                      buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _submit(),
                       style: const TextStyle(
@@ -231,7 +237,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                     icon: Icons.calendar_today_outlined,
                     label: _dueDate == null
                         ? 'Date'
-                        : _formatDate(_dueDate!),
+                        : _formatDate(_dueDate!, dayStartHour),
                     isActive: _dueDate != null,
                     onTap: _pickDate,
                   ),
@@ -380,12 +386,11 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     }
   }
 
-  static String _formatDate(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
+  static String _formatDate(DateTime d, [int dayStartHour = 5]) {
+    final studyDate = MetricsService.studyDayDate(dayStartHour);
+    final tomorrow = studyDate.add(const Duration(days: 1));
     final dd = DateTime(d.year, d.month, d.day);
-    if (dd == today) return 'Today';
+    if (dd == studyDate) return 'Today';
     if (dd == tomorrow) return 'Tomorrow';
     return '${d.month}/${d.day}';
   }

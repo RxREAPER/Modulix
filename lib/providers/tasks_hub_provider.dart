@@ -5,6 +5,7 @@ import '../models/syllabus.dart' show Video;
 import '../models/task_item.dart';
 import '../models/task_project.dart';
 import '../services/database_service.dart';
+import '../services/metrics_service.dart';
 import 'app_state_provider.dart';
 import 'daily_tasks_provider.dart';
 
@@ -15,19 +16,23 @@ String _generateId(String prefix) =>
 class TasksHubState {
   final List<TaskItem> tasks;
   final List<TaskProject> projects;
+  final int dayStartHour;
 
   const TasksHubState({
     this.tasks = const [],
     this.projects = const [],
+    this.dayStartHour = 5,
   });
 
   TasksHubState copyWith({
     List<TaskItem>? tasks,
     List<TaskProject>? projects,
+    int? dayStartHour,
   }) =>
       TasksHubState(
         tasks: tasks ?? this.tasks,
         projects: projects ?? this.projects,
+        dayStartHour: dayStartHour ?? this.dayStartHour,
       );
 
   // ─── Project buckets ───────────────────────────────────────────
@@ -39,23 +44,23 @@ class TasksHubState {
 
   // ─── Computed task buckets ─────────────────────────────────────
   List<TaskItem> get todayTasks =>
-      tasks.where((t) => !t.isCompleted && t.isToday).toList()
+      tasks.where((t) => !t.isCompleted && t.isDueToday(dayStartHour)).toList()
         ..sort(_byPriority);
 
   List<TaskItem> get todayCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isToday).toList()
+      tasks.where((t) => t.isCompleted && t.isDueToday(dayStartHour)).toList()
         ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
   List<TaskItem> get tomorrowTasks =>
-      tasks.where((t) => !t.isCompleted && t.isTomorrow).toList()
+      tasks.where((t) => !t.isCompleted && t.isDueTomorrow(dayStartHour)).toList()
         ..sort(_byPriority);
 
   List<TaskItem> get tomorrowCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isTomorrow).toList()
+      tasks.where((t) => t.isCompleted && t.isDueTomorrow(dayStartHour)).toList()
         ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
   List<TaskItem> get thisWeekTasks =>
-      tasks.where((t) => !t.isCompleted && t.isThisWeek).toList()
+      tasks.where((t) => !t.isCompleted && t.isDueThisWeek(dayStartHour)).toList()
         ..sort((a, b) {
           if (a.dueDate != null && b.dueDate != null) {
             final cmp = a.dueDate!.compareTo(b.dueDate!);
@@ -65,8 +70,12 @@ class TasksHubState {
         });
 
   List<TaskItem> get thisWeekCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isThisWeek).toList()
+      tasks.where((t) => t.isCompleted && t.isDueThisWeek(dayStartHour)).toList()
         ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+
+  List<TaskItem> get overdueTasks =>
+      tasks.where((t) => !t.isCompleted && t.isOverdue(dayStartHour)).toList()
+        ..sort(_byPriority);
 
   TaskProject? projectById(String id) {
     try {
@@ -115,7 +124,9 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   Future<TasksHubState> build() async {
     final tasks = await _loadTasks();
     final projects = await _loadProjects();
-    return TasksHubState(tasks: tasks, projects: projects);
+    final dayStartHour =
+        ref.watch(appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
+    return TasksHubState(tasks: tasks, projects: projects, dayStartHour: dayStartHour);
   }
 
   // ─── Task CRUD ────────────────────────────────────────────────
@@ -266,9 +277,11 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     DateTime? deadline,
     int perDayModules = 2,
   }) async {
+    final dayStartHour =
+        ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
     final projId = _generateId('proj');
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = MetricsService.studyDayDate(dayStartHour, now);
     final pace = perDayModules > 0 ? perDayModules : 1;
 
     final project = TaskProject(
@@ -433,7 +446,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
 
   // ─── Factory helpers ──────────────────────────────────────────
 
-  TaskItem buildNewTask({
+  static TaskItem buildNewTask({
     required String title,
     String? note,
     DateTime? dueDate,
@@ -443,9 +456,10 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     List<String> tags = const [],
   }) {
     final now = DateTime.now();
+    final cleanTitle = title.trim();
     return TaskItem(
       id: _generateId('task'),
-      title: title,
+      title: cleanTitle.length > 120 ? cleanTitle.substring(0, 120) : cleanTitle,
       note: note,
       dueDate: dueDate,
       projectId: projectId,

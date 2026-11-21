@@ -47,6 +47,27 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 5. **Focus Timer Finish Reactivity & Navigation Decoupling (`[CKPT-143]`):**
    - Hardened Focus Timer Finish button tap reactivity with active feedback and 0-second guards.
    - Promoted `/plan` and `/module-tasks` to root routes to prevent GoRouter deactivation freezes from bottom sheets.
+### 🔖 `[CKPT-152]` — Feature Run 3: Daily Tasks & Projects Hub Circadian Hardening, 1-Tap Undo Swipe-to-Delete & Defensive Clamping
+- **Category:** `tasks` / `circadian` / `ux` / `defensive` / `quality`
+- **Files Modified:**
+  - `lib/services/metrics_service.dart` (added `studyDayDate([int dayStartHour = 5, DateTime? now])` providing circadian-aware calendar base dates respecting nocturnal study hours)
+  - `lib/models/task_item.dart` (hardened circadian boundary methods `isDueToday`, `isDueTomorrow`, `isDueThisWeek`, `isOverdue` to honor student's customized `dayStartHour`, preventing tasks from vanishing at midnight)
+  - `lib/providers/tasks_hub_provider.dart` (integrated `dayStartHour` into `TasksHubState`, wired reactive updates from `appStateProvider`, clamped task titles to 120 chars in `buildNewTask`, hardened module-based project creation)
+  - `lib/screens/tasks/today_page.dart` (wrapped active and completed task items in responsive `Dismissible` cards with swipe-to-delete, haptic feedback, and 1-tap `ModulixToast.showUndo` restoration; wired circadian `studyDayDate` into quick add FAB)
+  - `lib/screens/tasks/tomorrow_page.dart` (wrapped active and completed task items in `Dismissible` swipe-to-delete with undo restoration; wired circadian `studyDayDate + 1 day` into FAB)
+  - `lib/screens/tasks/this_week_page.dart` (wrapped active and completed task items in `Dismissible` swipe-to-delete with undo restoration; wired circadian `studyDayDate + 2 days` into FAB)
+  - `lib/screens/tasks/project_page.dart` (wrapped active and completed project task items in `Dismissible` swipe-to-delete with undo restoration; clamped project title to 80 chars; wired circadian `studyDayDate` into FAB)
+  - `lib/widgets/tasks/tasks_quick_add_sheet.dart` (added `maxLength: 120` clamping to task input field; wired circadian `studyDayDate(dayStartHour)` for relative chip dates)
+  - `lib/widgets/tasks/project_setup_catalogue_sheet.dart` (added `maxLength: 80` clamping to custom project input field; wired circadian `studyDayDate(dayStartHour)` for dynamic schedule pacing and finishing date calculations)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-152`)
+  - `test/tasks_hub_circadian_hardening_test.dart` (authored comprehensive forensic verification suite testing 2:00 AM nocturnal study hour task bucketing, title clamping, priority defaults, and project cascade deletion)
+- **Summary:**
+  - Completed Phase 3 of the feature-specific audit runs, focused entirely on the Daily Tasks & Projects Hub.
+  - Eliminated the midnight task disappearance bug for late-night medical students studying between 00:00 and 04:59 AM.
+  - Added fluid gesture-driven swipe-to-delete with immediate visual feedback and zero-risk 1-tap Undo restoration across all task lists.
+  - Static analysis: 0 errors, 0 warnings (`dart analyze lib/`). Tests: 17/17 passed (100% green).
+- **Status:** Verified (`dart analyze lib/`, `flutter test test/tasks_hub*`)
+
 ### 🔖 `[CKPT-151]` — Feature Run 2: Focus Timer & Deep Work Suite Forensic Hardening, Doze Resiliency & OLED Anti-Burn-In
 - **Category:** `timer` / `quality` / `doze` / `oled` / `system_ui`
 - **Files Modified:**

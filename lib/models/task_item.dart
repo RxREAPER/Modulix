@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:intl/intl.dart';
+import '../services/metrics_service.dart';
 
 /// Priority levels for [TaskItem].
 enum TaskItemPriority {
@@ -139,30 +141,45 @@ class TaskItem {
       );
 
   // ─── Computed helpers ───────────────────────────────────────────
-  bool get isToday {
+  bool isDueToday([int dayStartHour = 5, DateTime? refNow]) {
     if (dueDate == null) return false;
-    final now = DateTime.now();
-    return dueDate!.year == now.year &&
-        dueDate!.month == now.month &&
-        dueDate!.day == now.day;
+    final now = refNow ?? DateTime.now();
+    final studyDate = MetricsService.todayKey(dayStartHour, now);
+    final dueStr = DateFormat('yyyy-MM-dd').format(dueDate!);
+    return dueStr == studyDate;
   }
 
-  bool get isTomorrow {
+  bool isDueTomorrow([int dayStartHour = 5, DateTime? refNow]) {
     if (dueDate == null) return false;
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    return dueDate!.year == tomorrow.year &&
-        dueDate!.month == tomorrow.month &&
-        dueDate!.day == tomorrow.day;
+    final now = refNow ?? DateTime.now();
+    final tomorrowAdjusted =
+        now.subtract(Duration(hours: dayStartHour)).add(const Duration(days: 1));
+    final tomorrowStr = DateFormat('yyyy-MM-dd').format(tomorrowAdjusted);
+    final dueStr = DateFormat('yyyy-MM-dd').format(dueDate!);
+    return dueStr == tomorrowStr;
   }
 
-  bool get isThisWeek {
+  bool isDueThisWeek([int dayStartHour = 5, DateTime? refNow]) {
     if (dueDate == null) return false;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final weekEnd = today.add(const Duration(days: 7));
-    final d = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
-    return !d.isBefore(today) && d.isBefore(weekEnd);
+    final now = refNow ?? DateTime.now();
+    final studyDateMidnight = MetricsService.studyDayDate(dayStartHour, now);
+    final weekEnd = studyDateMidnight.add(const Duration(days: 7));
+    final dueMidnight = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    return !dueMidnight.isBefore(studyDateMidnight) && dueMidnight.isBefore(weekEnd);
   }
+
+  bool isOverdue([int dayStartHour = 5, DateTime? refNow]) {
+    if (dueDate == null || isCompleted) return false;
+    final now = refNow ?? DateTime.now();
+    final studyDateMidnight = MetricsService.studyDayDate(dayStartHour, now);
+    final dueMidnight = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    return dueMidnight.isBefore(studyDateMidnight);
+  }
+
+  bool get isToday => isDueToday();
+  bool get isTomorrow => isDueTomorrow();
+  bool get isThisWeek => isDueThisWeek();
+  bool get isPastDue => isOverdue();
 
   int get completedSubTasks => subTasks.where((s) => s.isCompleted).length;
 

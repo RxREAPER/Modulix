@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../data/subjects_metadata.dart';
 import '../../models/syllabus.dart';
+import '../../providers/app_state_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/tasks_theme.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
@@ -61,8 +63,9 @@ class _ProjectSetupCatalogueSheetState
     final totalModules = _selectedUnit!.videos.length;
     if (totalModules == 0) return 'No video modules in this unit';
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final dayStartHour =
+        ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
+    final today = MetricsService.studyDayDate(dayStartHour);
 
     if (_selectedDeadline != null) {
       final days = _selectedDeadline!.difference(today).inDays + 1;
@@ -314,6 +317,8 @@ class _ProjectSetupCatalogueSheetState
                         _buildSectionHeader('4', 'DETAILS & SCHEDULE'),
                         TextField(
                           controller: _customTitleController,
+                          maxLength: 80,
+                          buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                           style: const TextStyle(
                             fontSize: 15,
                             color: TasksTheme.textPrimary,

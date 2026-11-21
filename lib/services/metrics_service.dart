@@ -10,6 +10,12 @@ class MetricsService {
     return DateFormat('yyyy-MM-dd').format(adjusted);
   }
 
+  /// Midnight calendar date (year, month, day) corresponding to the active study day.
+  static DateTime studyDayDate([int dayStartHour = 5, DateTime? now]) {
+    final adjusted = (now ?? DateTime.now()).subtract(Duration(hours: dayStartHour));
+    return DateTime(adjusted.year, adjusted.month, adjusted.day);
+  }
+
   /// Timestamp representing the start of the study day (defaults to 5 AM)
   static DateTime studyDayStart([int dayStartHour = 5, DateTime? now]) {
     final current = now ?? DateTime.now();

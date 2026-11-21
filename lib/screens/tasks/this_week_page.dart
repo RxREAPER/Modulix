@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/tasks_theme.dart';
+import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
@@ -45,12 +49,15 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
         floatingActionButton: FloatingActionButton(
           backgroundColor: TasksTheme.accent,
           onPressed: () {
+            final dayStartHour =
+                ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
             showModalBottomSheet(
               context: context,
               isScrollControlled: true,
               backgroundColor: Colors.transparent,
               builder: (_) => TasksQuickAddSheet(
-                initialDueDate: DateTime.now().add(const Duration(days: 2)),
+                initialDueDate: MetricsService.studyDayDate(dayStartHour)
+                    .add(const Duration(days: 2)),
               ),
             );
           },
@@ -122,25 +129,51 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                               ),
                             );
                           },
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TaskRow(
-                                task: isAnimating
-                                    ? task.copyWith(isCompleted: true)
-                                    : task,
-                                projectTitle: task.projectId != null
-                                    ? projectMap[task.projectId]
-                                    : null,
-                                onToggle: () => _handleToggle(task.id),
-                                onPlay: () => TaskTimerLauncher.launch(context, ref, task),
+                          child: Dismissible(
+                            key: ValueKey('this_week_dismiss_${task.id}'),
+                            direction: DismissDirection.endToStart,
+                            onDismissed: (_) {
+                              HapticFeedback.lightImpact();
+                              final taskToDelete = task;
+                              ref.read(tasksHubProvider.notifier).deleteTask(task.id);
+                              ModulixToast.showUndo(
+                                context,
+                                message: 'Task removed',
+                                onUndo: () {
+                                  ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
+                                },
+                              );
+                            },
+                            background: Container(
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 20),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              if (index < activeTasks.length - 1)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 56),
-                                  child: Container(height: 1, color: TasksTheme.divider),
+                              child: const Icon(Icons.delete_outline_rounded,
+                                  size: 22, color: Colors.redAccent),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TaskRow(
+                                  task: isAnimating
+                                      ? task.copyWith(isCompleted: true)
+                                      : task,
+                                  projectTitle: task.projectId != null
+                                      ? projectMap[task.projectId]
+                                      : null,
+                                  onToggle: () => _handleToggle(task.id),
+                                  onPlay: () => TaskTimerLauncher.launch(context, ref, task),
                                 ),
-                            ],
+                                if (index < activeTasks.length - 1)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 56),
+                                    child: Container(height: 1, color: TasksTheme.divider),
+                                  ),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -174,24 +207,50 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final task = completedTasks[index];
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TaskRow(
-                              task: task,
-                              projectTitle: task.projectId != null
-                                  ? projectMap[task.projectId]
-                                  : null,
-                              onToggle: () => ref
-                                  .read(tasksHubProvider.notifier)
-                                  .toggleComplete(task.id),
+                        return Dismissible(
+                          key: ValueKey('this_week_completed_dismiss_${task.id}'),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) {
+                            HapticFeedback.lightImpact();
+                            final taskToDelete = task;
+                            ref.read(tasksHubProvider.notifier).deleteTask(task.id);
+                            ModulixToast.showUndo(
+                              context,
+                              message: 'Task removed',
+                              onUndo: () {
+                                ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
+                              },
+                            );
+                          },
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            if (index < completedTasks.length - 1)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 56),
-                                child: Container(height: 1, color: TasksTheme.divider),
+                            child: const Icon(Icons.delete_outline_rounded,
+                                size: 22, color: Colors.redAccent),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TaskRow(
+                                task: task,
+                                projectTitle: task.projectId != null
+                                    ? projectMap[task.projectId]
+                                    : null,
+                                onToggle: () => ref
+                                    .read(tasksHubProvider.notifier)
+                                    .toggleComplete(task.id),
                               ),
-                          ],
+                              if (index < completedTasks.length - 1)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 56),
+                                  child: Container(height: 1, color: TasksTheme.divider),
+                                ),
+                            ],
+                          ),
                         );
                       },
                       childCount: completedTasks.length,
