@@ -6,12 +6,12 @@ import 'package:intl/intl.dart';
 
 import '../../data/subjects_metadata.dart';
 import '../../models/syllabus.dart';
+import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
@@ -52,11 +52,17 @@ class _ProjectSetupCatalogueSheetState
   bool _isGeneralStudy = false;
   final TextEditingController _customTitleController = TextEditingController();
 
+  // Custom project tasks added during creation
+  final List<({String title, DateTime? dueDate})> _initialCustomTasks = [];
+  final TextEditingController _initialTaskTitleController = TextEditingController();
+  DateTime? _initialTaskDueDate;
+
   bool _isCreating = false;
 
   @override
   void dispose() {
     _customTitleController.dispose();
+    _initialTaskTitleController.dispose();
     super.dispose();
   }
 
@@ -136,12 +142,45 @@ class _ProjectSetupCatalogueSheetState
         deadline: _selectedDeadline,
       );
 
+      // Create initial tasks if any were added
+      if (_initialCustomTasks.isNotEmpty) {
+        final now = DateTime.now();
+        final tasks = _initialCustomTasks.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final t = entry.value;
+          return TaskItem(
+            id: 'task_${now.microsecondsSinceEpoch}_$idx',
+            title: t.title,
+            projectId: project.id,
+            dueDate: t.dueDate,
+            priority: TaskItemPriority.p4low,
+            createdAt: now,
+            updatedAt: now,
+          );
+        }).toList();
+        await notifier.addTasksBatch(tasks);
+      }
+
       if (mounted) {
         final router = GoRouter.of(context);
         Navigator.of(context).pop();
         router.push('/tasks/project/${project.id}');
       }
     }
+  }
+
+  void _addInitialTask() {
+    final title = _initialTaskTitleController.text.trim();
+    if (title.isEmpty) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _initialCustomTasks.add((
+        title: title,
+        dueDate: _initialTaskDueDate,
+      ));
+      _initialTaskTitleController.clear();
+      _initialTaskDueDate = null;
+    });
   }
 
   @override
@@ -153,7 +192,7 @@ class _ProjectSetupCatalogueSheetState
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
+        maxHeight: MediaQuery.of(context).size.height * 0.90,
       ),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
@@ -244,7 +283,7 @@ class _ProjectSetupCatalogueSheetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Mode Selection
-                    _buildSectionHeader('1', 'PROJECT MODE'),
+                    _buildSectionHeader('PROJECT MODE'),
                     Row(
                       children: [
                         Expanded(
@@ -253,6 +292,7 @@ class _ProjectSetupCatalogueSheetState
                             title: 'Module based',
                             subtitle: 'Syllabus video modules',
                             icon: Icons.view_timeline_outlined,
+                            isDark: isDark,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -260,8 +300,9 @@ class _ProjectSetupCatalogueSheetState
                           child: _buildModeCard(
                             mode: 'self_study',
                             title: 'Self Study',
-                            subtitle: 'Custom tasks & reading',
+                            subtitle: 'Custom tasks & target dates',
                             icon: Icons.auto_stories_outlined,
+                            isDark: isDark,
                           ),
                         ),
                       ],
@@ -271,7 +312,7 @@ class _ProjectSetupCatalogueSheetState
                       const SizedBox(height: 24),
 
                       // Step 2: Subject Selection
-                      _buildSectionHeader('2', 'SUBJECT'),
+                      _buildSectionHeader('SUBJECT'),
                       AnimatedSize(
                         duration: const Duration(milliseconds: 260),
                         curve: Curves.easeOutCubic,
@@ -291,16 +332,16 @@ class _ProjectSetupCatalogueSheetState
                                   HapticFeedback.selectionClick();
                                   setState(() => _isSubjectCollapsed = false);
                                 },
+                                isDark: isDark,
                               )
-                            : _buildSubjectSelector(subjects),
+                            : _buildSubjectSelector(subjects, isDark),
                       ),
 
                       // Step 3: Unit Selection
                       if (_selectedSubject != null || _isGeneralStudy) ...[
                         const SizedBox(height: 24),
                         _buildSectionHeader(
-                          '3',
-                          'UNIT',
+                          'UNIT & MODULES',
                           optionalBadge: _selectedMode == 'self_study' ? 'Optional' : null,
                         ),
                         AnimatedSize(
@@ -312,9 +353,11 @@ class _ProjectSetupCatalogueSheetState
                                   (_selectedMode == 'self_study' && _selectedUnit == null))
                               ? _buildCollapsedSummary(
                                   icon: Icons.bookmark_outline_rounded,
-                                  iconColor: TasksTheme.accent,
+                                  iconColor: AppTheme.accentPrimary,
                                   title: _selectedUnit != null
-                                      ? '${_selectedUnit!.name} · ${_selectedUnit!.videos.length} videos'
+                                      ? (_selectedMode == 'module'
+                                          ? '${_selectedUnit!.name} · ${_selectedUnit!.videos.length} Modules'
+                                          : _selectedUnit!.name)
                                       : (_isGeneralStudy
                                           ? 'General Study Curriculum'
                                           : 'Entire Subject'),
@@ -322,35 +365,29 @@ class _ProjectSetupCatalogueSheetState
                                     HapticFeedback.selectionClick();
                                     setState(() => _isUnitCollapsed = false);
                                   },
+                                  isDark: isDark,
                                 )
-                              : _buildUnitSelector(),
+                              : _buildUnitSelector(isDark),
                         ),
                       ],
 
                       // Step 4: Deadline & Pace for Module Based
                       if (_selectedMode == 'module' && _selectedUnit != null) ...[
                         const SizedBox(height: 24),
-                        _buildSectionHeader('4', 'SCHEDULE & PACING'),
-                        _buildModulePaceControls(),
+                        _buildSectionHeader('SCHEDULE & PACING'),
+                        _buildModulePaceControls(isDark),
 
                         // Dynamic Guide Text (Stationery Pacing Box)
                         Container(
                           margin: const EdgeInsets.only(top: 14),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
-                            color: TasksTheme.surface,
+                            color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: TasksTheme.accent.withValues(alpha: 0.35),
-                              width: 1.2,
+                              color: AppTheme.accentPrimary.withValues(alpha: 0.35),
+                              width: 1.0,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,17 +395,17 @@ class _ProjectSetupCatalogueSheetState
                               Container(
                                 padding: const EdgeInsets.all(7),
                                 decoration: BoxDecoration(
-                                  color: TasksTheme.accent.withValues(alpha: 0.12),
+                                  color: AppTheme.accentPrimary.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(9),
                                   border: Border.all(
-                                    color: TasksTheme.accent.withValues(alpha: 0.35),
-                                    width: 1.0,
+                                    color: AppTheme.accentPrimary.withValues(alpha: 0.30),
+                                    width: 0.8,
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.auto_graph_rounded,
                                   size: 15,
-                                  color: TasksTheme.accent,
+                                  color: AppTheme.accentPrimary,
                                 ),
                               ),
                               const SizedBox(width: 11),
@@ -383,7 +420,7 @@ class _ProjectSetupCatalogueSheetState
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.8,
-                                        color: TasksTheme.accent,
+                                        color: AppTheme.accentPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 3),
@@ -392,7 +429,7 @@ class _ProjectSetupCatalogueSheetState
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w500,
-                                        color: TasksTheme.textPrimary,
+                                        color: isDark ? Colors.white : AppTheme.inkForeground,
                                         height: 1.35,
                                       ),
                                     ),
@@ -404,34 +441,39 @@ class _ProjectSetupCatalogueSheetState
                         ),
                       ],
 
-                      // Self study options
+                      // Self study options (strictly NO module numbers anywhere)
                       if (_selectedMode == 'self_study' &&
                           (_selectedSubject != null || _isGeneralStudy)) ...[
                         const SizedBox(height: 24),
-                        _buildSectionHeader('4', 'DETAILS & SCHEDULE'),
+                        _buildSectionHeader('DETAILS & SCHEDULE'),
                         TextField(
                           controller: _customTitleController,
                           maxLength: 80,
                           buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                           style: TextStyle(
                             fontSize: 15,
-                            color: TasksTheme.textPrimary,
+                            color: isDark ? Colors.white : AppTheme.inkForeground,
                           ),
                           decoration: InputDecoration(
                             hintText: _isGeneralStudy
                                 ? 'General Study'
                                 : '${_selectedSubject?.displayName ?? "Subject"} Study',
-                            hintStyle: TextStyle(color: TasksTheme.textTertiary),
+                            hintStyle: TextStyle(
+                              color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                              fontStyle: FontStyle.italic,
+                            ),
                             filled: true,
-                            fillColor: TasksTheme.surface,
+                            fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: TasksTheme.border),
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(
+                                color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: TasksTheme.accent),
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide(color: AppTheme.accentPrimary),
                             ),
                           ),
                         ),
@@ -441,13 +483,18 @@ class _ProjectSetupCatalogueSheetState
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.event_outlined, size: 18, color: TasksTheme.textSecondary),
+                                Icon(
+                                  Icons.event_outlined,
+                                  size: 18,
+                                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                ),
                                 const SizedBox(width: 8),
                                 Text(
                                   'Target completion',
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: TasksTheme.textPrimary,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark ? Colors.white : AppTheme.inkForeground,
                                   ),
                                 ),
                               ],
@@ -467,9 +514,11 @@ class _ProjectSetupCatalogueSheetState
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: TasksTheme.surface,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: TasksTheme.border),
+                                  color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -482,18 +531,199 @@ class _ProjectSetupCatalogueSheetState
                                         fontSize: 13,
                                         fontWeight: _selectedDeadline != null ? FontWeight.w600 : FontWeight.w400,
                                         color: _selectedDeadline != null
-                                            ? TasksTheme.textPrimary
-                                            : TasksTheme.accent,
+                                            ? (isDark ? Colors.white : AppTheme.inkForeground)
+                                            : AppTheme.accentPrimary,
                                       ),
                                     ),
                                     if (_selectedDeadline != null) ...[
                                       const SizedBox(width: 4),
                                       GestureDetector(
                                         onTap: () => setState(() => _selectedDeadline = null),
-                                        child: Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 14,
+                                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                        ),
                                       ),
                                     ],
                                   ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+                        // Initial tasks creation section (Point 7)
+                        _buildSectionHeader(
+                          'TASKS IN THIS TRACK',
+                          optionalBadge: _initialCustomTasks.isNotEmpty
+                              ? '${_initialCustomTasks.length} added'
+                              : 'Optional',
+                        ),
+
+                        // List of added tasks
+                        if (_initialCustomTasks.isNotEmpty) ...[
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _initialCustomTasks.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            itemBuilder: (context, index) {
+                              final task = _initialCustomTasks[index];
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.circle_outlined,
+                                      size: 16,
+                                      color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        task.title,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: isDark ? Colors.white : AppTheme.inkForeground,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (task.dueDate != null) ...[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.accentPrimary.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          DateFormat('dd MMM').format(task.dueDate!),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.accentPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        setState(() => _initialCustomTasks.removeAt(index));
+                                      },
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+
+                        // Quick-add row for initial task
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _initialTaskTitleController,
+                                maxLength: 100,
+                                buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _addInitialTask(),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: isDark ? Colors.white : AppTheme.inkForeground,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Add an initial study task...',
+                                  hintStyle: TextStyle(
+                                    fontSize: 13,
+                                    fontStyle: FontStyle.italic,
+                                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                                  ),
+                                  filled: true,
+                                  fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: AppTheme.accentPrimary),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Date selector for task
+                            GestureDetector(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _initialTaskDueDate ?? DateTime.now(),
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                                );
+                                if (picked != null) {
+                                  setState(() => _initialTaskDueDate = picked);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: _initialTaskDueDate != null
+                                      ? AppTheme.accentPrimary.withValues(alpha: 0.15)
+                                      : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: _initialTaskDueDate != null
+                                        ? AppTheme.accentPrimary.withValues(alpha: 0.4)
+                                        : (isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.event_outlined,
+                                  size: 18,
+                                  color: _initialTaskDueDate != null
+                                      ? AppTheme.accentPrimary
+                                      : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Add button
+                            ApplePressable(
+                              onTap: _addInitialTask,
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accentPrimary,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.add_rounded,
+                                  size: 18,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
@@ -563,36 +793,28 @@ class _ProjectSetupCatalogueSheetState
     return false;
   }
 
-  Widget _buildSectionHeader(String stepNumber, String title, {String? optionalBadge}) {
+  Widget _buildSectionHeader(String title, {String? optionalBadge}) {
+    final isDark = AppTheme.current.isDark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
           Container(
-            width: 20,
-            height: 20,
-            alignment: Alignment.center,
+            width: 3.5,
+            height: 13,
             decoration: BoxDecoration(
-              color: TasksTheme.textPrimary,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              stepNumber,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+              color: AppTheme.accentPrimary,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             title,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: TasksTheme.textPrimary,
+              color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
             ),
           ),
           if (optionalBadge != null) ...[
@@ -600,16 +822,18 @@ class _ProjectSetupCatalogueSheetState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: TasksTheme.surface,
+                color: isDark ? Colors.white.withValues(alpha: 0.06) : AppTheme.parchmentSurface,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: TasksTheme.border),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                ),
               ),
               child: Text(
                 optionalBadge,
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
-                  color: TasksTheme.textTertiary,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                 ),
               ),
             ),
@@ -625,20 +849,17 @@ class _ProjectSetupCatalogueSheetState
     required String title,
     String? subtitle,
     required VoidCallback onChange,
+    required bool isDark,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: TasksTheme.surface,
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: TasksTheme.border, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+          width: 0.8,
+        ),
       ),
       child: Row(
         children: [
@@ -661,7 +882,7 @@ class _ProjectSetupCatalogueSheetState
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: TasksTheme.textPrimary,
+                    color: isDark ? Colors.white : AppTheme.inkForeground,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -672,7 +893,7 @@ class _ProjectSetupCatalogueSheetState
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: TasksTheme.textTertiary,
+                      color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                     ),
                   ),
                 ],
@@ -685,10 +906,10 @@ class _ProjectSetupCatalogueSheetState
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: TasksTheme.accent.withValues(alpha: 0.10),
+                color: AppTheme.accentPrimary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: TasksTheme.accent.withValues(alpha: 0.25),
+                  color: AppTheme.accentPrimary.withValues(alpha: 0.25),
                   width: 0.8,
                 ),
               ),
@@ -700,14 +921,14 @@ class _ProjectSetupCatalogueSheetState
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: TasksTheme.accent,
+                      color: AppTheme.accentPrimary,
                     ),
                   ),
                   const SizedBox(width: 3),
                   Icon(
                     Icons.unfold_more_rounded,
                     size: 13,
-                    color: TasksTheme.accent,
+                    color: AppTheme.accentPrimary,
                   ),
                 ],
               ),
@@ -723,6 +944,7 @@ class _ProjectSetupCatalogueSheetState
     required String title,
     required String subtitle,
     required IconData icon,
+    required bool isDark,
   }) {
     final isSelected = _selectedMode == mode;
 
@@ -736,17 +958,22 @@ class _ProjectSetupCatalogueSheetState
           _isGeneralStudy = false;
           _isSubjectCollapsed = false;
           _isUnitCollapsed = false;
+          _initialCustomTasks.clear();
         });
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? TasksTheme.surface : TasksTheme.background,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected
+              ? AppTheme.accentPrimary.withValues(alpha: 0.08)
+              : (isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? TasksTheme.accent : TasksTheme.border,
-            width: isSelected ? 1.8 : 1,
+            color: isSelected
+                ? AppTheme.accentPrimary
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: isSelected ? 1.6 : 0.8,
           ),
         ),
         child: Column(
@@ -755,15 +982,17 @@ class _ProjectSetupCatalogueSheetState
             Icon(
               icon,
               size: 22,
-              color: isSelected ? TasksTheme.accent : TasksTheme.textSecondary,
+              color: isSelected ? AppTheme.accentPrimary : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
             ),
             const SizedBox(height: 10),
             Text(
               title,
               style: TextStyle(
                 fontSize: 14,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: TasksTheme.textPrimary,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? AppTheme.accentPrimary
+                    : (isDark ? Colors.white : AppTheme.inkForeground),
               ),
             ),
             const SizedBox(height: 3),
@@ -771,7 +1000,7 @@ class _ProjectSetupCatalogueSheetState
               subtitle,
               style: TextStyle(
                 fontSize: 11,
-                color: TasksTheme.textTertiary,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
               ),
             ),
           ],
@@ -780,7 +1009,7 @@ class _ProjectSetupCatalogueSheetState
     );
   }
 
-  Widget _buildSubjectSelector(List<Subject> subjects) {
+  Widget _buildSubjectSelector(List<Subject> subjects, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -792,6 +1021,7 @@ class _ProjectSetupCatalogueSheetState
               iconColor: const Color(0xFF10B981),
               label: 'General Study',
               isSelected: _isGeneralStudy,
+              isDark: isDark,
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() {
@@ -815,6 +1045,7 @@ class _ProjectSetupCatalogueSheetState
               iconColor: meta.accent,
               label: sub.displayName,
               isSelected: isSelected,
+              isDark: isDark,
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() {
@@ -832,18 +1063,23 @@ class _ProjectSetupCatalogueSheetState
     );
   }
 
-  Widget _buildUnitSelector() {
+  Widget _buildUnitSelector(bool isDark) {
     if (_isGeneralStudy) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: TasksTheme.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: TasksTheme.border),
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+          ),
         ),
         child: Text(
-          'General Study covers non-curriculum topics and self-paced work.',
-          style: TextStyle(fontSize: 13, color: TasksTheme.textSecondary),
+          'General Study covers non-curriculum topics, reading, and self-paced work.',
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+          ),
         ),
       );
     }
@@ -852,36 +1088,129 @@ class _ProjectSetupCatalogueSheetState
     if (chapters.isEmpty) {
       return Text(
         'No units available for this subject',
-        style: TextStyle(fontSize: 13, color: TasksTheme.textTertiary),
+        style: TextStyle(
+          fontSize: 13,
+          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+        ),
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_selectedMode == 'self_study')
-          Padding(
+    // Module Mode: Actively show module count under each unit (Point 6)
+    if (_selectedMode == 'module') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: chapters.map((ch) {
+          final isSelected = _selectedUnit?.name == ch.name;
+          return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _buildChoiceChip(
-              label: 'Skip Unit / Entire Subject',
-              isSelected: _selectedUnit == null,
+            child: ApplePressable(
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() {
-                  _selectedUnit = null;
+                  _selectedUnit = ch;
                   _isUnitCollapsed = true;
                 });
               },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppTheme.accentPrimary.withValues(alpha: 0.08)
+                      : (isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppTheme.accentPrimary
+                        : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+                    width: isSelected ? 1.4 : 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected
+                              ? AppTheme.accentPrimary
+                              : (isDark ? Colors.white30 : Colors.black26),
+                          width: 1.5,
+                        ),
+                        color: isSelected ? AppTheme.accentPrimary : Colors.transparent,
+                      ),
+                      child: isSelected
+                          ? const Icon(Icons.check, size: 12, color: Colors.white)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ch.name,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              color: isDark ? Colors.white : AppTheme.inkForeground,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          // Actively showing module number & count under each unit (Point 6)
+                          Text(
+                            '${ch.videos.length} Video Modules',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: isSelected
+                                  ? AppTheme.accentPrimary
+                                  : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+          );
+        }).toList(),
+      );
+    }
+
+    // Self Study Mode: Strictly NO module numbers anywhere (Point 7)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: _buildChoiceChip(
+            label: 'Skip Unit / Entire Subject',
+            isSelected: _selectedUnit == null,
+            isDark: isDark,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _selectedUnit = null;
+                _isUnitCollapsed = true;
+              });
+            },
           ),
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: chapters.map((ch) {
             final isSelected = _selectedUnit?.name == ch.name;
+            // Strictly unit name only, NO module number or count!
             return _buildChoiceChip(
-              label: '${ch.name} · ${ch.videos.length}',
+              label: ch.name,
               isSelected: isSelected,
+              isDark: isDark,
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() {
@@ -901,6 +1230,7 @@ class _ProjectSetupCatalogueSheetState
     Color? iconColor,
     required String label,
     required bool isSelected,
+    required bool isDark,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -909,10 +1239,15 @@ class _ProjectSetupCatalogueSheetState
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? TasksTheme.textPrimary : TasksTheme.surface,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected
+              ? (isDark ? Colors.white : AppTheme.inkForeground)
+              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? TasksTheme.textPrimary : TasksTheme.border,
+            color: isSelected
+                ? (isDark ? Colors.white : AppTheme.inkForeground)
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: 0.8,
           ),
         ),
         child: Row(
@@ -922,7 +1257,9 @@ class _ProjectSetupCatalogueSheetState
               Icon(
                 icon,
                 size: 16,
-                color: isSelected ? Colors.white : (iconColor ?? TasksTheme.textSecondary),
+                color: isSelected
+                    ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                    : (iconColor ?? (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText)),
               ),
               const SizedBox(width: 6),
             ],
@@ -931,7 +1268,9 @@ class _ProjectSetupCatalogueSheetState
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                color: isSelected ? Colors.white : TasksTheme.textPrimary,
+                color: isSelected
+                    ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                    : (isDark ? Colors.white : AppTheme.inkForeground),
               ),
             ),
           ],
@@ -940,7 +1279,7 @@ class _ProjectSetupCatalogueSheetState
     );
   }
 
-  Widget _buildModulePaceControls() {
+  Widget _buildModulePaceControls(bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -952,14 +1291,17 @@ class _ProjectSetupCatalogueSheetState
               'Per day video modules',
               style: TextStyle(
                 fontSize: 14,
-                color: TasksTheme.textPrimary,
+                fontWeight: FontWeight.w500,
+                color: isDark ? Colors.white : AppTheme.inkForeground,
               ),
             ),
             Row(
               children: [
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline_rounded, size: 22),
-                  color: _perDayModules > 1 ? TasksTheme.textPrimary : TasksTheme.border,
+                  color: _perDayModules > 1
+                      ? (isDark ? Colors.white : AppTheme.inkForeground)
+                      : (isDark ? Colors.white24 : AppTheme.borderLight),
                   onPressed: _perDayModules > 1
                       ? () => setState(() => _perDayModules--)
                       : null,
@@ -968,13 +1310,15 @@ class _ProjectSetupCatalogueSheetState
                   '$_perDayModules',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: TasksTheme.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AppTheme.inkForeground,
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
-                  color: _perDayModules < 10 ? TasksTheme.textPrimary : TasksTheme.border,
+                  color: _perDayModules < 10
+                      ? (isDark ? Colors.white : AppTheme.inkForeground)
+                      : (isDark ? Colors.white24 : AppTheme.borderLight),
                   onPressed: _perDayModules < 10
                       ? () => setState(() => _perDayModules++)
                       : null,
@@ -985,19 +1329,24 @@ class _ProjectSetupCatalogueSheetState
         ),
         const SizedBox(height: 10),
 
-        // Inline completion target (no "Target deadline" heading)
+        // Inline completion target
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               children: [
-                Icon(Icons.event_outlined, size: 18, color: TasksTheme.textSecondary),
+                Icon(
+                  Icons.event_outlined,
+                  size: 18,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Target completion',
                   style: TextStyle(
                     fontSize: 14,
-                    color: TasksTheme.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white : AppTheme.inkForeground,
                   ),
                 ),
               ],
@@ -1017,9 +1366,11 @@ class _ProjectSetupCatalogueSheetState
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: TasksTheme.surface,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: TasksTheme.border),
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1032,15 +1383,19 @@ class _ProjectSetupCatalogueSheetState
                         fontSize: 13,
                         fontWeight: _selectedDeadline != null ? FontWeight.w600 : FontWeight.w400,
                         color: _selectedDeadline != null
-                            ? TasksTheme.textPrimary
-                            : TasksTheme.accent,
+                            ? (isDark ? Colors.white : AppTheme.inkForeground)
+                            : AppTheme.accentPrimary,
                       ),
                     ),
                     if (_selectedDeadline != null) ...[
                       const SizedBox(width: 4),
                       GestureDetector(
                         onTap: () => setState(() => _selectedDeadline = null),
-                        child: Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                        ),
                       ),
                     ],
                   ],

@@ -1,3 +1,4 @@
+import 'package:modulix/services/metrics_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modulix/models/task_item.dart';
 import 'package:modulix/models/task_project.dart';
@@ -41,7 +42,7 @@ void main() {
 
     test('correctly identifies today, tomorrow, and this week', () {
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = MetricsService.studyDayDate(5, now);
       final tomorrow = today.add(const Duration(days: 1));
       final fourDaysLater = today.add(const Duration(days: 4));
       final nextMonth = today.add(const Duration(days: 40));
@@ -150,7 +151,7 @@ void main() {
   group('TasksHubState bucketing and hours', () {
     test('computes estimated hours accurately', () {
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = MetricsService.studyDayDate(5, now);
 
       final task1 = TaskItem(
         id: '1',
@@ -190,7 +191,7 @@ void main() {
 
     test('separates active and completed today tasks', () {
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = MetricsService.studyDayDate(5, now);
 
       final active = TaskItem(
         id: 'a1',
@@ -220,7 +221,7 @@ void main() {
 
     test('verifies module-based scheduling distribution across Today, Tomorrow, and Week', () {
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = MetricsService.studyDayDate(5, now);
       const pace = 2;
 
       // 5 modules
@@ -249,7 +250,7 @@ void main() {
 
     test('verifies tomorrowCompletedTasks and thisWeekCompletedTasks getters', () {
       final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = MetricsService.studyDayDate(5, now);
       final tomorrow = today.add(const Duration(days: 1));
       final threeDaysLater = today.add(const Duration(days: 3));
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
 import '../../models/task_item.dart';
 import '../../models/task_project.dart';
 import '../../providers/app_state_provider.dart';
@@ -10,9 +12,9 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 
-/// Minimal quick-add sheet that docks above the soft keyboard.
-/// Pure white surface, single-line text input, due date, project selector,
-/// and priority picker. No tags, no under-text, no sketch borders.
+/// Modal quick-add sheet redesigned to authentic Modulix stationery aesthetics.
+/// Strictly NO timer chips or duration pills. Clean typography, date chips,
+/// project selector, priority flag, and full-width creation button.
 class TasksQuickAddSheet extends ConsumerStatefulWidget {
   final DateTime? initialDueDate;
   final String? initialProjectId;
@@ -22,6 +24,22 @@ class TasksQuickAddSheet extends ConsumerStatefulWidget {
     this.initialDueDate,
     this.initialProjectId,
   });
+
+  static Future<void> show(
+    BuildContext context, {
+    DateTime? initialDueDate,
+    String? initialProjectId,
+  }) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TasksQuickAddSheet(
+        initialDueDate: initialDueDate,
+        initialProjectId: initialProjectId,
+      ),
+    );
+  }
 
   @override
   ConsumerState<TasksQuickAddSheet> createState() => _TasksQuickAddSheetState();
@@ -34,15 +52,6 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   DateTime? _dueDate;
   String? _projectId;
   TaskItemPriority _priority = TaskItemPriority.p4low;
-  String? _selectedType;
-  int? _estimatedMinutes;
-
-  static const _taskTypes = [
-    (name: 'Video', icon: Icons.play_circle_outline_rounded, duration: 35, color: Color(0xFF3B82F6)),
-    (name: 'Q-Bank', icon: Icons.quiz_outlined, duration: 40, color: Color(0xFF10B981)),
-    (name: 'Notes', icon: Icons.description_outlined, duration: 25, color: Color(0xFFF59E0B)),
-    (name: 'Revision', icon: Icons.replay_rounded, duration: 20, color: Color(0xFF8B5CF6)),
-  ];
 
   @override
   void initState() {
@@ -64,14 +73,13 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   Future<void> _submit() async {
     final title = _controller.text.trim();
     if (title.isEmpty) return;
+    HapticFeedback.mediumImpact();
     final notifier = ref.read(tasksHubProvider.notifier);
     final task = TasksHubNotifier.buildNewTask(
       title: title,
       dueDate: _dueDate,
       projectId: _projectId,
       priority: _priority,
-      estimatedMinutes: _estimatedMinutes,
-      tags: _selectedType != null ? [_selectedType!] : const [],
     );
     await notifier.addTask(task);
     if (mounted) Navigator.of(context).pop();
@@ -84,8 +92,11 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     final dayStartHour = ref.watch(
         appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
     final bottom = MediaQuery.of(context).viewInsets.bottom;
-
     final isDark = AppTheme.current.isDark;
+
+    final today = MetricsService.studyDayDate(dayStartHour);
+    final tomorrow = today.add(const Duration(days: 1));
+
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
@@ -96,7 +107,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+            color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.08),
             blurRadius: 20,
             offset: const Offset(0, -4),
           ),
@@ -107,12 +118,12 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Handle
+            // Handle bar
             Center(
               child: Container(
-                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                margin: const EdgeInsets.only(top: 10, bottom: 10),
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
@@ -122,193 +133,186 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
               ),
             ),
 
-            // Text input row
+            // Header Row
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    Icons.circle_outlined,
-                    size: 20,
-                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      maxLength: 120,
-                      buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submit(),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
-                        color: isDark ? Colors.white : AppTheme.inkForeground,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Add a study target...',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: EdgeInsets.zero,
-                        hintStyle: TextStyle(
-                          fontSize: 15,
-                          fontStyle: FontStyle.italic,
-                          color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
-                        ),
-                      ),
+                  Text(
+                    'New Study Target',
+                    style: AppTheme.headingStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
                     ),
                   ),
                   ApplePressable(
-                    onTap: _submit,
+                    onTap: () => Navigator.of(context).pop(),
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 30,
+                      height: 30,
                       decoration: BoxDecoration(
-                        color: AppTheme.accentPrimary,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_upward_rounded,
-                          size: 18,
-                          color: Colors.white,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppTheme.parchmentSurface,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                          width: 0.8,
                         ),
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Tactile Task Type Selector Pills (Video, Q-Bank, Notes, Revision)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: _taskTypes.map((type) {
-                    final isSelected = _selectedType == type.name;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ApplePressable(
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            if (_selectedType == type.name) {
-                              _selectedType = null;
-                              _estimatedMinutes = null;
-                            } else {
-                              _selectedType = type.name;
-                              _estimatedMinutes = type.duration;
-                            }
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? type.color.withValues(alpha: 0.15)
-                                : (isDark
-                                    ? Colors.white.withValues(alpha: 0.05)
-                                    : AppTheme.parchmentSurface),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: isSelected
-                                  ? type.color.withValues(alpha: 0.6)
-                                  : (isDark
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : AppTheme.borderLight),
-                              width: isSelected ? 1.4 : 0.8,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                type.icon,
-                                size: 14,
-                                color: isSelected
-                                    ? type.color
-                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${type.name} · ${type.duration}m',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                  color: isSelected
-                                      ? type.color
-                                      : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-
             Divider(
               height: 1,
               color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
             ),
 
-            // Accessory bar
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  // Due date
-                  _AccessoryChip(
-                    icon: Icons.calendar_today_outlined,
-                    label: _dueDate == null
-                        ? 'Date'
-                        : _formatDate(_dueDate!, dayStartHour),
-                    isActive: _dueDate != null,
-                    onTap: _pickDate,
+            // Text input container
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                    width: 0.8,
                   ),
-                  const SizedBox(width: 6),
-
-                  // Priority
-                  _AccessoryChip(
-                    icon: Icons.flag_outlined,
-                    label: _priority == TaskItemPriority.p4low
-                        ? 'Priority'
-                        : _priority.label,
-                    isActive: _priority != TaskItemPriority.p4low,
-                    accentColor: _priority == TaskItemPriority.p4low
-                        ? null
-                        : TasksTheme.priorityColor(_priority.level),
-                    onTap: _pickPriority,
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Project
-                  if (projects.isNotEmpty)
-                    _AccessoryChip(
-                      icon: Icons.folder_outlined,
-                      label: _projectId == null
-                          ? 'Project'
-                          : (projects
-                                  .where((p) => p.id == _projectId)
-                                  .firstOrNull
-                                  ?.name ??
-                              'Project'),
-                      isActive: _projectId != null,
-                      onTap: () => _pickProject(projects),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.circle_outlined,
+                        size: 19,
+                        color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                      ),
                     ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        maxLength: 120,
+                        maxLines: 2,
+                        minLines: 1,
+                        buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? Colors.white : AppTheme.inkForeground,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'What are you studying today?',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          hintStyle: TextStyle(
+                            fontSize: 15,
+                            fontStyle: FontStyle.italic,
+                            color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Accessory Row (Date chips, Priority, Project) - strictly NO timer/duration chips
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    // Today chip
+                    _buildDateChip('Today', today, isDark),
+                    const SizedBox(width: 6),
+                    // Tomorrow chip
+                    _buildDateChip('Tomorrow', tomorrow, isDark),
+                    const SizedBox(width: 6),
+                    // Custom date picker chip
+                    _buildCustomDateChip(today, tomorrow, isDark),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 1,
+                      height: 18,
+                      color: isDark ? Colors.white12 : AppTheme.borderLight,
+                    ),
+                    const SizedBox(width: 8),
+                    // Priority picker chip
+                    _buildPriorityChip(isDark),
+                    const SizedBox(width: 6),
+                    // Project selector chip
+                    if (projects.isNotEmpty)
+                      _buildProjectChip(projects, isDark),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Full-width Creation Button (Point 9)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: ApplePressable(
+                onTap: _submit,
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentPrimary,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.accentPrimary.withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_task_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Add Study Target',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -317,19 +321,244 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     );
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dueDate ?? now,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-      builder: (ctx, child) => Theme(
-        data: TasksTheme.themeData,
-        child: child!,
+  Widget _buildDateChip(String label, DateTime targetDate, bool isDark) {
+    final isSelected = _dueDate != null &&
+        _dueDate!.year == targetDate.year &&
+        _dueDate!.month == targetDate.month &&
+        _dueDate!.day == targetDate.day;
+
+    return ApplePressable(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _dueDate = isSelected ? null : targetDate;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppTheme.accentPrimary.withValues(alpha: 0.14)
+              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isSelected
+                ? AppTheme.accentPrimary
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: isSelected ? 1.2 : 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 13,
+              color: isSelected
+                  ? AppTheme.accentPrimary
+                  : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? AppTheme.accentPrimary
+                    : (isDark ? Colors.white : AppTheme.inkForeground),
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (picked != null) setState(() => _dueDate = picked);
+  }
+
+  Widget _buildCustomDateChip(DateTime today, DateTime tomorrow, bool isDark) {
+    final isCustomDate = _dueDate != null &&
+        !(_dueDate!.year == today.year &&
+            _dueDate!.month == today.month &&
+            _dueDate!.day == today.day) &&
+        !(_dueDate!.year == tomorrow.year &&
+            _dueDate!.month == tomorrow.month &&
+            _dueDate!.day == tomorrow.day);
+
+    final label = isCustomDate
+        ? DateFormat('dd MMM').format(_dueDate!)
+        : 'Pick Date';
+
+    return ApplePressable(
+      onTap: () async {
+        final now = DateTime.now();
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: _dueDate ?? now,
+          firstDate: now,
+          lastDate: now.add(const Duration(days: 365)),
+        );
+        if (picked != null) {
+          setState(() => _dueDate = picked);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: isCustomDate
+              ? AppTheme.accentPrimary.withValues(alpha: 0.14)
+              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isCustomDate
+                ? AppTheme.accentPrimary
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: isCustomDate ? 1.2 : 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.event_outlined,
+              size: 13,
+              color: isCustomDate
+                  ? AppTheme.accentPrimary
+                  : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isCustomDate ? FontWeight.w600 : FontWeight.w500,
+                color: isCustomDate
+                    ? AppTheme.accentPrimary
+                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+              ),
+            ),
+            if (isCustomDate) ...[
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _dueDate = null);
+                },
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 13,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriorityChip(bool isDark) {
+    final isSet = _priority != TaskItemPriority.p4low;
+    final fg = isSet
+        ? TasksTheme.priorityColor(_priority.level)
+        : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText);
+
+    return ApplePressable(
+      onTap: _pickPriority,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSet
+              ? fg.withValues(alpha: 0.14)
+              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isSet
+                ? fg.withValues(alpha: 0.5)
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: isSet ? 1.2 : 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.flag_outlined, size: 13, color: fg),
+            const SizedBox(width: 5),
+            Text(
+              isSet ? _priority.label : 'Priority',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSet ? FontWeight.w600 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProjectChip(List<TaskProject> projects, bool isDark) {
+    final currentProject = projects.where((p) => p.id == _projectId).firstOrNull;
+    final isSet = currentProject != null;
+
+    return ApplePressable(
+      onTap: () => _pickProject(projects),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSet
+              ? AppTheme.accentPrimary.withValues(alpha: 0.14)
+              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isSet
+                ? AppTheme.accentPrimary
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+            width: isSet ? 1.2 : 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSet)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _hexToColor(currentProject.colorHex),
+                ),
+              )
+            else
+              Icon(
+                Icons.folder_outlined,
+                size: 13,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
+            if (!isSet) const SizedBox(width: 5),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(
+                isSet ? currentProject.name : 'Track',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSet ? FontWeight.w600 : FontWeight.w500,
+                  color: isSet
+                      ? (isDark ? Colors.white : AppTheme.inkForeground)
+                      : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _pickPriority() async {
@@ -463,76 +692,12 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     }
   }
 
-  static String _formatDate(DateTime d, [int dayStartHour = 5]) {
-    final studyDate = MetricsService.studyDayDate(dayStartHour);
-    final tomorrow = studyDate.add(const Duration(days: 1));
-    final dd = DateTime(d.year, d.month, d.day);
-    if (dd == studyDate) return 'Today';
-    if (dd == tomorrow) return 'Tomorrow';
-    return '${d.month}/${d.day}';
-  }
-
   static Color _hexToColor(String hex) {
     try {
       final clean = hex.replaceAll('#', '');
       return Color(int.parse('FF$clean', radix: 16));
     } catch (_) {
-      return TasksTheme.textTertiary;
+      return AppTheme.accentPrimary;
     }
-  }
-}
-
-class _AccessoryChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final Color? accentColor;
-  final VoidCallback onTap;
-
-  const _AccessoryChip({
-    required this.icon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-    this.accentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final fg = isActive
-        ? (accentColor ?? AppTheme.accentPrimary)
-        : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText);
-    return ApplePressable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isActive
-              ? (accentColor ?? AppTheme.accentPrimary).withValues(alpha: 0.14)
-              : (isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : AppTheme.parchmentSurface),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: isActive
-                ? (accentColor ?? AppTheme.accentPrimary).withValues(alpha: 0.4)
-                : (isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : AppTheme.borderLight),
-            width: 0.8,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w500)),
-          ],
-        ),
-      ),
-    );
   }
 }

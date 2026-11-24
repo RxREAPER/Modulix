@@ -20,11 +20,12 @@ import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
-import '../../widgets/onboarding/quick_start_quests_box.dart';
 import 'package:intl/intl.dart';
 import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
+import '../../providers/quick_start_provider.dart';
+import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -199,7 +200,68 @@ class HomeTasksCard extends ConsumerWidget {
     final completedCount = completedTasks.length;
     final pendingCount = todayTasks.length;
     final isAllDone = totalCount > 0 && completedCount == totalCount;
-    final completedTodayLogCount = tasksState?.todayCompletedLog.length ?? completedCount;
+    final quickStartState = ref.watch(quickStartProvider);
+    final hasTutorial = !quickStartState.isDismissed && !quickStartState.isAllCompleted;
+
+    String? tutorialTitle;
+    String? tutorialSubtitle;
+    VoidCallback? tutorialAction;
+    VoidCallback? tutorialComplete;
+
+    if (hasTutorial) {
+      if (!quickStartState.hasSetTarget) {
+        tutorialTitle = 'Set your first daily study target';
+        tutorialSubtitle = 'Tutorial · Tap to create target';
+        tutorialAction = () {
+          HapticFeedback.lightImpact();
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => const TasksQuickAddSheet(),
+          );
+        };
+        tutorialComplete = () {
+          ref.read(quickStartProvider.notifier).completeNextPending();
+          ModulixToast.show(context, title: 'Tutorial Target', message: 'Target task checked off');
+        };
+      } else if (!quickStartState.hasFocused) {
+        tutorialTitle = 'Start your first focus session';
+        tutorialSubtitle = 'Tutorial · Tap to open timer';
+        tutorialAction = () {
+          HapticFeedback.lightImpact();
+          context.push('/timer');
+        };
+        tutorialComplete = () {
+          ref.read(quickStartProvider.notifier).completeNextPending();
+          ModulixToast.show(context, title: 'Tutorial Target', message: 'Focus task checked off');
+        };
+      } else if (!quickStartState.hasExploredCurriculum) {
+        tutorialTitle = 'Explore MBBS curriculum modules';
+        tutorialSubtitle = 'Tutorial · Tap to view tracks';
+        tutorialAction = () {
+          HapticFeedback.lightImpact();
+          ref.read(quickStartProvider.notifier).markCurriculumVisited();
+          context.push('/projects');
+        };
+        tutorialComplete = () {
+          ref.read(quickStartProvider.notifier).markCurriculumVisited();
+          ModulixToast.show(context, title: 'Tutorial Target', message: 'Curriculum task checked off');
+        };
+      } else if (!quickStartState.hasPersonalizedClock) {
+        tutorialTitle = 'Personalize your study clock';
+        tutorialSubtitle = 'Tutorial · Tap to customize';
+        tutorialAction = () {
+          HapticFeedback.lightImpact();
+          ref.read(quickStartProvider.notifier).markClockPersonalized();
+          context.push('/settings');
+        };
+        tutorialComplete = () {
+          ref.read(quickStartProvider.notifier).markClockPersonalized();
+          ModulixToast.show(context, title: 'Tutorial Target', message: 'Personalization checked off');
+        };
+      }
+    }
 
     return Container(
       width: double.infinity,
@@ -306,11 +368,8 @@ class HomeTasksCard extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
 
-          // Embedded Quick Start Setup Quests
-          const QuickStartQuestsBox(isEmbedded: true),
-
-          // Active Tasks List Area
-          if (allTasks.isEmpty)
+          // Active Tasks List Area (with organic tutorial quest integrated as a temporary task)
+          if (allTasks.isEmpty && !hasTutorial)
             ApplePressable(
               onTap: () => context.push('/tasks'),
               child: Container(
@@ -351,8 +410,18 @@ class HomeTasksCard extends ConsumerWidget {
               ),
             )
           else ...[
-            ...allTasks.take(4).map((task) {
-              final isFirst = task.id == allTasks.first.id;
+            if (hasTutorial && tutorialTitle != null)
+              _buildTutorialTaskRow(
+                context: context,
+                ref: ref,
+                title: tutorialTitle,
+                subtitle: tutorialSubtitle ?? 'Tutorial Target',
+                onTap: tutorialAction ?? () {},
+                onComplete: tutorialComplete ?? () {},
+                isDark: isDark,
+              ),
+            ...allTasks.take(hasTutorial ? 3 : 4).map((task) {
+              final isFirst = !hasTutorial && task.id == allTasks.first.id;
               return _buildTaskRow(
                 context: context,
                 ref: ref,
@@ -363,55 +432,136 @@ class HomeTasksCard extends ConsumerWidget {
               );
             }),
           ],
+        ],
+      ),
+    );
+  }
 
-          // Understated 7-day completed tasks summary strip
-          const SizedBox(height: 10),
-          ApplePressable(
-            onTap: () => context.push('/tasks/completed'),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.035)
-                    : Colors.black.withValues(alpha: 0.025),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04),
-                  width: 0.5,
-                ),
+  Widget _buildTutorialTaskRow({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    required VoidCallback onComplete,
+    required bool isDark,
+  }) {
+    final accent = isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ApplePressable(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF0F172A).withValues(alpha: 0.75)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: accent.withValues(alpha: isDark ? 0.45 : 0.35),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.history_rounded,
-                    size: 15,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      completedTodayLogCount > 0
-                          ? '$completedTodayLogCount completed today · View 7-day log'
-                          : 'View 7-day completed task log',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+            ],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Check-off circle on left to mark tutorial quest complete
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onComplete();
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.60),
+                        width: 1.5,
                       ),
                     ),
                   ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 10,
-                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                  ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+
+              // Title and tutorial hint
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkForeground,
+                        height: 1.25,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 11,
+                          color: accent,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: accent,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // Action button on right
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: accent,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -758,7 +908,7 @@ class HomeProjectsCard extends ConsumerWidget {
               },
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.04)
@@ -771,46 +921,21 @@ class HomeProjectsCard extends ConsumerWidget {
                     width: 0.75,
                   ),
                 ),
-                child: Column(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.folder_open_rounded,
-                      size: 26,
+                      Icons.add_circle_outline_rounded,
+                      size: 15,
                       color: isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(width: 8),
                     Text(
-                      'No active study projects',
+                      'Add your first study project...',
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.inkForeground,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Organize MBBS curriculum tracks or custom self-study sprints.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5,
                         color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: (isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary)
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '+ Create First Project',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary,
-                        ),
                       ),
                     ),
                   ],
@@ -871,195 +996,124 @@ class HomeProjectsCard extends ConsumerWidget {
       countdownStr = 'Paced: ${project.perDayModules} modules/day';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF0F172A).withValues(alpha: 0.65)
-            : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
+    return ApplePressable(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        if (project.isModuleBased) {
+          context.push('/tasks/project/${project.id}');
+        } else {
+          context.push('/projects/custom/${project.id}');
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
           color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.06),
-          width: 0.75,
+              ? const Color(0xFF0F172A).withValues(alpha: 0.65)
+              : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.06),
+            width: 0.75,
+          ),
         ),
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Title & Pill Row
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: accent.withValues(alpha: 0.30),
-                    width: 0.75,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title & Icon Row (Tagless, less distracting)
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.30),
+                      width: 0.75,
+                    ),
                   ),
-                ),
-                child: Icon(
-                  project.isModuleBased ? Icons.menu_book_rounded : Icons.star_rounded,
-                  size: 16,
-                  color: accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  project.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              // Understated mode pill (lowercase, muted tinted background)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  project.isModuleBased ? 'module' : 'custom',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                  child: Icon(
+                    project.isModuleBased ? Icons.menu_book_rounded : Icons.star_rounded,
+                    size: 16,
                     color: accent,
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          // Typographic countdown
-          if (countdownStr != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              countdownStr,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-              ),
-            ),
-          ],
-
-          // Hairline progress bar & percentage
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 3.5,
-              backgroundColor: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.06),
-              valueColor: AlwaysStoppedAnimation<Color>(accent),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '$totalTasks total · ${completedTasks.length} done',
-                style: TextStyle(
-                  fontSize: 11,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    project.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${(progress * 100).toInt()}%',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 11,
                   color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                 ),
-              ),
-              Text(
-                '${(progress * 100).toInt()}%',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: accent,
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
 
-          // Quick actions row
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: ApplePressable(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    if (project.isModuleBased) {
-                      context.push('/tasks/project/${project.id}');
-                    } else {
-                      context.push('/projects/custom/${project.id}');
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.black.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Roadmap',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.inkForeground,
-                      ),
-                    ),
-                  ),
+            // Typographic countdown
+            if (countdownStr != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                countdownStr,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ApplePressable(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    final firstTask = activeTasks.isNotEmpty ? activeTasks.first : null;
-                    if (firstTask != null) {
-                      TaskTimerLauncher.launch(context, ref, firstTask);
-                    } else {
-                      context.push('/timer', extra: {
-                        'subjectName': project.name,
-                        'topicTitle': 'Sprint: ${project.name}',
-                      });
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Start Focus',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
-                      ),
-                    ),
-                  ),
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
-          ),
-        ],
+
+            // Hairline progress bar & percentage
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: progress.clamp(0.0, 1.0),
+                minHeight: 3.5,
+                backgroundColor: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.06),
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '$totalTasks targets · ${completedTasks.length} done',
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }

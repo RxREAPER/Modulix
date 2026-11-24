@@ -142,6 +142,18 @@ class QuickStartNotifier extends StateNotifier<QuickStartState> {
     await prefs.setBool(_kQuickStartClockPersonalized, true);
   }
 
+  Future<void> completeNextPending() async {
+    if (!state.hasSetTarget) {
+      state = state.copyWith(hasSetTarget: true);
+    } else if (!state.hasFocused) {
+      state = state.copyWith(hasFocused: true);
+    } else if (!state.hasExploredCurriculum) {
+      await markCurriculumVisited();
+    } else if (!state.hasPersonalizedClock) {
+      await markClockPersonalized();
+    }
+  }
+
   Future<void> dismiss() async {
     state = state.copyWith(isDismissed: true);
     final prefs = await SharedPreferences.getInstance();

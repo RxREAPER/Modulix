@@ -80,6 +80,34 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
 
+### 🔖 `[CKPT-174]` — Modernize Tasks, Projects, Quick-Add & Getting-Started into Pure Modulix Stationery Protocol
+- **Category:** `ui` / `tasks` / `projects` / `redesign`
+- **Files Modified:**
+  - `lib/providers/quick_start_provider.dart` (added completeNextPending() method to advance getting-started quests on check-off)
+  - `lib/screens/home/home_screen.dart` (integrated getting-started quest into HomeTasksCard task list as temporary tutorial task with subtle glowing accent border, removed 7-day completed task bar, minimalistic empty state for HomeProjectsCard, tagless project cards with ApplePressable navigation)
+  - `lib/screens/projects/projects_hub_screen.dart` (replaced generic tabs with bespoke Modulix Study Track Navigator: All Tracks, Curriculum, Self Study, Archived; tagless project cards with scale feedback)
+  - `lib/widgets/tasks/project_setup_catalogue_sheet.dart` (removed black numbered box badges, converted to AppTheme stationery design, actively display module counts for syllabus tracks, strictly hide module counts for custom tracks, added custom task creation with completion dates)
+  - `lib/widgets/tasks/tasks_quick_add_sheet.dart` (completely redesigned quick-add modal: strictly no timer addition or duration chips, clean stationery modal with title, date chips, project selector, priority flag, and full-width creation button)
+  - `lib/screens/tasks/project_page.dart` (removed MODULE TRACK / CUSTOM TRACK badge tags, masked module counts for custom projects)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to CKPT-174)
+  - `test/projects_hub_and_completed_tasks_test.dart` (updated widget tests for tagless cards and Study Track Navigator)
+  - `test/tasks_hub_test.dart` (hardened study day test date reckoning against midnight hours)
+  - `test/home_bubble_prompt_test.dart` (updated empty desk prompt test to isolate tutorial quest dismissal)
+- **Summary:**
+  - Implemented all 10 user requirements with zero omissions, zero emojis, and zero confetti.
+  - Getting-started quests now appear organically within the task list as a temporary task with a subtle glowing accent border and check circle.
+  - Removed 7-day completed task log bar from the home desk.
+  - Redesigned study project cards to be tagless across the app (removed 'module'/'custom' badge tags and noisy action buttons; whole card is a tactile pressable navigating to project roadmap).
+  - Minimalistic empty state for study projects matching tasks card.
+  - Replaced generic segmented filter bar in Projects Hub with bespoke Modulix Study Track Navigator.
+  - Rebuilt Project Setup Catalogue Sheet with native stationery styling, active module numbers for syllabus units, zero module numbers for custom projects, and initial task creation with completion dates.
+  - Completely redesigned Tasks Quick-Add Sheet: discarded timer/duration chips, clean stationery text input, date chips, project selector, priority flag, and full-width creation button.
+  - Ensured full text visibility with zero overflow, clipping, or cutoffs.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 100% passed (15/15 unit and widget tests).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-173]` — Harden ProjectsHubScreen Top Bar & Card Action Row Layout Against Screen Overflow
 - **Category:** `ui` / `projects` / `layout-hardening`
 - **Files Modified:**

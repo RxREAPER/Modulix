@@ -160,14 +160,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Projects'), findsOneWidget);
-      expect(find.textContaining('MODULE PROJECTS'), findsOneWidget);
-      expect(find.textContaining('CUSTOM PROJECTS'), findsOneWidget);
+      expect(find.text('All Tracks'), findsOneWidget);
+      expect(find.text('Curriculum'), findsOneWidget);
+      expect(find.text('Self Study'), findsOneWidget);
       expect(find.text('Internal Medicine Sprint'), findsOneWidget);
       expect(find.text('Anatomy Curriculum Track'), findsOneWidget);
-      expect(find.text('custom'), findsOneWidget);
-      expect(find.text('module'), findsOneWidget);
-      expect(find.text('roadmap'), findsWidgets);
-      expect(find.text('start focus session'), findsWidgets);
+      // Tagless design: no badge tags
+      expect(find.text('custom'), findsNothing);
+      expect(find.text('module'), findsNothing);
     });
   });
 }

@@ -6,13 +6,13 @@ import 'package:intl/intl.dart';
 
 import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
-import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
+import '../../widgets/timer/task_timer_launcher.dart';
 
 /// Unified Projects Hub housing Module Projects and Custom Projects
 /// with typographic countdowns, target pacing, roadmaps, and focus timer launchers.
@@ -254,20 +254,20 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
   Widget _buildFilterBar(int moduleCount, int customCount, int archivedCount, int totalActive, bool isDark) {
     final filters = [
-      {'label': 'All Tracks', 'count': totalActive},
-      {'label': 'Module', 'count': moduleCount},
-      {'label': 'Custom', 'count': customCount},
-      {'label': 'Archived', 'count': archivedCount},
+      {'label': 'All Tracks', 'count': totalActive, 'icon': Icons.layers_outlined},
+      {'label': 'Curriculum', 'count': moduleCount, 'icon': Icons.auto_stories_outlined},
+      {'label': 'Self Study', 'count': customCount, 'icon': Icons.edit_note_outlined},
+      {'label': 'Archived', 'count': archivedCount, 'icon': Icons.archive_outlined},
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: isDark
               ? const Color(0xFF0F172A).withValues(alpha: 0.6)
-              : AppTheme.cardWhite.withValues(alpha: 0.85),
+              : AppTheme.cardWhite,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark
@@ -289,6 +289,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
             final item = filters[index];
             final label = item['label'] as String;
             final count = item['count'] as int;
+            final icon = item['icon'] as IconData;
 
             return Expanded(
               child: ApplePressable(
@@ -299,7 +300,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 7.5),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? (isDark
@@ -315,56 +316,49 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                             width: 0.8,
                           )
                         : null,
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
                   ),
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 13,
+                        color: isSelected
+                            ? (isDark ? Colors.white : AppTheme.inkForeground)
+                            : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
                           label,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontFamily: 'Inter',
+                            fontSize: 11.5,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                             color: isSelected
                                 ? (isDark ? Colors.white : AppTheme.inkForeground)
                                 : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        if (count > 0) ...[
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppTheme.accentPrimary.withValues(alpha: 0.18)
-                                  : (isDark
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : Colors.black.withValues(alpha: 0.06)),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: isSelected
-                                    ? AppTheme.accentPrimary
-                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                              ),
-                            ),
+                      ),
+                      if (count > 0) ...[
+                        const SizedBox(width: 3),
+                        Text(
+                          '($count)',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected
+                                ? (isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary)
+                                : (isDark ? const Color(0xFF64748B) : AppTheme.mutedText),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -469,13 +463,20 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => context.push('/tasks/project/${project.id}'),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            if (project.isModuleBased) {
+              context.push('/tasks/project/${project.id}');
+            } else {
+              context.push('/projects/custom/${project.id}');
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top row: Type label, name, and progress %
+                // Top row: Subject Icon, Name (Tagless), and Progress %
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -492,24 +493,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         color: accent,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        project.isModuleBased ? 'module' : 'custom',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         project.displayName,
@@ -523,6 +507,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${(progress * 100).round()}%',
                       style: TextStyle(
@@ -531,6 +516,12 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         fontWeight: FontWeight.w700,
                         color: accent,
                       ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 12,
+                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                     ),
                   ],
                 ),
@@ -548,6 +539,8 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                           : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
 
@@ -566,15 +559,15 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // Understated Action Buttons Row
+                // Clean Footer Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
                       child: Text(
-                        '$totalTasks tasks · ${completedTasks.length} done',
+                        '$totalTasks targets · ${completedTasks.length} done',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
@@ -583,42 +576,36 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Roadmap button
-                        _buildActionPill(
-                          label: 'roadmap',
-                          icon: Icons.list_alt_rounded,
-                          onTap: () => context.push('/tasks/project/${project.id}'),
-                          isDark: isDark,
+                    if (activeTasks.isNotEmpty)
+                      ApplePressable(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          final firstTask = activeTasks.first;
+                          TaskTimerLauncher.launch(context, ref, firstTask);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.play_arrow_rounded, size: 13, color: accent),
+                              const SizedBox(width: 3),
+                              Text(
+                                'Focus',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 5),
-                        // Start focus session
-                        _buildActionPill(
-                          label: 'start focus session',
-                          icon: Icons.play_arrow_rounded,
-                          accent: accent,
-                          onTap: () {
-                            final firstTask = activeTasks.firstOrNull;
-                            if (firstTask != null) {
-                              ref
-                                  .read(focusTimerProvider.notifier)
-                                  .startTaskItemFocus(firstTask);
-                              context.push('/timer');
-                            } else {
-                              context.push('/timer', extra: {
-                                'subjectName': project.displayName,
-                                'topicTitle': project.displayName,
-                                'durationMins': 25,
-                              });
-                            }
-                          },
-                          isDark: isDark,
-                        ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ],
@@ -686,50 +673,6 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildActionPill({
-    required String label,
-    required IconData icon,
-    required VoidCallback onTap,
-    required bool isDark,
-    Color? accent,
-  }) {
-    final color = accent ?? (isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground);
-    return ApplePressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4.5),
-        decoration: BoxDecoration(
-          color: accent != null
-              ? accent.withValues(alpha: isDark ? 0.16 : 0.08)
-              : (isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9)),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: accent != null
-                ? accent.withValues(alpha: 0.25)
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0)),
-            width: 0.7,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 3.5),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

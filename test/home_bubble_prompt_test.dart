@@ -20,6 +20,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'modulix_app_state': appStateJson,
       'seen_first_desk_intro': false,
+      'quick_start_dismissed': true,
     });
     await StorageService.init();
   });

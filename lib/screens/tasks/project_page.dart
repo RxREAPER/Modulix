@@ -528,7 +528,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // Tag & Icon Row
+                                    // Subject & Unit Row (Tagless)
                                     Row(
                                       children: [
                                         Container(
@@ -545,36 +545,19 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                           child: Icon(meta.icon, size: 19, color: meta.accent),
                                         ),
                                         const SizedBox(width: 10),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                                          decoration: BoxDecoration(
-                                            color: meta.accent.withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
+                                        Expanded(
                                           child: Text(
-                                            project.isModuleBased ? 'MODULE TRACK' : 'CUSTOM TRACK',
+                                            project.unitName != null && project.unitName!.isNotEmpty
+                                                ? '${project.subjectName ?? "Study Track"} · ${project.unitName!}'
+                                                : (project.subjectName ?? 'Study Track'),
                                             style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.6,
-                                              color: meta.accent,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
                                             ),
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        if (project.unitName != null && project.unitName!.isNotEmpty) ...[
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              project.unitName!,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
                                       ],
                                     ),
                                     const SizedBox(height: 14),
