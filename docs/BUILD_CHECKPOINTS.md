@@ -79,6 +79,18 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 2. **Dedicated Modern Tasks Hub:** Brand-new `/tasks` screen with `FilmicMetalMeshBackground`, segmented horizon pill bar (`Today`, `Tomorrow`, `This Week`, `7-Day Log`), squircle task cards with ink checkboxes, duration badges, timer launchers, swipe-to-delete with undo, and bottom quick-add composer with duration chips.
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
+
+### 🔖 `[CKPT-172]` — Eliminate HomeTasksCard Header Overflow via Vertical Stacking in Expanded Column
+- **Category:** `ui` / `home` / `layout-hardening`
+- **Files Modified:**
+  - `lib/screens/home/home_screen.dart` (stacked title and status pill/count into vertical Column within Expanded, preventing 35px overflow on narrow & standard screens)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-172`)
+- **Summary:**
+  - Resolved 35px horizontal overflow in `HomeTasksCard` header observed during physical device testing on OnePlus 13R.
+  - Stacked the editorial title `Tasks & Study Queues` and status text (`No targets` / `X pending`) vertically inside an `Expanded(child: Column(...))` widget, giving ample horizontal breathing room for the `View all >` squircle button.
+  - Preserved all widget test expectations in `domain1_startup_lifecycle_test.dart` and `home_bubble_prompt_test.dart`.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-171]` — Complete Overhaul of Tasks & Projects System to Authentic Modulix UI Design System
 - **Category:** `ui` / `redesign` / `tasks` / `projects` / `modulix-stationery` / `theme-integration`
 - **Files Modified:**

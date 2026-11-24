@@ -229,72 +229,78 @@ class HomeTasksCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                'Tasks & Study Queues',
-                style: AppTheme.headingStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.inkForeground,
-                  letterSpacing: -0.2,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Tasks & Study Queues',
+                      style: AppTheme.headingStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.inkForeground,
+                        letterSpacing: -0.2,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      totalCount == 0
+                          ? 'No targets'
+                          : isAllDone
+                              ? 'All done'
+                              : '$pendingCount pending',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: isAllDone ? FontWeight.w700 : FontWeight.w600,
+                        color: isAllDone
+                            ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                            : AppTheme.mutedText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    totalCount == 0
-                        ? 'No targets'
-                        : isAllDone
-                            ? 'All done'
-                            : '$pendingCount pending',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isAllDone ? FontWeight.w700 : FontWeight.w600,
-                      color: isAllDone
-                          ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
-                          : AppTheme.mutedText,
+              const SizedBox(width: 8),
+              ApplePressable(
+                pressedScale: 0.92,
+                onTap: () => context.push('/tasks'),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : AppTheme.parchmentSurface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.10)
+                          : AppTheme.borderLight,
+                      width: 0.75,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  ApplePressable(
-                    pressedScale: 0.92,
-                    onTap: () => context.push('/tasks'),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : AppTheme.parchmentSurface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.10)
-                              : AppTheme.borderLight,
-                          width: 0.75,
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'View all',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.inkForeground,
                         ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'View all',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.inkForeground,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 9.5,
-                            color: AppTheme.inkForeground,
-                          ),
-                        ],
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 9.5,
+                        color: AppTheme.inkForeground,
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ],
           ),
