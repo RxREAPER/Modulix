@@ -17,7 +17,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: QuickStartQuestsBox(),
+                child: QuickStartQuestsBox(isEmbedded: true),
               ),
             ),
           ),
@@ -26,27 +26,31 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Check header and quests exist
-      expect(find.text('RESIDENT QUICK-START'), findsOneWidget);
+      // Check header and quests exist with general, non-medical terminology
+      expect(find.text('GETTING STARTED'), findsOneWidget);
+      expect(find.text('Build your daily study rhythm'), findsOneWidget);
       expect(find.text('Set your first daily study target'), findsOneWidget);
       expect(find.text('Complete a 10-minute focus session'), findsOneWidget);
-      expect(find.text('Explore your 19 MBBS Subjects'), findsOneWidget);
+      expect(find.text('Explore the curriculum'), findsOneWidget);
       expect(find.text('Personalize your study desk clock'), findsOneWidget);
+
+      // Verify special SETUP tour badges exist for all 4 quests
+      expect(find.text('SETUP'), findsNWidgets(4));
 
       // Tap collapse button (expand_less_rounded)
       await tester.tap(find.byIcon(Icons.expand_less_rounded));
       await tester.pumpAndSettle();
 
       // Should now be collapsed into the single-line capsule
-      expect(find.textContaining('Resident Quick-Start'), findsOneWidget);
+      expect(find.textContaining('Getting Started'), findsOneWidget);
       expect(find.text('Set your first daily study target'), findsNothing);
 
       // Tap collapsed capsule to expand back
-      await tester.tap(find.textContaining('Resident Quick-Start'));
+      await tester.tap(find.textContaining('Getting Started'));
       await tester.pumpAndSettle();
 
       // Full box is visible again
-      expect(find.text('RESIDENT QUICK-START'), findsOneWidget);
+      expect(find.text('GETTING STARTED'), findsOneWidget);
       expect(find.text('Set your first daily study target'), findsOneWidget);
     });
 
@@ -69,7 +73,7 @@ void main() {
           child: const MaterialApp(
             home: Scaffold(
               body: SingleChildScrollView(
-                child: QuickStartQuestsBox(),
+                child: QuickStartQuestsBox(isEmbedded: true),
               ),
             ),
           ),
@@ -78,15 +82,15 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('All 4 Milestones Reached! Desk setup complete.'), findsOneWidget);
-      expect(find.text('Clear Desk'), findsOneWidget);
+      expect(find.text('All setup tasks complete! Workspace is ready.'), findsOneWidget);
+      expect(find.text('Dismiss'), findsOneWidget);
 
-      // Tap Clear Desk
-      await tester.tap(find.text('Clear Desk'));
+      // Tap Dismiss
+      await tester.tap(find.text('Dismiss'));
       await tester.pumpAndSettle();
 
       // Should be dismissed
-      expect(find.text('RESIDENT QUICK-START'), findsNothing);
+      expect(find.text('GETTING STARTED'), findsNothing);
     });
   });
 }

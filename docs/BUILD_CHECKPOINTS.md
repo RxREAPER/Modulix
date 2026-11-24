@@ -67,7 +67,20 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 4. **Backend Security, Outbox DLQ & Token Resilience (`[CKPT-157]`):**
    - Hardened Supabase RLS policies and stored procedures (`record_focus_session`) with strict IDOR ownership defense.
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
-5. **Interlinking Synapse Hardening (`[CKPT-156]`):**
+### 🔖 `[CKPT-167]` — General Quick-Start Onboarding Quests Embedded in Daily Tasks
+- **Category:** `ui` / `onboarding` / `daily-tasks` / `de-medicalization` / `visual-effects` / `test`
+- **Files Modified:**
+  - `lib/widgets/onboarding/quick_start_quests_box.dart` (removed all medical terminology: renamed header to "GETTING STARTED", subtitle to "Build your daily study rhythm", curriculum quest to "Explore the curriculum", completion message to "All setup tasks complete! Workspace is ready.", and action button to "Dismiss"; added `isEmbedded` parameter to seamlessly dock inside Daily Tasks card without outer margin duplicate; added glowing accent border, inner halo indicator dot, and prominent `[✦ SETUP]` badge tag for visual distinction)
+  - `lib/screens/home/home_screen.dart` (relocated `QuickStartQuestsBox(isEmbedded: true)` from standalone card between Desk Clock and Daily Tasks to embedded inside `_HomeTasksSection` column right above user tasks)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-167`)
+  - `test/quick_start_quests_test.dart` (updated test assertions for general terminology, embedded mode, and verified presence of 4 `[✦ SETUP]` badge widgets)
+- **Summary:**
+  - De-medicalized all onboarding quest terminology: eliminated "Resident", "clinical", and "19 MBBS Subjects" in favor of clean, universal, general wording ("GETTING STARTED", "Build your daily study rhythm", "Explore the curriculum").
+  - Seamlessly embedded setup quests into the Daily Tasks card on the Home Desk rather than taking up vertical space as a standalone box.
+  - Added visual distinction with accent illumination, glowing border, and a bold `[✦ SETUP]` badge tag so users instantly differentiate between setup tour quests and normal daily tasks.
+  - Verification: 2/2 unit tests in `quick_start_quests_test.dart` passed; static analysis 100% clean (`flutter analyze`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-166]` — Defensive Model Deserialization, Algorithmic Resilience & Zero-Emoji Hardening
 - **Category:** `hardening` / `deserialization` / `metrics` / `clean-code` / `zero-emoji` / `test`
 - **Files Modified:**

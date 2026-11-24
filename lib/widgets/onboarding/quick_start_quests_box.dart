@@ -8,10 +8,12 @@ import '../animations/apple_pressable.dart';
 
 class QuickStartQuestsBox extends ConsumerWidget {
   final VoidCallback? onPersonalizeClock;
+  final bool isEmbedded;
 
   const QuickStartQuestsBox({
     super.key,
     this.onPersonalizeClock,
+    this.isEmbedded = true,
   });
 
   @override
@@ -52,35 +54,36 @@ class QuickStartQuestsBox extends ConsumerWidget {
     Color accent,
     bool isDark,
   ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+    return Container(
+      margin: EdgeInsets.only(bottom: isEmbedded ? 10 : 0),
+      padding: EdgeInsets.symmetric(horizontal: isEmbedded ? 0 : 20, vertical: isEmbedded ? 2 : 6),
       child: Center(
         child: ApplePressable(
           pressedScale: 0.95,
           onTap: notifier.toggleCollapse,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: bg,
+              color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.85) : Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: border, width: 1.2),
+              border: Border.all(color: accent.withValues(alpha: isDark ? 0.40 : 0.28), width: 1.1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+                  color: accent.withValues(alpha: isDark ? 0.15 : 0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.auto_awesome_rounded, size: 14, color: accent),
+                Icon(Icons.auto_awesome_rounded, size: 13, color: accent),
                 const SizedBox(width: 7),
                 Text(
-                  'Resident Quick-Start (${state.completedCount}/${state.totalCount})',
+                  'Getting Started (${state.completedCount}/${state.totalCount})',
                   style: TextStyle(
-                    fontSize: 12.0,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: isDark ? Colors.white : AppTheme.inkForeground,
                     letterSpacing: -0.2,
@@ -89,8 +92,8 @@ class QuickStartQuestsBox extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Icon(
                   Icons.unfold_more_rounded,
-                  size: 14,
-                  color: isDark ? Colors.white70 : AppTheme.mutedText,
+                  size: 13,
+                  color: accent,
                 ),
               ],
             ),
@@ -111,17 +114,25 @@ class QuickStartQuestsBox extends ConsumerWidget {
     bool isDark,
   ) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      padding: const EdgeInsets.all(18),
+      margin: EdgeInsets.symmetric(
+        horizontal: isEmbedded ? 0 : 20,
+        vertical: isEmbedded ? 2 : 10,
+      ).copyWith(bottom: isEmbedded ? 12 : 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: border, width: 1.4),
+        color: isEmbedded
+            ? accent.withValues(alpha: isDark ? 0.08 : 0.04)
+            : bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.35 : 0.22),
+          width: 1.1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: accent.withValues(alpha: isDark ? 0.12 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -134,16 +145,16 @@ class QuickStartQuestsBox extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(7.5),
+                padding: const EdgeInsets.all(7.0),
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   border: Border.all(
                     color: accent.withValues(alpha: 0.35),
                     width: 1.0,
                   ),
                 ),
-                child: Icon(Icons.auto_awesome_rounded, size: 16, color: accent),
+                child: Icon(Icons.auto_awesome_rounded, size: 15, color: accent),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -152,7 +163,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'RESIDENT QUICK-START',
+                      'GETTING STARTED',
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -162,11 +173,11 @@ class QuickStartQuestsBox extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Build your clinical study rhythm',
+                      'Build your daily study rhythm',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.0,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
                       ),
@@ -222,7 +233,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           // ── Progress Bar ──────────────────────────────────────────────────
           ClipRRect(
@@ -234,7 +245,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
               builder: (context, value, _) {
                 return LinearProgressIndicator(
                   value: value,
-                  minHeight: 5,
+                  minHeight: 4,
                   backgroundColor: isDark
                       ? Colors.white.withValues(alpha: 0.08)
                       : Colors.black.withValues(alpha: 0.06),
@@ -248,7 +259,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
           // ── Celebration Banner when All Complete ──────────────────────────
           if (state.isAllCompleted) ...[
@@ -267,13 +278,13 @@ class QuickStartQuestsBox extends ConsumerWidget {
               child: Row(
                 children: [
                   const Icon(Icons.check_circle_rounded,
-                      color: Color(0xFF10B981), size: 20),
-                  const SizedBox(width: 10),
+                      color: Color(0xFF10B981), size: 18),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'All 4 Milestones Reached! Desk setup complete.',
+                      'All setup tasks complete! Workspace is ready.',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12.0,
                         fontWeight: FontWeight.w700,
                         color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46),
                       ),
@@ -289,7 +300,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
-                        'Clear Desk',
+                        'Dismiss',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -314,7 +325,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
                 context.push('/daily-tasks');
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _buildQuestRow(
               context: context,
               title: 'Complete a 10-minute focus session',
@@ -326,10 +337,10 @@ class QuickStartQuestsBox extends ConsumerWidget {
                 context.push('/timer');
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _buildQuestRow(
               context: context,
-              title: 'Explore your 19 MBBS Subjects',
+              title: 'Explore the curriculum',
               isDone: state.hasExploredCurriculum,
               accent: accent,
               isDark: isDark,
@@ -339,7 +350,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
                 context.push('/curriculum');
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _buildQuestRow(
               context: context,
               title: 'Personalize your study desk clock',
@@ -374,51 +385,96 @@ class QuickStartQuestsBox extends ConsumerWidget {
       pressedScale: 0.98,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
         decoration: BoxDecoration(
           color: isDark
-              ? Colors.white.withValues(alpha: isDone ? 0.03 : 0.06)
-              : (isDone ? Colors.black.withValues(alpha: 0.02) : AppTheme.parchmentSurface),
+              ? (isDone
+                  ? Colors.white.withValues(alpha: 0.025)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.80))
+              : (isDone
+                  ? Colors.black.withValues(alpha: 0.02)
+                  : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: isDone ? 0.05 : 0.08)
-                : AppTheme.borderLight,
-            width: 0.8,
+            color: isDone
+                ? (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.borderLight)
+                : accent.withValues(alpha: isDark ? 0.35 : 0.25),
+            width: isDone ? 0.8 : 1.0,
           ),
+          boxShadow: isDone
+              ? null
+              : [
+                  BoxShadow(
+                    color: accent.withValues(alpha: isDark ? 0.08 : 0.03),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1.5),
+                  ),
+                ],
         ),
         child: Row(
           children: [
-            // Checkmark Icon Container
+            // Checkmark Icon Container with accent indicator
             Container(
-              width: 22,
-              height: 22,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 color: isDone
                     ? const Color(0xFF10B981)
-                    : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white),
+                    : (isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white),
                 shape: BoxShape.circle,
                 border: isDone
                     ? null
                     : Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.25)
-                            : Colors.grey.shade400,
+                        color: accent.withValues(alpha: 0.55),
                         width: 1.5,
                       ),
               ),
               child: isDone
                   ? const Center(
-                      child: Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                      child: Icon(Icons.check_rounded, size: 13, color: Colors.white),
                     )
-                  : null,
+                  : Center(
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accent.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 9),
+
+            // Setup Tour Badge Tag
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: accent.withValues(alpha: isDark ? 0.30 : 0.20),
+                  width: 0.75,
+                ),
+              ),
+              child: Text(
+                'SETUP',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                  color: accent,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // Task title
             Expanded(
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: isDone ? FontWeight.w500 : FontWeight.w600,
                   decoration: isDone ? TextDecoration.lineThrough : null,
                   decorationColor: isDark ? Colors.white38 : Colors.grey.shade500,
@@ -430,10 +486,10 @@ class QuickStartQuestsBox extends ConsumerWidget {
             ),
             Icon(
               isDone ? Icons.done_all_rounded : Icons.arrow_forward_ios_rounded,
-              size: 12,
+              size: 11,
               color: isDone
                   ? const Color(0xFF10B981)
-                  : (isDark ? Colors.white54 : AppTheme.mutedText),
+                  : accent.withValues(alpha: isDark ? 0.8 : 0.7),
             ),
           ],
         ),

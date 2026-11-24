@@ -156,9 +156,6 @@ class HomeScreen extends ConsumerWidget {
                         child: RepaintBoundary(child: StudyDeskClock(doctorName: doctorName)),
                       ),
 
-                      // Resident Quick-Start Quests (Habit-building Onboarding Quests)
-                      const QuickStartQuestsBox(),
-
                       // ③ Today's Tasks Section
                       const Padding(
                         padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -325,6 +322,9 @@ class _HomeTasksSection extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 14),
+
+              // Embedded Setup Tour Tasks
+              const QuickStartQuestsBox(isEmbedded: true),
 
               // Tasks Content Area inside the Card
               if (allTasks.isEmpty)
