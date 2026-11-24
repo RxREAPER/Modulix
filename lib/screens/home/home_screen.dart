@@ -23,6 +23,7 @@ import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import '../../widgets/onboarding/quick_start_quests_box.dart';
+import '../../widgets/nav/app_overflow_menu.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -123,13 +124,20 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
-                            // Right profile avatar (purged sync tag for pure minimalism)
-                            ProfileAvatar(
-                              size: 40,
-                              colorId: state.avatarColorId,
-                              iconId: state.avatarIconId,
-                              doctorName: doctorName,
-                              onTap: () => context.go('/settings?from=/'),
+                            // Right profile avatar & WhatsApp-style overflow menu
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ProfileAvatar(
+                                  size: 38,
+                                  colorId: state.avatarColorId,
+                                  iconId: state.avatarIconId,
+                                  doctorName: doctorName,
+                                  onTap: () => context.push('/settings'),
+                                ),
+                                const SizedBox(width: 4),
+                                const AppOverflowMenu(),
+                              ],
                             ),
                           ],
                         ),
@@ -444,6 +452,39 @@ class _HomeTasksSection extends ConsumerWidget {
                       ],
                     );
                   },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Center(
+                    child: InkWell(
+                      onTap: () => context.push('/tasks/completed'),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.task_alt_rounded,
+                              size: 13,
+                              color: Color(0xFF10B981),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              completedCount > 0
+                                  ? '$completedCount done today · View 7-day log ->'
+                                  : 'View 7-day completed log ->',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ],

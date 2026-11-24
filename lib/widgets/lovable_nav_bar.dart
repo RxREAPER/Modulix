@@ -296,6 +296,9 @@ class _LovableNavBarState extends State<LovableNavBar>
     if (l.contains('task') || l.contains('todo') || l.contains('checklist')) {
       return SketchNavIconType.tasks;
     }
+    if (l.contains('project') || l.contains('track')) {
+      return SketchNavIconType.projects;
+    }
     if (l.contains('profile') || l.contains('settings') || l.contains('user')) {
       return SketchNavIconType.profile;
     }

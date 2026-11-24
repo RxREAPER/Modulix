@@ -17,7 +17,7 @@ class TasksBucketRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    required this.estimatedHours,
+    this.estimatedHours = 0.0,
     required this.taskCount,
     required this.onTap,
     this.showDivider = true,

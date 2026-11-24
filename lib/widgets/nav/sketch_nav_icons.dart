@@ -8,6 +8,7 @@ enum SketchNavIconType {
   analytics,
   progress,
   tasks,
+  projects,
   profile,
   stopwatch,
   focus,
@@ -40,7 +41,7 @@ class SketchNavIcon extends StatelessWidget {
       SketchNavIconType.focus || SketchNavIconType.stopwatch || SketchNavIconType.pomodoro => 'assets/icons/navbar/pomodoro-technique.png',
       SketchNavIconType.progress || SketchNavIconType.analytics => 'assets/icons/navbar/nav_progress.png',
       SketchNavIconType.profile => 'assets/icons/navbar/nav_profile.png',
-      SketchNavIconType.tasks => '',
+      SketchNavIconType.tasks || SketchNavIconType.projects => '',
     };
 
     if (assetPath.isEmpty) {
@@ -131,7 +132,40 @@ class _ModernNavIconPainter extends CustomPainter {
       case SketchNavIconType.tasks:
         _paintTasks(canvas, w, h, p);
         break;
+      case SketchNavIconType.projects:
+        _paintProjects(canvas, w, h, p);
+        break;
     }
+  }
+
+  // ── 0b. Projects (Minimalist Folder with Milestone Hairline) ───────────────
+  void _paintProjects(Canvas canvas, double w, double h, Paint p) {
+    // Back folder tab
+    final tab = Path()
+      ..moveTo(w * 0.18, h * 0.30)
+      ..lineTo(w * 0.44, h * 0.30)
+      ..lineTo(w * 0.52, h * 0.38)
+      ..lineTo(w * 0.82, h * 0.38);
+    canvas.drawPath(tab, p);
+
+    // Front folder body
+    final folder = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.18, h * 0.38, w * 0.64, h * 0.44),
+      const Radius.circular(3.0),
+    );
+    canvas.drawRRect(folder, p);
+
+    // Internal milestone hairline indicator
+    canvas.drawLine(
+      Offset(w * 0.28, h * 0.54),
+      Offset(w * 0.72, h * 0.54),
+      p,
+    );
+    canvas.drawLine(
+      Offset(w * 0.28, h * 0.64),
+      Offset(w * 0.54, h * 0.64),
+      p,
+    );
   }
 
   // ── 0. Tasks / Checklist (Clipboard frame with clip and checks) ─────────────

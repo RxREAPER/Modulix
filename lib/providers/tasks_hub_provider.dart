@@ -77,6 +77,64 @@ class TasksHubState {
       tasks.where((t) => !t.isCompleted && t.isOverdue(dayStartHour)).toList()
         ..sort(_byPriority);
 
+  /// All tasks completed within the rolling past 7 days (including today).
+  List<TaskItem> get completedPast7Days {
+    final now = DateTime.now();
+    final studyToday = MetricsService.studyDayDate(dayStartHour, now);
+    final cutoff = studyToday.subtract(const Duration(days: 7));
+    return tasks.where((t) {
+      if (!t.isCompleted) return false;
+      final date = t.completedAt ?? t.updatedAt;
+      return date.isAfter(cutoff);
+    }).toList()
+      ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+  }
+
+  /// Completed tasks completed today (study day).
+  List<TaskItem> get todayCompletedLog {
+    final now = DateTime.now();
+    final studyToday = MetricsService.studyDayDate(dayStartHour, now);
+    return completedPast7Days.where((t) {
+      final d = t.completedAt ?? t.updatedAt;
+      final studyDate = MetricsService.studyDayDate(dayStartHour, d);
+      return studyDate.year == studyToday.year &&
+          studyDate.month == studyToday.month &&
+          studyDate.day == studyToday.day;
+    }).toList();
+  }
+
+  /// Completed tasks completed yesterday (study day).
+  List<TaskItem> get yesterdayCompletedTasks {
+    final now = DateTime.now();
+    final studyToday = MetricsService.studyDayDate(dayStartHour, now);
+    final yesterday = studyToday.subtract(const Duration(days: 1));
+    return completedPast7Days.where((t) {
+      final d = t.completedAt ?? t.updatedAt;
+      final studyDate = MetricsService.studyDayDate(dayStartHour, d);
+      return studyDate.year == yesterday.year &&
+          studyDate.month == yesterday.month &&
+          studyDate.day == yesterday.day;
+    }).toList();
+  }
+
+  /// Completed tasks older than yesterday within the 7-day rolling window.
+  List<TaskItem> get olderCompletedTasks {
+    final now = DateTime.now();
+    final studyToday = MetricsService.studyDayDate(dayStartHour, now);
+    final yesterday = studyToday.subtract(const Duration(days: 1));
+    return completedPast7Days.where((t) {
+      final d = t.completedAt ?? t.updatedAt;
+      final studyDate = MetricsService.studyDayDate(dayStartHour, d);
+      final isToday = studyDate.year == studyToday.year &&
+          studyDate.month == studyToday.month &&
+          studyDate.day == studyToday.day;
+      final isYesterday = studyDate.year == yesterday.year &&
+          studyDate.month == yesterday.month &&
+          studyDate.day == yesterday.day;
+      return !isToday && !isYesterday;
+    }).toList();
+  }
+
   TaskProject? projectById(String id) {
     try {
       return projects.firstWhere((p) => p.id == id);

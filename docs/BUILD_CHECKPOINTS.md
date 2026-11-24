@@ -67,6 +67,30 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 4. **Backend Security, Outbox DLQ & Token Resilience (`[CKPT-157]`):**
    - Hardened Supabase RLS policies and stored procedures (`record_focus_session`) with strict IDOR ownership defense.
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
+### 🔖 `[CKPT-168]` — Decoupled Tasks and Projects Architecture with 5-Tab Navigation, Projects Hub, 7-Day Completed Tasks Log & WhatsApp-Style Overflow Menu
+- **Category:** `architecture` / `navigation` / `projects-hub` / `tasks` / `completed-log` / `ui` / `test`
+- **Files Modified:**
+  - `lib/widgets/nav/sketch_nav_icons.dart` (added `SketchNavIconType.projects` enum, asset routing, and custom minimalist stationery folder outline canvas painter)
+  - `lib/widgets/lovable_nav_bar.dart` (added project keyword detection to `_resolveSketchType` for automatic tab icon binding)
+  - `lib/widgets/nav/app_overflow_menu.dart` (new widget: WhatsApp-style 3-dot overflow menu for "account and login", "study preferences", "Data & Privacy", and "Settings")
+  - `lib/screens/projects/projects_hub_screen.dart` (new screen: unified Projects Hub housing Module Projects and Custom Projects, typographic countdown countdown calculation, 3.5px hairline progress bar, and understated action pills `roadmap` and `start focus session`)
+  - `lib/screens/tasks/completed_tasks_screen.dart` (new screen: 7-day rolling window archive for completed tasks categorized by Today, Yesterday, and Older within 7 days, with source indicator tags and instant restore action)
+  - `lib/providers/tasks_hub_provider.dart` (added `completedPast7Days`, `todayCompletedLog`, `yesterdayCompletedTasks`, and `olderCompletedTasks` getters to `TasksHubState` adhering to 5:00 AM study rollover anchor)
+  - `lib/screens/tasks/tasks_hub_screen.dart` (streamlined to focus purely on active task queues: Today, Tomorrow, This Week, Overdue, Completed Tasks 7-Day Log entry, and direct Projects Hub shortcut)
+  - `lib/screens/tasks/project_page.dart` (updated terminology to understated `module` / `custom`, `target (edit pacing)`, and `mark as complete`)
+  - `lib/screens/home/home_screen.dart` (added `AppOverflowMenu` to top-right header and "View 7-day log ->" navigation shortcut in `_HomeTasksSection`)
+  - `lib/widgets/tasks/tasks_bucket_row.dart` (made `estimatedHours` parameter optional defaulting to `0.0` for clean reusability across bucket types)
+  - `lib/app.dart` (upgraded `StatefulShellRoute` to 5 branches: Home, Tasks, Projects, Library, Progress; extracted `/settings` to root modal route outside shell; updated `_tabs`, `currentBranchNavKey`, and `mainPaths`)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-168`)
+  - `test/projects_hub_and_completed_tasks_test.dart` (new regression test suite covering rolling 7-day window calculations, `CompletedTasksScreen` widget rendering, and `ProjectsHubScreen` module/custom project rendering)
+- **Summary:**
+  - Decoupled **Tasks** and **Projects** cleanly per user requirements:
+    1. Navigation Architecture: Upgraded bottom navigation bar to 5 full-featured productivity tabs (`Home` · `Tasks` · `Projects` · `Library` · `Progress`). Moved settings out of bottom tabs into a top-right WhatsApp-style overflow popup menu (`account and login`, `study preferences`, `Data & Privacy`, `Settings`).
+    2. Projects Hub: Combined previously fragmented project trackers into a dedicated Projects Hub screen categorizing **Module Projects** (auto-paced syllabus tracks) and **Custom Projects** (self-directed milestone goals). Implemented understated `module` and `custom` pills, typographic countdown calculation (`Target: Dec 14 · 19 days remaining · 2 modules/day`), hairline progress bars, and action buttons (`roadmap`, `start focus session`).
+    3. 7-Day Completed Tasks Log: Preserved completed tasks in a rolling 7-day window categorized by time horizon (Today, Yesterday, Past 7 Days) with source identification and instant uncheck/restore capability back to active queues.
+    4. Verification: Static analysis 100% clean (`flutter analyze`: 0 errors, 0 warnings); regression test suite 100% green (`projects_hub_and_completed_tasks_test.dart` and `quick_start_quests_test.dart`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-167]` — General Quick-Start Onboarding Quests Embedded in Daily Tasks
 - **Category:** `ui` / `onboarding` / `daily-tasks` / `de-medicalization` / `visual-effects` / `test`
 - **Files Modified:**

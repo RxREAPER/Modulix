@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:modulix/models/task_item.dart';
+import 'package:modulix/models/task_project.dart';
+import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/screens/projects/projects_hub_screen.dart';
+import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
+
+class _MockTasksHubNotifier extends TasksHubNotifier {
+  final TasksHubState _initial;
+  _MockTasksHubNotifier(this._initial);
+
+  @override
+  Future<TasksHubState> build() async => _initial;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('TasksHubState Rolling 7-Day Window & Categorization', () {
+    test('filters completed tasks correctly by Today, Yesterday, and Older within 7 days', () {
+      final now = DateTime.now();
+      const dayStartHour = 5;
+
+      final tToday = TaskItem(
+        id: 't_today',
+        title: 'Review Cardiology ECGs',
+        isCompleted: true,
+        completedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final tYesterday = TaskItem(
+        id: 't_yesterday',
+        title: 'Nephrology Case Study',
+        isCompleted: true,
+        completedAt: now.subtract(const Duration(days: 1)),
+        createdAt: now.subtract(const Duration(days: 1)),
+        updatedAt: now.subtract(const Duration(days: 1)),
+      );
+
+      final tPast5Days = TaskItem(
+        id: 't_past5',
+        title: 'Pharmacology flashcards',
+        isCompleted: true,
+        completedAt: now.subtract(const Duration(days: 4)),
+        createdAt: now.subtract(const Duration(days: 4)),
+        updatedAt: now.subtract(const Duration(days: 4)),
+      );
+
+      final tPast10Days = TaskItem(
+        id: 't_past10',
+        title: 'Old Anatomical Dissection',
+        isCompleted: true,
+        completedAt: now.subtract(const Duration(days: 10)),
+        createdAt: now.subtract(const Duration(days: 10)),
+        updatedAt: now.subtract(const Duration(days: 10)),
+      );
+
+      final state = TasksHubState(
+        tasks: [tToday, tYesterday, tPast5Days, tPast10Days],
+        dayStartHour: dayStartHour,
+      );
+
+      // Past 10 days should not be in completedPast7Days
+      final past7 = state.completedPast7Days;
+      expect(past7.any((t) => t.id == 't_past10'), isFalse);
+      expect(past7.any((t) => t.id == 't_today'), isTrue);
+      expect(past7.any((t) => t.id == 't_yesterday'), isTrue);
+      expect(past7.any((t) => t.id == 't_past5'), isTrue);
+    });
+  });
+
+  group('CompletedTasksScreen Widget Tests', () {
+    testWidgets('renders completed tasks archive and headers', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      final now = DateTime.now();
+      final sampleTasks = [
+        TaskItem(
+          id: 'task_1',
+          title: 'Pathology Quiz 1',
+          isCompleted: true,
+          completedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        TaskItem(
+          id: 'task_2',
+          title: 'Draft Research Proposal',
+          isCompleted: true,
+          completedAt: now.subtract(const Duration(days: 1)),
+          createdAt: now.subtract(const Duration(days: 1)),
+          updatedAt: now.subtract(const Duration(days: 1)),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tasksHubProvider.overrideWith(
+              () => _MockTasksHubNotifier(TasksHubState(tasks: sampleTasks)),
+            ),
+          ],
+          child: const MaterialApp(
+            home: CompletedTasksScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completed Tasks'), findsOneWidget);
+      expect(find.text('Pathology Quiz 1'), findsOneWidget);
+      expect(find.text('Draft Research Proposal'), findsOneWidget);
+    });
+  });
+
+  group('ProjectsHubScreen Widget Tests', () {
+    testWidgets('renders Module Projects and Custom Projects with understated tags and actions', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      final sampleProjects = [
+        TaskProject(
+          id: 'proj_1',
+          name: 'Internal Medicine Sprint',
+          colorHex: '#10B981',
+          mode: 'self_study',
+          createdAt: DateTime.now(),
+          deadline: DateTime.now().add(const Duration(days: 14)),
+        ),
+        TaskProject(
+          id: 'proj_2',
+          name: 'Anatomy Curriculum Track',
+          subjectId: 'anat',
+          subjectName: 'Anatomy',
+          colorHex: '#3B82F6',
+          mode: 'module',
+          createdAt: DateTime.now(),
+          deadline: DateTime.now().add(const Duration(days: 30)),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tasksHubProvider.overrideWith(
+              () => _MockTasksHubNotifier(TasksHubState(projects: sampleProjects)),
+            ),
+          ],
+          child: const MaterialApp(
+            home: ProjectsHubScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Projects'), findsOneWidget);
+      expect(find.textContaining('MODULE PROJECTS'), findsOneWidget);
+      expect(find.textContaining('CUSTOM PROJECTS'), findsOneWidget);
+      expect(find.text('Internal Medicine Sprint'), findsOneWidget);
+      expect(find.text('Anatomy Curriculum Track'), findsOneWidget);
+      expect(find.text('custom'), findsOneWidget);
+      expect(find.text('module'), findsOneWidget);
+      expect(find.text('roadmap'), findsWidgets);
+      expect(find.text('start focus session'), findsWidgets);
+    });
+  });
+}

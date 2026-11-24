@@ -274,10 +274,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       }
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'edit', child: Text('Edit Project')),
+                      const PopupMenuItem(value: 'edit', child: Text('target (edit pacing)')),
                       PopupMenuItem(
                         value: 'archive',
-                        child: Text(project.isArchived ? 'Unarchive Project' : 'Archive Project'),
+                        child: Text(project.isArchived ? 'Restore Project' : 'mark as complete'),
                       ),
                       const PopupMenuItem(
                         value: 'delete',
@@ -321,15 +321,20 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                             children: [
                               Icon(meta.icon, size: 22, color: meta.accent),
                               const SizedBox(width: 8),
-                              Text(
-                                project.isModuleBased
-                                    ? 'MODULE BASED'
-                                    : 'SELF STUDY',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
-                                  color: meta.accent,
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: meta.accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  project.isModuleBased ? 'module' : 'custom',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                    color: meta.accent,
+                                  ),
                                 ),
                               ),
                               if (project.unitName != null && project.unitName!.isNotEmpty) ...[

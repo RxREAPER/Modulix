@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../data/subjects_metadata.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/in_situ_hint_pill.dart';
@@ -95,6 +94,17 @@ class TasksHubScreen extends ConsumerWidget {
                               taskCount: state.thisWeekTasks.length,
                               onTap: () => context.push('/tasks/this-week'),
                             ),
+                            if (state.overdueTasks.isNotEmpty)
+                              TasksBucketRow(
+                                icon: const Icon(
+                                  Icons.error_outline_rounded,
+                                  color: Color(0xFFEF4444),
+                                  size: 24,
+                                ),
+                                label: 'Overdue',
+                                taskCount: state.overdueTasks.length,
+                                onTap: () => context.push('/tasks/today'),
+                              ),
                           ],
                         ),
                       ),
@@ -103,7 +113,52 @@ class TasksHubScreen extends ConsumerWidget {
                         child: SizedBox(height: 24),
                       ),
 
-                      // Projects Section Header
+                      // Completed Tasks Section
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'COMPLETED (7-DAY LOG)',
+                                style: TasksTheme.sectionLabel,
+                              ),
+                              Text(
+                                '${state.completedPast7Days.length}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: TasksTheme.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 8),
+                      ),
+
+                      SliverToBoxAdapter(
+                        child: TasksBucketRow(
+                          icon: const Icon(
+                            Icons.task_alt_rounded,
+                            color: Color(0xFF10B981),
+                            size: 24,
+                          ),
+                          label: 'Completed Tasks',
+                          taskCount: state.completedPast7Days.length,
+                          onTap: () => context.push('/tasks/completed'),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 24),
+                      ),
+
+                      // Projects Section Header & Shortcut
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -131,51 +186,18 @@ class TasksHubScreen extends ConsumerWidget {
                         child: SizedBox(height: 8),
                       ),
 
-                      // Projects List
-                      if (state.activeProjects.isEmpty)
-                        const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                            child: Text(
-                              'No projects yet',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: TasksTheme.textTertiary,
-                              ),
-                            ),
+                      SliverToBoxAdapter(
+                        child: TasksBucketRow(
+                          icon: const Icon(
+                            Icons.folder_outlined,
+                            color: TasksTheme.accent,
+                            size: 24,
                           ),
-                        )
-                      else
-                        SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final proj = state.activeProjects[index];
-                              final meta = proj.subjectId != null
-                                  ? subjectMeta(proj.subjectId!)
-                                  : null;
-                              final pColor = meta?.accent ?? _hexToColor(proj.colorHex);
-                              final pIcon = meta?.icon ??
-                                  (proj.isModuleBased
-                                      ? Icons.view_timeline_outlined
-                                      : Icons.menu_book_rounded);
-                              final pTasks = state.activeTasksForProject(proj.id);
-                              final pHours = state.projectEstimatedHours(proj.id);
-
-                              return TasksBucketRow(
-                                icon: Icon(
-                                  pIcon,
-                                  color: pColor,
-                                  size: 24,
-                                ),
-                                label: proj.name,
-                                estimatedHours: pHours,
-                                taskCount: pTasks.length,
-                                onTap: () => context.push('/tasks/project/${proj.id}'),
-                              );
-                            },
-                            childCount: state.activeProjects.length,
-                          ),
+                          label: 'Projects Hub',
+                          taskCount: state.activeProjects.length,
+                          onTap: () => context.go('/projects'),
                         ),
+                      ),
 
                       // Add Project Button Row
                       SliverToBoxAdapter(
@@ -201,9 +223,9 @@ class TasksHubScreen extends ConsumerWidget {
                                   ),
                                   SizedBox(width: 14),
                                   Text(
-                                    'Add Project',
+                                    'New Project...',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: TasksTheme.accent,
                                     ),
@@ -215,42 +237,9 @@ class TasksHubScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      // Archived Projects Section if any
-                      if (state.archivedProjects.isNotEmpty) ...[
-                        const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Text(
-                              'ARCHIVED PROJECTS (${state.archivedProjects.length})',
-                              style: TasksTheme.sectionLabel,
-                            ),
-                          ),
-                        ),
-                        SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final proj = state.archivedProjects[index];
-                              return TasksBucketRow(
-                                icon: const Icon(
-                                  Icons.archive_outlined,
-                                  color: TasksTheme.textTertiary,
-                                  size: 22,
-                                ),
-                                label: proj.name,
-                                estimatedHours: 0.0,
-                                taskCount: 0,
-                                onTap: () => context.push('/tasks/project/${proj.id}'),
-                              );
-                            },
-                            childCount: state.archivedProjects.length,
-                          ),
-                        ),
-                      ],
-
                       // Bottom spacing for Nav Bar
                       const SliverToBoxAdapter(
-                        child: SizedBox(height: 36),
+                        child: SizedBox(height: 100),
                       ),
                     ],
                   );
@@ -259,14 +248,5 @@ class TasksHubScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  static Color _hexToColor(String hex) {
-    try {
-      final clean = hex.replaceAll('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return TasksTheme.textTertiary;
-    }
   }
 }
