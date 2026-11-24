@@ -80,6 +80,17 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
 
+### 🔖 `[CKPT-173]` — Harden ProjectsHubScreen Top Bar & Card Action Row Layout Against Screen Overflow
+- **Category:** `ui` / `projects` / `layout-hardening`
+- **Files Modified:**
+  - `lib/screens/projects/projects_hub_screen.dart` (added maxLines: 1 and TextOverflow.ellipsis to top bar subtitle; wrapped project card task count in Expanded; refined action pill padding and typography)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-173`)
+- **Summary:**
+  - Resolved 0.84px top bar subtitle overflow and 20px card action row overflow on `ProjectsHubScreen` detected during physical device testing on OnePlus 13R.
+  - Wrapped card task count in `Expanded` with ellipsis and adjusted action pill horizontal padding to 7px and font size to 10.5pt, ensuring all buttons (`roadmap`, `start focus session`) fit with zero horizontal overflow across narrow displays.
+  - Verified static analysis (`flutter analyze`: 0 issues) and widget tests (`test/projects_hub_and_completed_tasks_test.dart`: 3/3 passed).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-172]` — Eliminate HomeTasksCard Header Overflow via Vertical Stacking in Expanded Column
 - **Category:** `ui` / `home` / `layout-hardening`
 - **Files Modified:**

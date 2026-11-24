@@ -197,6 +197,8 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '$totalActive active tracks · Paced roadmaps & sprints',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -570,14 +572,20 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '$totalTasks tasks · ${completedTasks.length} done',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                    Expanded(
+                      child: Text(
+                        '$totalTasks tasks · ${completedTasks.length} done',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 6),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         // Roadmap button
                         _buildActionPill(
@@ -586,7 +594,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                           onTap: () => context.push('/tasks/project/${project.id}'),
                           isDark: isDark,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         // Start focus session
                         _buildActionPill(
                           label: 'start focus session',
@@ -693,7 +701,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     return ApplePressable(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4.5),
         decoration: BoxDecoration(
           color: accent != null
               ? accent.withValues(alpha: isDark ? 0.16 : 0.08)
@@ -709,13 +717,13 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 4),
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 3.5),
             Text(
               label,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: color,
               ),
