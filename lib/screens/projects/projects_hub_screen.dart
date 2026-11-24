@@ -76,7 +76,7 @@ class ProjectsHubScreen extends ConsumerWidget {
                             ProjectSetupCatalogueSheet.show(context);
                           },
                           icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('+ New Project'),
+                          label: const Text('New Project'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TasksTheme.accent,
                             foregroundColor: Colors.white,
