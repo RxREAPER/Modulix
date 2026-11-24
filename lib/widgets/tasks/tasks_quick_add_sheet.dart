@@ -6,7 +6,9 @@ import '../../models/task_project.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../animations/apple_pressable.dart';
 
 /// Minimal quick-add sheet that docks above the soft keyboard.
 /// Pure white surface, single-line text input, due date, project selector,
@@ -83,10 +85,22 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
+    final isDark = AppTheme.current.isDark;
     return Container(
-      decoration: const BoxDecoration(
-        color: TasksTheme.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       padding: EdgeInsets.only(bottom: bottom),
       child: SafeArea(
@@ -99,10 +113,10 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
             Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 10, bottom: 8),
-                width: 36,
+                width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: TasksTheme.border,
+                  color: isDark ? Colors.white24 : AppTheme.borderLight,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -110,11 +124,14 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
 
             // Text input row
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
               child: Row(
                 children: [
-                  const Icon(Icons.circle_outlined,
-                      size: 20, color: TasksTheme.textTertiary),
+                  Icon(
+                    Icons.circle_outlined,
+                    size: 20,
+                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextField(
@@ -124,33 +141,42 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                       buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _submit(),
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w400,
-                        color: TasksTheme.textPrimary,
+                        color: isDark ? Colors.white : AppTheme.inkForeground,
                       ),
-                      decoration: const InputDecoration(
-                        hintText: 'Add a task...',
+                      decoration: InputDecoration(
+                        hintText: 'Add a study target...',
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
                         contentPadding: EdgeInsets.zero,
                         hintStyle: TextStyle(
-                          fontSize: 16,
-                          color: TasksTheme.textTertiary,
+                          fontSize: 15,
+                          fontStyle: FontStyle.italic,
+                          color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
                         ),
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: _submit,
-                    icon: const Icon(Icons.arrow_upward_rounded,
-                        size: 20, color: Colors.white),
-                    style: IconButton.styleFrom(
-                      backgroundColor: TasksTheme.accent,
-                      minimumSize: const Size(36, 36),
-                      padding: EdgeInsets.zero,
+                  ApplePressable(
+                    onTap: _submit,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentPrimary,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.arrow_upward_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -168,7 +194,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                     final isSelected = _selectedType == type.name;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
+                      child: ApplePressable(
                         onTap: () {
                           HapticFeedback.selectionClick();
                           setState(() {
@@ -186,14 +212,18 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? type.color.withValues(alpha: 0.12)
-                                : TasksTheme.surface,
-                            borderRadius: BorderRadius.circular(8),
+                                ? type.color.withValues(alpha: 0.15)
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.05)
+                                    : AppTheme.parchmentSurface),
+                            borderRadius: BorderRadius.circular(9),
                             border: Border.all(
                               color: isSelected
-                                  ? type.color.withValues(alpha: 0.5)
-                                  : TasksTheme.border,
-                              width: isSelected ? 1.5 : 1,
+                                  ? type.color.withValues(alpha: 0.6)
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.08)
+                                      : AppTheme.borderLight),
+                              width: isSelected ? 1.4 : 0.8,
                             ),
                           ),
                           child: Row(
@@ -201,8 +231,10 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                             children: [
                               Icon(
                                 type.icon,
-                                size: 15,
-                                color: isSelected ? type.color : TasksTheme.textSecondary,
+                                size: 14,
+                                color: isSelected
+                                    ? type.color
+                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                               ),
                               const SizedBox(width: 5),
                               Text(
@@ -210,7 +242,9 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                  color: isSelected ? type.color : TasksTheme.textSecondary,
+                                  color: isSelected
+                                      ? type.color
+                                      : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                                 ),
                               ),
                             ],
@@ -223,7 +257,10 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
               ),
             ),
 
-            const Divider(height: 1),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            ),
 
             // Accessory bar
             SizedBox(
@@ -297,37 +334,54 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
 
   Future<void> _pickPriority() async {
     HapticFeedback.selectionClick();
+    final isDark = AppTheme.current.isDark;
     const levels = TaskItemPriority.values;
     final result = await showModalBottomSheet<TaskItemPriority>(
       context: context,
-      backgroundColor: TasksTheme.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 10, bottom: 8),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: TasksTheme.border,
-                borderRadius: BorderRadius.circular(2),
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border.all(
+            color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+            width: 0.8,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            ...levels.map(
-              (p) => ListTile(
-                leading: Icon(Icons.flag_rounded,
-                    color: TasksTheme.priorityColor(p.level), size: 20),
-                title: Text(p.label,
-                    style: const TextStyle(fontSize: 15, color: TasksTheme.textPrimary)),
-                onTap: () => Navigator.pop(context, p),
+              ...levels.map(
+                (p) => ListTile(
+                  leading: Icon(
+                    Icons.flag_rounded,
+                    color: TasksTheme.priorityColor(p.level),
+                    size: 20,
+                  ),
+                  title: Text(
+                    p.label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(context, p),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -336,48 +390,71 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
 
   Future<void> _pickProject(List<TaskProject> projects) async {
     HapticFeedback.selectionClick();
+    final isDark = AppTheme.current.isDark;
     final result = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: TasksTheme.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 10, bottom: 8),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: TasksTheme.border,
-                borderRadius: BorderRadius.circular(2),
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border.all(
+            color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+            width: 0.8,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cancel_outlined, size: 20, color: TasksTheme.textSecondary),
-              title: const Text('No project',
-                  style: TextStyle(fontSize: 15, color: TasksTheme.textSecondary)),
-              onTap: () => Navigator.pop(context, ''),
-            ),
-            ...projects.map(
-              (p) => ListTile(
-                leading: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _hexToColor(p.colorHex),
+              ListTile(
+                leading: Icon(
+                  Icons.cancel_outlined,
+                  size: 20,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                ),
+                title: Text(
+                  'No track',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                 ),
-                title: Text(p.name,
-                    style: const TextStyle(fontSize: 15, color: TasksTheme.textPrimary)),
-                onTap: () => Navigator.pop(context, p.id),
+                onTap: () => Navigator.pop(context, ''),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              ...projects.map(
+                (p) => ListTile(
+                  leading: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _hexToColor(p.colorHex),
+                    ),
+                  ),
+                  title: Text(
+                    p.name,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(context, p.id),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -422,24 +499,29 @@ class _AccessoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final fg = isActive
-        ? (accentColor ?? TasksTheme.accent)
-        : TasksTheme.textSecondary;
-    return GestureDetector(
+        ? (accentColor ?? AppTheme.accentPrimary)
+        : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText);
+    return ApplePressable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isActive
-              ? (accentColor ?? TasksTheme.accent).withValues(alpha: 0.08)
-              : TasksTheme.surface,
-          borderRadius: BorderRadius.circular(8),
+              ? (accentColor ?? AppTheme.accentPrimary).withValues(alpha: 0.14)
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AppTheme.parchmentSurface),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isActive
-                ? (accentColor ?? TasksTheme.accent).withValues(alpha: 0.3)
-                : TasksTheme.border,
-            width: 1,
+                ? (accentColor ?? AppTheme.accentPrimary).withValues(alpha: 0.4)
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.borderLight),
+            width: 0.8,
           ),
         ),
         child: Row(

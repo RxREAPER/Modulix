@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../theme/tasks_theme.dart';
 
-/// Wraps its [child] in the Tasks Hub standalone white-mode [ThemeData].
-/// This ensures no Modulix sketch theme, paper textures, or palette
-/// presets bleed into the Tasks section.
+/// Unified wrapper ensuring Tasks Hub and Project screens inherit
+/// the active Modulix theme, typography, and palette styling.
 class TasksThemeWrapper extends StatelessWidget {
   final Widget child;
 

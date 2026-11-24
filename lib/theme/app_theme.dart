@@ -103,13 +103,14 @@ class AppTheme {
   static TextStyle headingStyle({
     double fontSize = 24.0,
     FontWeight fontWeight = FontWeight.w600,
+    FontStyle fontStyle = FontStyle.italic,
     Color? color,
     double? letterSpacing,
     double? height,
   }) {
     return TextStyle(
       fontFamily: 'EBGaramond',
-      fontStyle: FontStyle.italic,
+      fontStyle: fontStyle,
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color ?? inkForeground,

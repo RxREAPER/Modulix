@@ -141,7 +141,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
   Widget _buildHeader(BuildContext context, int totalActive, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -151,23 +151,30 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
               Navigator.of(context).maybePop();
             },
             child: Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF1E293B).withValues(alpha: 0.6)
-                    : Colors.white.withValues(alpha: 0.8),
-                borderRadius: BorderRadius.circular(12),
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.cardWhite,
+                borderRadius: BorderRadius.circular(13),
                 border: Border.all(
                   color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
+                      ? Colors.white.withValues(alpha: 0.12)
                       : AppTheme.borderLight,
                   width: 0.8,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                size: 17,
+                size: 16,
                 color: isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
               ),
             ),
@@ -180,19 +187,18 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
               children: [
                 Text(
                   'Projects',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 18,
+                  style: AppTheme.headingStyle(
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
                     color: isDark ? Colors.white : AppTheme.inkForeground,
                   ),
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 2),
                 Text(
-                  '$totalActive active tracks',
+                  '$totalActive active tracks · Paced roadmaps & sprints',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                     color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
@@ -207,26 +213,32 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
               ProjectSetupCatalogueSheet.show(context);
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: AppTheme.accentPrimary,
-                borderRadius: BorderRadius.circular(10),
+                color: isDark
+                    ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                    : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppTheme.accentPrimary.withValues(alpha: 0.35),
+                  width: 0.8,
+                ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.add_rounded,
                     size: 16,
-                    color: Colors.white,
+                    color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    'New Project',
+                    'New Track',
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
                     ),
                   ),
                 ],
@@ -247,20 +259,27 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: isDark
-              ? const Color(0xFF1E293B).withValues(alpha: 0.6)
-              : const Color(0xFFF1F5F9).withValues(alpha: 0.9),
+              ? const Color(0xFF0F172A).withValues(alpha: 0.6)
+              : AppTheme.cardWhite.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFE2E8F0),
+                ? Colors.white.withValues(alpha: 0.10)
+                : AppTheme.borderLight,
             width: 0.8,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: List.generate(filters.length, (index) {
@@ -278,16 +297,26 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? (isDark ? const Color(0xFF334155) : Colors.white)
+                        ? (isDark
+                            ? const Color(0xFF1E293B)
+                            : AppTheme.parchmentSurface)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
+                    border: isSelected
+                        ? Border.all(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : AppTheme.borderLight,
+                            width: 0.8,
+                          )
+                        : null,
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
                               blurRadius: 4,
                               offset: const Offset(0, 1),
                             ),
@@ -301,7 +330,6 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         Text(
                           label,
                           style: TextStyle(
-                            fontFamily: 'Inter',
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                             color: isSelected
@@ -312,7 +340,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         if (count > 0) ...[
                           const SizedBox(width: 4),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? AppTheme.accentPrimary.withValues(alpha: 0.18)
@@ -421,29 +449,24 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.55) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
           width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.08 : 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.035),
+            blurRadius: 12,
             offset: const Offset(0, 3),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: () => context.push('/tasks/project/${project.id}'),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -706,74 +729,111 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
   Widget _buildEmptyState(bool isDark) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : const Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.folder_open_rounded,
-                size: 28,
-                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-              ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : AppTheme.borderLight,
+              width: 0.8,
             ),
-            const SizedBox(height: 16),
-            Text(
-              'No study projects active',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : AppTheme.inkForeground,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Build auto-paced module tracks or custom milestone sprints',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ApplePressable(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                ProjectSetupCatalogueSheet.show(context);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: AppTheme.accentPrimary,
-                  borderRadius: BorderRadius.circular(12),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : AppTheme.parchmentSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.10)
+                        : AppTheme.borderLight,
+                    width: 0.8,
+                  ),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, size: 18, color: Colors.white),
-                    SizedBox(width: 6),
-                    Text(
-                      'Create First Project',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                child: Icon(
+                  Icons.auto_stories_outlined,
+                  size: 28,
+                  color: isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'No study projects active',
+                style: AppTheme.headingStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : AppTheme.inkForeground,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Build auto-paced module tracks or custom milestone sprints to pace your medical study.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ApplePressable(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ProjectSetupCatalogueSheet.show(context);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                        : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.accentPrimary.withValues(alpha: 0.35),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add_rounded,
+                        size: 16,
+                        color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Build First Track',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -782,13 +842,24 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
   Widget _buildFilteredEmptyView(bool isDark) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
-        child: Text(
-          'No projects match this filter',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+              width: 0.8,
+            ),
+          ),
+          child: Text(
+            'No projects match this filter',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+            ),
           ),
         ),
       ),

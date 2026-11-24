@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/subjects_metadata.dart';
+import '../../models/task_item.dart';
 import '../../models/task_project.dart';
 import '../../models/time_log.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/metrics_service.dart';
-import '../../theme/tasks_theme.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/animations/apple_pressable.dart';
+import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
@@ -28,6 +31,7 @@ class ProjectPage extends ConsumerStatefulWidget {
 
 class _ProjectPageState extends ConsumerState<ProjectPage> {
   Future<List<TimeLog>>? _sessionsFuture;
+  final Set<String> _animatingTaskIds = {};
 
   @override
   void initState() {
@@ -43,10 +47,34 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     }
   }
 
+  Future<void> _handleToggle(String taskId) async {
+    setState(() => _animatingTaskIds.add(taskId));
+    await Future.delayed(const Duration(milliseconds: 280));
+    if (mounted) {
+      await ref.read(tasksHubProvider.notifier).toggleComplete(taskId);
+      if (mounted) {
+        setState(() => _animatingTaskIds.remove(taskId));
+      }
+    }
+  }
+
+  void _showQuickAdd(int dayStartHour) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TasksQuickAddSheet(
+        initialProjectId: widget.projectId,
+        initialDueDate: MetricsService.studyDayDate(dayStartHour),
+      ),
+    );
+  }
+
   void _showEditProjectDialog(TaskProject project) {
     final titleController = TextEditingController(text: project.displayName);
     DateTime? deadline = project.deadline;
     int pace = project.perDayModules ?? 2;
+    final isDark = AppTheme.current.isDark;
 
     showModalBottomSheet(
       context: context,
@@ -56,11 +84,22 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         builder: (ctx, setSheetState) {
           final bottom = MediaQuery.of(ctx).viewInsets.bottom;
           return Container(
-            decoration: const BoxDecoration(
-              color: TasksTheme.background,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border.all(
+                color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4),
+                ),
+              ],
             ),
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottom),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottom),
             child: SafeArea(
               top: false,
               child: Column(
@@ -71,19 +110,19 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     child: Container(
                       width: 36,
                       height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
+                      margin: const EdgeInsets.only(bottom: 18),
                       decoration: BoxDecoration(
-                        color: TasksTheme.border,
+                        color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.black12,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  const Text(
-                    'Edit Project',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: TasksTheme.textPrimary,
+                  Text(
+                    'Edit Study Track',
+                    style: AppTheme.headingStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -91,81 +130,229 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     controller: titleController,
                     maxLength: 80,
                     buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
-                    style: const TextStyle(fontSize: 15, color: TasksTheme.textPrimary),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
+                    ),
                     decoration: InputDecoration(
-                      labelText: 'Project Name',
-                      labelStyle: const TextStyle(color: TasksTheme.textSecondary),
+                      labelText: 'Track Name',
+                      labelStyle: TextStyle(
+                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                      ),
                       filled: true,
-                      fillColor: TasksTheme.surface,
+                      fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: TasksTheme.border),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                          width: 0.8,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                          width: 0.8,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: TasksTheme.accent),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: AppTheme.accentPrimary,
+                          width: 1.2,
+                        ),
                       ),
                     ),
                   ),
                   if (project.isModuleBased) ...[
                     const SizedBox(height: 16),
-                    Row(
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Daily Pace',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : AppTheme.inkForeground,
+                                ),
+                              ),
+                              Text(
+                                'Syllabus modules per day',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              ApplePressable(
+                                onTap: pace > 1 ? () => setSheetState(() => pace--) : null,
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.cardWhite,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.remove_rounded,
+                                    size: 18,
+                                    color: pace > 1
+                                        ? (isDark ? Colors.white : AppTheme.inkForeground)
+                                        : (isDark ? Colors.white24 : Colors.black26),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                child: Text(
+                                  '$pace/day',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white : AppTheme.inkForeground,
+                                  ),
+                                ),
+                              ),
+                              ApplePressable(
+                                onTap: pace < 10 ? () => setSheetState(() => pace++) : null,
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.cardWhite,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.add_rounded,
+                                    size: 18,
+                                    color: pace < 10
+                                        ? (isDark ? Colors.white : AppTheme.inkForeground)
+                                        : (isDark ? Colors.white24 : Colors.black26),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Daily Pace', style: TextStyle(color: TasksTheme.textPrimary)),
-                        Row(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
-                              onPressed: pace > 1 ? () => setSheetState(() => pace--) : null,
+                            Text(
+                              'Target Deadline',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white : AppTheme.inkForeground,
+                              ),
                             ),
-                            Text('$pace/day', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                              onPressed: pace < 10 ? () => setSheetState(() => pace++) : null,
+                            Text(
+                              deadline != null
+                                  ? DateFormat('EEE, dd MMM yyyy').format(deadline!)
+                                  : 'No deadline set',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: deadline != null ? AppTheme.accentPrimary : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                                fontWeight: deadline != null ? FontWeight.w600 : FontWeight.w400,
+                              ),
                             ),
                           ],
                         ),
+                        ApplePressable(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: deadline ?? DateTime.now().add(const Duration(days: 7)),
+                              firstDate: DateTime.now(),
+                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (picked != null) {
+                              setSheetState(() => deadline = picked);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.cardWhite,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 14,
+                                  color: AppTheme.accentPrimary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  deadline != null ? 'Change' : 'Set Date',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.accentPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Deadline', style: TextStyle(color: TasksTheme.textPrimary)),
-                      TextButton(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: deadline ?? DateTime.now().add(const Duration(days: 7)),
-                            firstDate: DateTime.now(),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
-                          );
-                          if (picked != null) {
-                            setSheetState(() => deadline = picked);
-                          }
-                        },
-                        child: Text(
-                          deadline != null
-                              ? DateFormat('dd MMM yyyy').format(deadline!)
-                              : 'None (Set)',
-                          style: const TextStyle(color: TasksTheme.accent),
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TasksTheme.accent,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: () async {
+                    height: 48,
+                    child: ApplePressable(
+                      onTap: () async {
                         final newName = titleController.text.trim();
                         if (newName.isEmpty) return;
                         final updated = project.copyWith(
@@ -176,7 +363,28 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                         await ref.read(tasksHubProvider.notifier).updateProject(updated);
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
-                      child: const Text('Save Changes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentPrimary,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.accentPrimary.withValues(alpha: 0.35),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Save Changes',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -189,28 +397,64 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   }
 
   void _showDeleteConfirmation(String projectId) {
+    final isDark = AppTheme.current.isDark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: TasksTheme.background,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: const Text('Delete Project', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-        content: const Text(
-          'Delete this project and all its associated tasks?',
-          style: TextStyle(fontSize: 14, color: TasksTheme.textSecondary),
+        backgroundColor: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Delete Study Track',
+          style: AppTheme.headingStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: isDark ? Colors.white : AppTheme.inkForeground,
+          ),
+        ),
+        content: Text(
+          'Delete this track and all its associated targets? This action cannot be undone.',
+          style: TextStyle(
+            fontSize: 13.5,
+            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel', style: TextStyle(color: TasksTheme.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
+            ),
           ),
-          TextButton(
-            onPressed: () async {
+          ApplePressable(
+            onTap: () async {
               Navigator.of(ctx).pop();
               await ref.read(tasksHubProvider.notifier).deleteProject(projectId);
               if (mounted) Navigator.of(context).maybePop();
             },
-            child: const Text('Delete', style: TextStyle(color: TasksTheme.accent, fontWeight: FontWeight.w600)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.3),
+                  width: 0.8,
+                ),
+              ),
+              child: const Text(
+                'Delete',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFEF4444),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -220,379 +464,569 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(tasksHubProvider);
+    final isDark = AppTheme.current.isDark;
+    final dayStartHour =
+        ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
 
     return TasksThemeWrapper(
-      child: tasksAsync.when(
-        loading: () => Scaffold(
-          backgroundColor: TasksTheme.background,
-          appBar: AppBar(title: const Text('Project')),
-          body: const Center(
-            child: CircularProgressIndicator(color: TasksTheme.accent),
-          ),
-        ),
-        error: (err, _) => Scaffold(
-          backgroundColor: TasksTheme.background,
-          appBar: AppBar(title: const Text('Project')),
-          body: Center(child: Text('Error: $err')),
-        ),
-        data: (state) {
-          final project = state.projects.where((p) => p.id == widget.projectId).firstOrNull;
-          final title = project?.name ?? 'Project';
-          final meta = project?.subjectId != null
-              ? subjectMeta(project!.subjectId!)
-              : const SubjectMeta(
-                  accent: Color(0xFF10B981),
-                  bgLight: Color(0xFFECFDF5),
-                  bgDark: Color(0xFF064E3B),
-                  icon: Icons.menu_book_rounded,
-                  displayName: 'General Study',
-                );
-          final activeTasks = state.activeTasksForProject(widget.projectId);
-          final completedTasks = state.completedTasksForProject(widget.projectId);
-          final totalTasks = activeTasks.length + completedTasks.length;
-          final progressRatio = totalTasks > 0 ? completedTasks.length / totalTasks : 0.0;
-
-          return Scaffold(
-            backgroundColor: TasksTheme.background,
-            appBar: AppBar(
-              title: Text(title),
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                onPressed: () => Navigator.of(context).maybePop(),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: FilmicMetalMeshBackground(
+          child: SafeArea(
+            bottom: false,
+            child: tasksAsync.when(
+              loading: () => Center(
+                child: CircularProgressIndicator(color: AppTheme.accentPrimary),
               ),
-              actions: [
-                if (project != null)
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert_rounded, size: 22),
-                    onSelected: (val) {
-                      if (val == 'edit') {
-                        _showEditProjectDialog(project);
-                      } else if (val == 'archive') {
-                        ref.read(tasksHubProvider.notifier).toggleArchiveProject(widget.projectId);
-                      } else if (val == 'delete') {
-                        _showDeleteConfirmation(widget.projectId);
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'edit', child: Text('target (edit pacing)')),
-                      PopupMenuItem(
-                        value: 'archive',
-                        child: Text(project.isArchived ? 'Restore Project' : 'mark as complete'),
+              error: (err, _) => Center(
+                child: Text('Error: $err', style: TextStyle(color: AppTheme.mutedText)),
+              ),
+              data: (state) {
+                final project = state.projects.where((p) => p.id == widget.projectId).firstOrNull;
+                final title = project?.name ?? 'Study Track';
+                final meta = project?.subjectId != null
+                    ? subjectMeta(project!.subjectId!)
+                    : const SubjectMeta(
+                        accent: Color(0xFF10B981),
+                        bgLight: Color(0xFFECFDF5),
+                        bgDark: Color(0xFF064E3B),
+                        icon: Icons.menu_book_rounded,
+                        displayName: 'General Study',
+                      );
+                final activeTasks = state.activeTasksForProject(widget.projectId);
+                final completedTasks = state.completedTasksForProject(widget.projectId);
+                final totalTasks = activeTasks.length + completedTasks.length;
+                final progressRatio = totalTasks > 0 ? completedTasks.length / totalTasks : 0.0;
+
+                return Column(
+                  children: [
+                    _buildHeader(context, isDark, project, title, dayStartHour),
+                    Expanded(
+                      child: CustomScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        slivers: [
+                          if (project != null)
+                            SliverToBoxAdapter(
+                              child: Container(
+                                margin: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                                    width: 0.8,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Tag & Icon Row
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: meta.accent.withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(11),
+                                            border: Border.all(
+                                              color: meta.accent.withValues(alpha: 0.25),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Icon(meta.icon, size: 19, color: meta.accent),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                                          decoration: BoxDecoration(
+                                            color: meta.accent.withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            project.isModuleBased ? 'MODULE TRACK' : 'CUSTOM TRACK',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.6,
+                                              color: meta.accent,
+                                            ),
+                                          ),
+                                        ),
+                                        if (project.unitName != null && project.unitName!.isNotEmpty) ...[
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              project.unitName!,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Project Title
+                                    Text(
+                                      project.displayName,
+                                      style: AppTheme.headingStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.4,
+                                        color: isDark ? Colors.white : AppTheme.inkForeground,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Progress bar & text
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          '$totalTasks targets · ${completedTasks.length} done',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${(progressRatio * 100).round()}%',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: meta.accent,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: progressRatio,
+                                        minHeight: 6,
+                                        backgroundColor: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.parchmentSurface,
+                                        valueColor: AlwaysStoppedAnimation<Color>(meta.accent),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+
+                                    // Inset Metrics Strip
+                                    _buildMetricsStrip(project, meta, isDark),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                          // Active Tasks
+                          if (activeTasks.isEmpty && completedTasks.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _buildEmptyState(title, isDark, dayStartHour),
+                            )
+                          else ...[
+                            if (activeTasks.isNotEmpty) ...[
+                              _buildSectionHeader('TARGETS (${activeTasks.length})', isDark),
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                sliver: SliverList(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final task = activeTasks[index];
+                                      final isAnimating = _animatingTaskIds.contains(task.id);
+
+                                      return TweenAnimationBuilder<double>(
+                                        key: ValueKey(task.id),
+                                        duration: const Duration(milliseconds: 260),
+                                        tween: Tween<double>(
+                                          begin: 0.0,
+                                          end: isAnimating ? 1.0 : 0.0,
+                                        ),
+                                        builder: (context, value, child) {
+                                          return Transform.translate(
+                                            offset: Offset(value * 30.0, value * 15.0),
+                                            child: Opacity(
+                                              opacity: (1.0 - value * 0.6).clamp(0.0, 1.0),
+                                              child: child,
+                                            ),
+                                          );
+                                        },
+                                        child: _buildDismissibleTaskCard(
+                                          task: isAnimating
+                                              ? task.copyWith(isCompleted: true)
+                                              : task,
+                                          projectTitle: project?.name,
+                                          isDark: isDark,
+                                          onToggle: () => _handleToggle(task.id),
+                                          onPlay: () => TaskTimerLauncher.launch(context, ref, task),
+                                        ),
+                                      );
+                                    },
+                                    childCount: activeTasks.length,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            if (completedTasks.isNotEmpty) ...[
+                              _buildSectionHeader('COMPLETED (${completedTasks.length})', isDark),
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                sliver: SliverList(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final task = completedTasks[index];
+                                      return _buildDismissibleTaskCard(
+                                        task: task,
+                                        projectTitle: project?.name,
+                                        isDark: isDark,
+                                        onToggle: () => ref
+                                            .read(tasksHubProvider.notifier)
+                                            .toggleComplete(task.id),
+                                      );
+                                    },
+                                    childCount: completedTasks.length,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 80),
+                            ),
+                          ],
+                        ],
                       ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Delete Project', style: TextStyle(color: TasksTheme.accent)),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            floatingActionButton: FloatingActionButton(
-              backgroundColor: TasksTheme.accent,
-              onPressed: () {
-                final dayStartHour =
-                    ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => TasksQuickAddSheet(
-                    initialProjectId: widget.projectId,
-                    initialDueDate: MetricsService.studyDayDate(dayStartHour),
-                  ),
+                    ),
+                  ],
                 );
               },
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 26),
             ),
-            body: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                // Editorial Project Header (Airy, Borderless, Modern)
-                if (project != null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Category / Subject Indicator Row with Borderless Subject Icon
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Icon(meta.icon, size: 22, color: meta.accent),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: meta.accent.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  project.isModuleBased ? 'module' : 'custom',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                    color: meta.accent,
-                                  ),
-                                ),
-                              ),
-                              if (project.unitName != null && project.unitName!.isNotEmpty) ...[
-                                const Text(
-                                  '  ·  ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: TasksTheme.textTertiary,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    project.unitName!,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: TasksTheme.textSecondary,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Project Title
-                          Text(
-                            project.displayName,
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.6,
-                              color: TasksTheme.textPrimary,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Fluid Progress Row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '$totalTasks tasks · ${completedTasks.length} done',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: TasksTheme.textSecondary,
-                                ),
-                              ),
-                              Text(
-                                '${(progressRatio * 100).round()}%',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: meta.accent,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: LinearProgressIndicator(
-                              value: progressRatio,
-                              minHeight: 5,
-                              backgroundColor: TasksTheme.surface,
-                              color: meta.accent,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Unboxed Horizontal Metrics Strip
-                          _buildMetricsStrip(project, meta),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                // Active Tasks
-                if (activeTasks.isEmpty && completedTasks.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.folder_open_outlined, size: 54, color: TasksTheme.textTertiary),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No tasks in $title',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: TasksTheme.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Tap + to add a task to this project',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: TasksTheme.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else ...[
-                  if (activeTasks.isNotEmpty) ...[
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                        child: Text(
-                          'TASKS (${activeTasks.length})',
-                          style: TasksTheme.sectionLabel,
-                        ),
-                      ),
-                    ),
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final task = activeTasks[index];
-                          return Dismissible(
-                            key: ValueKey('project_dismiss_${task.id}'),
-                            direction: DismissDirection.endToStart,
-                            onDismissed: (_) {
-                              HapticFeedback.lightImpact();
-                              final taskToDelete = task;
-                              ref.read(tasksHubProvider.notifier).deleteTask(task.id);
-                              ModulixToast.showUndo(
-                                context,
-                                message: 'Task removed',
-                                onUndo: () {
-                                  ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
-                                },
-                              );
-                            },
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.delete_outline_rounded,
-                                  size: 22, color: Colors.redAccent),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TaskRow(
-                                  task: task,
-                                  projectTitle: project?.name,
-                                  onToggle: () => ref
-                                      .read(tasksHubProvider.notifier)
-                                      .toggleComplete(task.id),
-                                  onPlay: () => TaskTimerLauncher.launch(context, ref, task),
-                                ),
-                                if (index < activeTasks.length - 1)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 56),
-                                    child: Container(height: 1, color: TasksTheme.divider),
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
-                        childCount: activeTasks.length,
-                      ),
-                    ),
-                  ],
-
-                  if (completedTasks.isNotEmpty) ...[
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-                        child: Text(
-                          'COMPLETED (${completedTasks.length})',
-                          style: TasksTheme.sectionLabel,
-                        ),
-                      ),
-                    ),
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final task = completedTasks[index];
-                          return Dismissible(
-                            key: ValueKey('project_completed_dismiss_${task.id}'),
-                            direction: DismissDirection.endToStart,
-                            onDismissed: (_) {
-                              HapticFeedback.lightImpact();
-                              final taskToDelete = task;
-                              ref.read(tasksHubProvider.notifier).deleteTask(task.id);
-                              ModulixToast.showUndo(
-                                context,
-                                message: 'Task removed',
-                                onUndo: () {
-                                  ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
-                                },
-                              );
-                            },
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.delete_outline_rounded,
-                                  size: 22, color: Colors.redAccent),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TaskRow(
-                                  task: task,
-                                  projectTitle: project?.name,
-                                  onToggle: () => ref
-                                      .read(tasksHubProvider.notifier)
-                                      .toggleComplete(task.id),
-                                ),
-                                if (index < completedTasks.length - 1)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 56),
-                                    child: Container(height: 1, color: TasksTheme.divider),
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
-                        childCount: completedTasks.length,
-                      ),
-                    ),
-                  ],
-
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 80),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildMetricsStrip(TaskProject project, SubjectMeta meta) {
+  Widget _buildHeader(BuildContext context, bool isDark, TaskProject? project, String title, int dayStartHour) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ApplePressable(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).maybePop();
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.cardWhite,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : AppTheme.borderLight,
+                  width: 0.8,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 16,
+                color: isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: AppTheme.headingStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: isDark ? Colors.white : AppTheme.inkForeground,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  project?.unitName ?? 'Study Track & Milestones',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (project != null) ...[
+            Theme(
+              data: Theme.of(context).copyWith(
+                cardColor: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+              ),
+              child: PopupMenuButton<String>(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                icon: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.cardWhite,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: isDark ? Colors.white.withValues(alpha: 0.12) : AppTheme.borderLight,
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 20,
+                    color: isDark ? Colors.white70 : AppTheme.inkForeground,
+                  ),
+                ),
+                onSelected: (val) {
+                  if (val == 'edit') {
+                    _showEditProjectDialog(project);
+                  } else if (val == 'archive') {
+                    ref.read(tasksHubProvider.notifier).toggleArchiveProject(widget.projectId);
+                  } else if (val == 'delete') {
+                    _showDeleteConfirmation(widget.projectId);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 17, color: AppTheme.accentPrimary),
+                        const SizedBox(width: 10),
+                        const Text('Edit Track', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Row(
+                      children: [
+                        Icon(
+                          project.isArchived ? Icons.unarchive_outlined : Icons.check_circle_outline_rounded,
+                          size: 17,
+                          color: const Color(0xFF10B981),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          project.isArchived ? 'Restore Track' : 'Mark Completed',
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
+                        SizedBox(width: 10),
+                        Text('Delete Track', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFFEF4444))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          ApplePressable(
+            onTap: () => _showQuickAdd(dayStartHour),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                    : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: AppTheme.accentPrimary.withValues(alpha: 0.3),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 17,
+                    color: AppTheme.accentPrimary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Add',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.accentPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String title, bool isDark, int dayStartHour) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            width: 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.06) : AppTheme.parchmentSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                  width: 0.8,
+                ),
+              ),
+              child: Icon(
+                Icons.folder_open_outlined,
+                size: 26,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No targets in $title',
+              style: AppTheme.headingStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                fontStyle: FontStyle.italic,
+                color: isDark ? Colors.white : AppTheme.inkForeground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Add assignments, chapter reviews, and syllabus objectives to track your progress.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ApplePressable(
+              onTap: () => _showQuickAdd(dayStartHour),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentPrimary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text(
+                      'Add Target',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, bool isDark) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricsStrip(TaskProject project, SubjectMeta meta, bool isDark) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: TasksTheme.divider),
-          bottom: BorderSide(color: TasksTheme.divider),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.06) : AppTheme.borderLight,
+          width: 0.8,
         ),
       ),
       child: Row(
@@ -605,9 +1039,14 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                   : 'Self Study',
               icon: Icons.speed_rounded,
               accent: meta.accent,
+              isDark: isDark,
             ),
           ),
-          Container(width: 1, height: 28, color: TasksTheme.divider),
+          Container(
+            width: 0.8,
+            height: 28,
+            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+          ),
           Expanded(
             child: _buildMetricItem(
               label: 'DEADLINE',
@@ -616,10 +1055,15 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                   : 'Open-ended',
               icon: Icons.event_rounded,
               accent: meta.accent,
+              isDark: isDark,
             ),
           ),
           if (_sessionsFuture != null) ...[
-            Container(width: 1, height: 28, color: TasksTheme.divider),
+            Container(
+              width: 0.8,
+              height: 28,
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            ),
             Expanded(
               child: FutureBuilder<List<TimeLog>>(
                 future: _sessionsFuture,
@@ -647,6 +1091,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     value: timeStr,
                     icon: Icons.timer_outlined,
                     accent: meta.accent,
+                    isDark: isDark,
                   );
                 },
               ),
@@ -662,42 +1107,110 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     required String value,
     required IconData icon,
     required Color accent,
+    required bool isDark,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 12, color: TasksTheme.textTertiary),
+              Icon(
+                icon,
+                size: 13,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 10,
+                  style: TextStyle(
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: TasksTheme.textTertiary,
+                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
+            style: TextStyle(
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: TasksTheme.textPrimary,
+              color: isDark ? Colors.white : AppTheme.inkForeground,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDismissibleTaskCard({
+    required TaskItem task,
+    required String? projectTitle,
+    required bool isDark,
+    required VoidCallback onToggle,
+    VoidCallback? onPlay,
+  }) {
+    return Dismissible(
+      key: ValueKey('project_dismiss_${task.id}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) {
+        HapticFeedback.lightImpact();
+        final taskToDelete = task;
+        ref.read(tasksHubProvider.notifier).deleteTask(task.id);
+        ModulixToast.showUndo(
+          context,
+          message: 'Target removed',
+          onUndo: () {
+            ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
+          },
+        );
+      },
+      background: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          size: 22,
+          color: Color(0xFFEF4444),
+        ),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            width: 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: TaskRow(
+          task: task,
+          projectTitle: projectTitle,
+          onToggle: onToggle,
+          onPlay: onPlay,
+        ),
       ),
     );
   }

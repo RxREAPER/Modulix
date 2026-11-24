@@ -79,6 +79,33 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 2. **Dedicated Modern Tasks Hub:** Brand-new `/tasks` screen with `FilmicMetalMeshBackground`, segmented horizon pill bar (`Today`, `Tomorrow`, `This Week`, `7-Day Log`), squircle task cards with ink checkboxes, duration badges, timer launchers, swipe-to-delete with undo, and bottom quick-add composer with duration chips.
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
+### 🔖 `[CKPT-171]` — Complete Overhaul of Tasks & Projects System to Authentic Modulix UI Design System
+- **Category:** `ui` / `redesign` / `tasks` / `projects` / `modulix-stationery` / `theme-integration`
+- **Files Modified:**
+  - `lib/theme/tasks_theme.dart` (rewired from isolated flat theme to delegate to live `AppTheme.current` and `ModulixThemeExtension` design tokens)
+  - `lib/widgets/tasks/tasks_theme_wrapper.dart` (propagated dynamic Modulix themes, typography, and card tokens throughout task views)
+  - `lib/screens/tasks/tasks_hub_screen.dart` (editorial serif header, inset stationery horizon bar with counts, squircle cards with swipe-to-delete + undo, and stationery quick-add card)
+  - `lib/screens/projects/projects_hub_screen.dart` (editorial serif header, segmented filter bar, squircle project cards with typographic countdown & hairline progress, and squircle action buttons)
+  - `lib/widgets/tasks/task_row.dart` (squircle checkboxes with emerald green completion states, ApplePressable tactile haptics, and squircle timer launcher buttons)
+  - `lib/widgets/tasks/tasks_bucket_row.dart` (modernized with AppTheme tokens, subtle count badges, and hairline borders)
+  - `lib/widgets/tasks/tasks_quick_add_sheet.dart` (squircle modal sheet, styled input with hairline borders, ApplePressable submit button, and squircle priority/project selectors)
+  - `lib/widgets/tasks/add_project_sheet.dart` (squircle modal sheet, editorial serif title, styled track name input, ApplePressable swatches, and squircle submit button)
+  - `lib/widgets/tasks/project_setup_catalogue_sheet.dart` (squircle modal frame, editorial title, squircle close button, and ApplePressable confirm button)
+  - `lib/screens/tasks/completed_tasks_screen.dart` (FilmicMetalMeshBackground, squircle back button, editorial serif header, squircle stationery cards, and emerald restore checkmarks)
+  - `lib/screens/tasks/today_page.dart` (FilmicMetalMeshBackground, squircle back button, editorial serif title, squircle stationery cards, and empty state)
+  - `lib/screens/tasks/tomorrow_page.dart` (FilmicMetalMeshBackground, squircle back button, editorial serif title, squircle stationery cards, and empty state)
+  - `lib/screens/tasks/this_week_page.dart` (FilmicMetalMeshBackground, squircle back button, editorial serif title, squircle stationery cards, and empty state)
+  - `lib/screens/tasks/project_page.dart` (FilmicMetalMeshBackground, squircle back button, editorial serif title, squircle hero card with metrics strip, squircle task cards, and squircle edit sheet)
+  - `lib/theme/app_theme.dart` (added fontStyle parameter to AppTheme.headingStyle with default FontStyle.italic)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-171`)
+- **Summary:**
+  - Resolved user feedback that the entire projects and tasks system was not UI compliant with the rest of Modulix:
+    1. Eliminated all isolated flat pure-white backgrounds, harsh red `#EF4444` buttons, WhatsApp-style capsules, and generic sans-serif headers.
+    2. Strictly harmonized all 14 task and project files with the authentic Modulix stationery UI: `FilmicMetalMeshBackground`, editorial serif titles via `AppTheme.headingStyle`, tactile squircle cards (`BorderRadius.circular(16..20)`), hairline borders, and `ApplePressable` haptics.
+    3. Replaced red completion states with authentic emerald green (`#10B981` / `#059669`) checkboxes and count badges.
+    4. Maintained strict compliance with workspace invariants: zero emojis, zero confetti, no unsafe deserializations, and single source of truth versioning.
+  - Verification: Static analysis 100% clean (`flutter analyze`: 0 issues found across all files); all unit & widget tests passed (`flutter test`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
 
 ### 🔖 `[CKPT-170]` — Polish About Settings Box & Sub-Page with FilmicMetalMeshBackground, ModulixLogo Coaster, System Diagnostics, and Narrow Screen Defense
 - **Category:** `ui` / `settings` / `about-overhaul` / `brand` / `modulix-stationery`

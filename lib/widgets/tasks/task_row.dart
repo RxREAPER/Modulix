@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/task_item.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../animations/apple_pressable.dart';
 
-/// A single task row — minimalist checkbox circle, title, optional meta.
-/// No tags, no under-text annotations. Clean and flat.
+/// A single task row — minimalist checkbox squircle, title, optional meta.
+/// Complies with authentic Modulix styling and palette tokens.
 class TaskRow extends StatelessWidget {
   final TaskItem task;
   final String? projectTitle;
@@ -23,6 +25,7 @@ class TaskRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final hasProject = projectTitle != null && projectTitle!.trim().isNotEmpty;
     final hasDuration = task.estimatedMinutes != null && task.estimatedMinutes! > 0;
     final subtitle = hasProject && hasDuration
@@ -33,12 +36,16 @@ class TaskRow extends StatelessWidget {
                 ? '${task.estimatedMinutes}m'
                 : null;
 
+    final completedGreen = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        splashColor: TasksTheme.surface,
-        highlightColor: TasksTheme.surface,
+        splashColor: AppTheme.accentPrimary.withValues(alpha: 0.06),
+        highlightColor: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.black.withValues(alpha: 0.02),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: TasksTheme.pagePadding,
@@ -47,10 +54,9 @@ class TaskRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              ApplePressable(
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  HapticFeedback.lightImpact();
                   onToggle?.call();
                 },
                 child: AnimatedContainer(
@@ -58,22 +64,22 @@ class TaskRow extends StatelessWidget {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(7),
                     color: task.isCompleted
-                        ? TasksTheme.accent
+                        ? completedGreen
                         : Colors.transparent,
                     border: Border.all(
                       color: task.isCompleted
-                          ? TasksTheme.accent
-                          : _priorityBorderColor(task.priority),
-                      width: 1.8,
+                          ? completedGreen
+                          : _priorityBorderColor(task.priority, isDark),
+                      width: 1.6,
                     ),
                   ),
                   child: task.isCompleted
                       ? const Icon(
                           Icons.check_rounded,
                           color: Colors.white,
-                          size: 13,
+                          size: 14,
                         )
                       : null,
                 ),
@@ -87,31 +93,29 @@ class TaskRow extends StatelessWidget {
                     Text(
                       task.title,
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
                         color: task.isCompleted
-                            ? TasksTheme.textTertiary
-                            : TasksTheme.textPrimary,
+                            ? (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8))
+                            : (isDark ? Colors.white : AppTheme.inkForeground),
                         decoration: task.isCompleted
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
-                        decorationColor: TasksTheme.textTertiary,
-                        height: 1.4,
+                        decorationColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                        height: 1.35,
                       ),
                     ),
                     if (subtitle != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.only(top: 3),
                         child: Text(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: task.isCompleted
-                                ? TasksTheme.textTertiary.withValues(alpha: 0.6)
-                                : TasksTheme.textTertiary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                           ),
                         ),
                       ),
@@ -120,9 +124,9 @@ class TaskRow extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           '${task.completedSubTasks}/${task.subTasks.length}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: TasksTheme.textTertiary,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                           ),
                         ),
                       ),
@@ -130,35 +134,39 @@ class TaskRow extends StatelessWidget {
                 ),
               ),
               if (onPlay != null && !task.isCompleted)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                ApplePressable(
                   onTap: () {
                     HapticFeedback.lightImpact();
                     onPlay?.call();
                   },
                   child: Container(
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     margin: const EdgeInsets.only(left: 8),
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: TasksTheme.surface,
-                      border: Border.all(color: TasksTheme.border),
+                      borderRadius: BorderRadius.circular(9),
+                      color: isDark
+                          ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                          : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                      border: Border.all(
+                        color: AppTheme.accentPrimary.withValues(alpha: 0.3),
+                        width: 0.8,
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.play_arrow_rounded,
                       size: 18,
-                      color: TasksTheme.accent,
+                      color: AppTheme.accentPrimary,
                     ),
                   ),
                 ),
               if (onTap != null)
-                const Padding(
-                  padding: EdgeInsets.only(left: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
                   child: Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: TasksTheme.textTertiary,
+                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
                   ),
                 ),
             ],
@@ -168,10 +176,12 @@ class TaskRow extends StatelessWidget {
     );
   }
 
-  static Color _priorityBorderColor(TaskItemPriority p) => switch (p) {
+  static Color _priorityBorderColor(TaskItemPriority p, bool isDark) => switch (p) {
         TaskItemPriority.p1urgent => TasksTheme.priorityP1,
         TaskItemPriority.p2high => TasksTheme.priorityP2,
         TaskItemPriority.p3medium => TasksTheme.priorityP3,
-        TaskItemPriority.p4low => TasksTheme.border,
+        TaskItemPriority.p4low => isDark
+            ? Colors.white.withValues(alpha: 0.2)
+            : const Color(0xFFCBD5E1),
       };
 }

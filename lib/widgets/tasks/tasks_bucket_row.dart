@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 
 /// A row in the Tasks Hub index (Today / Tomorrow / This Week / Project).
-/// Shows: icon · label · estimated hours · task count · chevron.
-/// Matches the Focus To-Do reference screenshot style exactly.
+/// Complies with authentic Modulix styling and palette tokens.
 class TasksBucketRow extends StatelessWidget {
   final Widget icon;
   final String label;
@@ -25,6 +25,7 @@ class TasksBucketRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final hoursStr = estimatedHours > 0
         ? '${estimatedHours.toStringAsFixed(1).replaceAll('.0', '')}h'
         : '';
@@ -39,8 +40,10 @@ class TasksBucketRow extends StatelessWidget {
               HapticFeedback.selectionClick();
               onTap();
             },
-            splashColor: TasksTheme.accent.withValues(alpha: 0.06),
-            highlightColor: TasksTheme.surface,
+            splashColor: AppTheme.accentPrimary.withValues(alpha: 0.06),
+            highlightColor: isDark
+                ? Colors.white.withValues(alpha: 0.04)
+                : Colors.black.withValues(alpha: 0.02),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: TasksTheme.pagePadding,
@@ -53,10 +56,10 @@ class TasksBucketRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       label,
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: TasksTheme.textPrimary,
+                        color: isDark ? Colors.white : AppTheme.inkForeground,
                         height: 1.3,
                       ),
                     ),
@@ -64,37 +67,46 @@ class TasksBucketRow extends StatelessWidget {
                   if (hoursStr.isNotEmpty) ...[
                     Text(
                       hoursStr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: TasksTheme.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                       ),
                     ),
                     const SizedBox(width: 10),
                   ],
                   if (taskCount > 0)
-                    Text(
-                      '$taskCount',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: TasksTheme.textSecondary,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '$taskCount',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white70 : AppTheme.inkForeground,
+                        ),
                       ),
                     )
                   else
-                    const Text(
+                    Text(
                       '0',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: TasksTheme.textTertiary,
+                        color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
                       ),
                     ),
                   const SizedBox(width: 6),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: TasksTheme.textTertiary,
+                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
                   ),
                 ],
               ),
@@ -104,7 +116,10 @@ class TasksBucketRow extends StatelessWidget {
         if (showDivider)
           Padding(
             padding: const EdgeInsets.only(left: TasksTheme.pagePadding + 40),
-            child: Container(height: 1, color: TasksTheme.divider),
+            child: Container(
+              height: 0.75,
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            ),
           ),
       ],
     );

@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../theme/tasks_theme.dart';
+import '../../theme/app_theme.dart';
+import '../animations/apple_pressable.dart';
 
 /// Sheet to create or edit a [TaskProject].
-/// Minimal: name input + 8 color swatches.
+/// Minimal: name input + 8 color swatches. Complies with Modulix styling.
 class AddProjectSheet extends ConsumerStatefulWidget {
   final TaskProject? existing; // null = create new
 
@@ -55,18 +56,30 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: TasksTheme.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       padding: EdgeInsets.only(bottom: bottom),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,10 +88,10 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
               Center(
                 child: Container(
                   margin: const EdgeInsets.only(top: 10, bottom: 16),
-                  width: 36,
+                  width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: TasksTheme.border,
+                    color: isDark ? Colors.white24 : AppTheme.borderLight,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -86,10 +99,11 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
 
               Text(
                 widget.existing == null ? 'New Project' : 'Edit Project',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: TasksTheme.textPrimary,
+                style: AppTheme.headingStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                  color: isDark ? Colors.white : AppTheme.inkForeground,
                 ),
               ),
               const SizedBox(height: 16),
@@ -100,26 +114,42 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
                 focusNode: _focusNode,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: TasksTheme.textPrimary,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? Colors.white : AppTheme.inkForeground,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Project name',
-                  hintStyle: const TextStyle(color: TasksTheme.textTertiary),
+                  hintText: 'e.g. Robbins Pathology Revision',
+                  hintStyle: TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                  ),
                   filled: true,
-                  fillColor: TasksTheme.surface,
+                  fillColor: isDark
+                      ? const Color(0xFF0F172A).withValues(alpha: 0.5)
+                      : AppTheme.parchmentSurface,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: TasksTheme.border),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                      width: 0.8,
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: TasksTheme.border),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                      width: 0.8,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: TasksTheme.accent, width: 1.5),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: AppTheme.accentPrimary,
+                      width: 1.4,
+                    ),
                   ),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -128,13 +158,13 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
               const SizedBox(height: 20),
 
               // Colour swatches
-              const Text(
-                'COLOUR',
+              Text(
+                'TRACK COLOR',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
-                  color: TasksTheme.textTertiary,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                 ),
               ),
               const SizedBox(height: 10),
@@ -154,23 +184,23 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
               const SizedBox(height: 24),
 
               // Save button
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: TasksTheme.accent,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              ApplePressable(
+                onTap: _submit,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentPrimary,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Text(
-                    widget.existing == null ? 'Create' : 'Save',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                  child: Center(
+                    child: Text(
+                      widget.existing == null ? 'Create Track' : 'Save Changes',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -203,7 +233,7 @@ class _ColorSwatch extends StatelessWidget {
       c = const Color(0xFF6B7280);
     }
 
-    return GestureDetector(
+    return ApplePressable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
@@ -213,12 +243,12 @@ class _ColorSwatch extends StatelessWidget {
           shape: BoxShape.circle,
           color: c,
           border: isSelected
-              ? Border.all(color: c, width: 3)
+              ? Border.all(color: Colors.white, width: 2.2)
               : null,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: c.withValues(alpha: 0.4),
+                    color: c.withValues(alpha: 0.5),
                     blurRadius: 8,
                     spreadRadius: 2,
                   )

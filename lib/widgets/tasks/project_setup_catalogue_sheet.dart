@@ -10,6 +10,7 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 
@@ -148,14 +149,26 @@ class _ProjectSetupCatalogueSheetState
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final syllabusAsync = ref.watch(activeSyllabusProvider);
     final subjects = syllabusAsync.value ?? [];
+    final isDark = AppTheme.current.isDark;
 
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      decoration: const BoxDecoration(
-        color: TasksTheme.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       padding: EdgeInsets.only(bottom: bottomInset),
       child: SafeArea(
@@ -168,10 +181,10 @@ class _ProjectSetupCatalogueSheetState
             Center(
               child: Container(
                 margin: const EdgeInsets.only(top: 10, bottom: 12),
-                width: 36,
+                width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: TasksTheme.border,
+                  color: isDark ? Colors.white24 : AppTheme.borderLight,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -183,22 +196,44 @@ class _ProjectSetupCatalogueSheetState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'New Project',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: TasksTheme.textPrimary,
+                  Text(
+                    'New Study Track',
+                    style: AppTheme.headingStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: isDark ? Colors.white : AppTheme.inkForeground,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: TasksTheme.textTertiary),
-                    onPressed: () => Navigator.of(context).pop(),
+                  ApplePressable(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppTheme.parchmentSurface,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: TasksTheme.divider),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            ),
 
             // Scrollable Content
             Expanded(
@@ -330,7 +365,7 @@ class _ProjectSetupCatalogueSheetState
                                     width: 1.0,
                                   ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.auto_graph_rounded,
                                   size: 15,
                                   color: TasksTheme.accent,
@@ -342,7 +377,7 @@ class _ProjectSetupCatalogueSheetState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'STUDY PACING TRAJECTORY',
                                       style: TextStyle(
                                         fontSize: 10.5,
@@ -354,7 +389,7 @@ class _ProjectSetupCatalogueSheetState
                                     const SizedBox(height: 3),
                                     Text(
                                       _formatDynamicGuide(),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w500,
                                         color: TasksTheme.textPrimary,
@@ -378,7 +413,7 @@ class _ProjectSetupCatalogueSheetState
                           controller: _customTitleController,
                           maxLength: 80,
                           buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             color: TasksTheme.textPrimary,
                           ),
@@ -386,17 +421,17 @@ class _ProjectSetupCatalogueSheetState
                             hintText: _isGeneralStudy
                                 ? 'General Study'
                                 : '${_selectedSubject?.displayName ?? "Subject"} Study',
-                            hintStyle: const TextStyle(color: TasksTheme.textTertiary),
+                            hintStyle: TextStyle(color: TasksTheme.textTertiary),
                             filled: true,
                             fillColor: TasksTheme.surface,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: TasksTheme.border),
+                              borderSide: BorderSide(color: TasksTheme.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: TasksTheme.accent),
+                              borderSide: BorderSide(color: TasksTheme.accent),
                             ),
                           ),
                         ),
@@ -404,10 +439,10 @@ class _ProjectSetupCatalogueSheetState
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.event_outlined, size: 18, color: TasksTheme.textSecondary),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
                                   'Target completion',
                                   style: TextStyle(
@@ -455,7 +490,7 @@ class _ProjectSetupCatalogueSheetState
                                       const SizedBox(width: 4),
                                       GestureDetector(
                                         onTap: () => setState(() => _selectedDeadline = null),
-                                        child: const Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
+                                        child: Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
                                       ),
                                     ],
                                   ],
@@ -469,35 +504,41 @@ class _ProjectSetupCatalogueSheetState
                       const SizedBox(height: 28),
 
                       // Confirm Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TasksTheme.accent,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                      ApplePressable(
+                        onTap: _canConfirm() ? _handleConfirm : null,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          decoration: BoxDecoration(
+                            color: _canConfirm()
+                                ? AppTheme.accentPrimary
+                                : (isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.06)),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          onPressed: _canConfirm() ? _handleConfirm : null,
-                          child: _isCreating
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
+                          child: Center(
+                            child: _isCreating
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    'Create Study Track',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: _canConfirm()
+                                          ? Colors.white
+                                          : (isDark ? const Color(0xFF64748B) : AppTheme.mutedText),
+                                    ),
                                   ),
-                                )
-                              : const Text(
-                                  'Create Project',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                          ),
                         ),
                       ),
                     ],
@@ -547,7 +588,7 @@ class _ProjectSetupCatalogueSheetState
           const SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -565,7 +606,7 @@ class _ProjectSetupCatalogueSheetState
               ),
               child: Text(
                 optionalBadge,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                   color: TasksTheme.textTertiary,
@@ -617,7 +658,7 @@ class _ProjectSetupCatalogueSheetState
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: TasksTheme.textPrimary,
@@ -628,7 +669,7 @@ class _ProjectSetupCatalogueSheetState
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: TasksTheme.textTertiary,
@@ -651,7 +692,7 @@ class _ProjectSetupCatalogueSheetState
                   width: 0.8,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -662,7 +703,7 @@ class _ProjectSetupCatalogueSheetState
                       color: TasksTheme.accent,
                     ),
                   ),
-                  SizedBox(width: 3),
+                  const SizedBox(width: 3),
                   Icon(
                     Icons.unfold_more_rounded,
                     size: 13,
@@ -728,7 +769,7 @@ class _ProjectSetupCatalogueSheetState
             const SizedBox(height: 3),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 color: TasksTheme.textTertiary,
               ),
@@ -800,7 +841,7 @@ class _ProjectSetupCatalogueSheetState
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: TasksTheme.border),
         ),
-        child: const Text(
+        child: Text(
           'General Study covers non-curriculum topics and self-paced work.',
           style: TextStyle(fontSize: 13, color: TasksTheme.textSecondary),
         ),
@@ -809,7 +850,7 @@ class _ProjectSetupCatalogueSheetState
 
     final chapters = _selectedSubject?.chapters ?? [];
     if (chapters.isEmpty) {
-      return const Text(
+      return Text(
         'No units available for this subject',
         style: TextStyle(fontSize: 13, color: TasksTheme.textTertiary),
       );
@@ -907,7 +948,7 @@ class _ProjectSetupCatalogueSheetState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Per day video modules',
               style: TextStyle(
                 fontSize: 14,
@@ -925,7 +966,7 @@ class _ProjectSetupCatalogueSheetState
                 ),
                 Text(
                   '$_perDayModules',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: TasksTheme.textPrimary,
@@ -948,10 +989,10 @@ class _ProjectSetupCatalogueSheetState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.event_outlined, size: 18, color: TasksTheme.textSecondary),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   'Target completion',
                   style: TextStyle(
@@ -999,7 +1040,7 @@ class _ProjectSetupCatalogueSheetState
                       const SizedBox(width: 4),
                       GestureDetector(
                         onTap: () => setState(() => _selectedDeadline = null),
-                        child: const Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
+                        child: Icon(Icons.close_rounded, size: 14, color: TasksTheme.textTertiary),
                       ),
                     ],
                   ],

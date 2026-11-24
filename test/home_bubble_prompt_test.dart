@@ -34,9 +34,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Add your first daily task or project...'), findsOneWidget);
+      expect(find.text('Add your first study task or project...'), findsOneWidget);
       expect(find.text('No targets'), findsOneWidget);
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('View all'), findsOneWidget);
     });
   });
 }
