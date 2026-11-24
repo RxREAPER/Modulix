@@ -80,6 +80,21 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
 
+### 🔖 `[CKPT-175]` — Purge Inline Task Timers, Eliminate Horizon Tab Overflow & Modalize Task Quick-Add
+- **Category:** `ui` / `tasks` / `layout-hardening`
+- **Files Modified:**
+  - `lib/screens/tasks/tasks_hub_screen.dart` (wrapped horizon tabs in FittedBox to permanently eliminate 0.7px RenderFlex overflow; purged Session Pace timer addition row under quick add; connected top + Add and empty state plan buttons to redesigned TasksQuickAddSheet)
+  - `test/progress_overhaul_test.dart` (hardened test suite against midnight-to-5am study day window using MetricsService.studyDayDate(5))
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to CKPT-175)
+- **Summary:**
+  - Fully eliminated the timer addition row (Session Pace 15m, 25m, 45m, 60m) under the add tasks section, streamlining the dock into an elegant single-line target composer.
+  - Linked top + Add button directly to the redesigned TasksQuickAddSheet modal.
+  - Resolved 0.709px overflow on 1264px displays via FittedBox scaleDown.
+- **Verification:**
+  - `dart analyze lib/`: 0 errors, 0 warnings (100% clean).
+  - `flutter test`: 100% passed across all unit and widget tests.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-174]` — Modernize Tasks, Projects, Quick-Add & Getting-Started into Pure Modulix Stationery Protocol
 - **Category:** `ui` / `tasks` / `projects` / `redesign`
 - **Files Modified:**

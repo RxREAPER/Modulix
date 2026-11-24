@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
+import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
 /// Redesigned Tasks Hub Screen featuring the Modulix stationery aesthetic,
@@ -27,7 +28,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
 
   final TextEditingController _quickAddController = TextEditingController();
   final FocusNode _quickAddFocus = FocusNode();
-  int _selectedEstimateMinutes = 25;
   bool _isSubmitting = false;
 
   @override
@@ -50,6 +50,18 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     }
   }
 
+  void _openQuickAddModal() {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TasksQuickAddSheet(
+        initialDueDate: _targetDueDateForSelectedTab(),
+      ),
+    );
+  }
+
   Future<void> _handleQuickAdd() async {
     final text = _quickAddController.text.trim();
     if (text.isEmpty || _isSubmitting) return;
@@ -63,7 +75,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
         id: 'task_${now.microsecondsSinceEpoch}',
         title: text,
         dueDate: _targetDueDateForSelectedTab(),
-        estimatedMinutes: _selectedEstimateMinutes,
         createdAt: now,
         updatedAt: now,
       );
@@ -186,13 +197,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             ),
           ),
           ApplePressable(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              if (_selectedTab == 3) {
-                setState(() => _selectedTab = 0);
-              }
-              _quickAddFocus.requestFocus();
-            },
+            onTap: _openQuickAddModal,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
@@ -305,19 +310,23 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                         : null,
                   ),
                   child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected
-                                ? (isDark ? Colors.white : AppTheme.inkForeground)
-                                : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                          ),
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                color: isSelected
+                                    ? (isDark ? Colors.white : AppTheme.inkForeground)
+                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                              ),
+                            ),
                         if (count > 0) ...[
                           const SizedBox(width: 4),
                           Container(
@@ -353,7 +362,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   ),
                 ),
               ),
-            );
+            ),
+          ),
+        );
           }),
         ),
       ),
@@ -661,8 +672,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
   }
 
   Widget _buildQuickAddComposer(bool isDark) {
-    final durations = [15, 25, 45, 60];
-
     return Container(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -788,60 +797,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(
-                'Session Pace:',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                ),
-              ),
-              const SizedBox(width: 8),
-              for (final dur in durations) ...[
-                ApplePressable(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedEstimateMinutes = dur);
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _selectedEstimateMinutes == dur
-                          ? AppTheme.accentPrimary.withValues(alpha: isDark ? 0.25 : 0.15)
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : AppTheme.parchmentSurface),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: _selectedEstimateMinutes == dur
-                            ? AppTheme.accentPrimary
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : AppTheme.borderLight),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      '${dur}m',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: _selectedEstimateMinutes == dur
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: _selectedEstimateMinutes == dur
-                            ? AppTheme.accentPrimary
-                            : (isDark ? const Color(0xFFCBD5E1) : AppTheme.mutedText),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
         ],
       ),
     );
@@ -916,7 +871,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               ),
               const SizedBox(height: 18),
               ApplePressable(
-                onTap: () => _quickAddFocus.requestFocus(),
+                onTap: _openQuickAddModal,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   decoration: BoxDecoration(

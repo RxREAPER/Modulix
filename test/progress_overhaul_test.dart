@@ -21,6 +21,7 @@ import 'package:modulix/widgets/analytics/segmented_velocity_pill.dart';
 import 'package:modulix/widgets/analytics/chronotype_heat_strip.dart';
 import 'package:modulix/models/task_item.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/services/metrics_service.dart';
 
 class _MockAppStateNotifier extends AppStateNotifier {
   final AppState _initial;
@@ -161,14 +162,14 @@ void main() {
       TaskItem(
         id: 't_1',
         title: 'Review Upper Limb',
-        dueDate: DateTime.now(),
+        dueDate: MetricsService.studyDayDate(5),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ),
       TaskItem(
         id: 't_2',
         title: 'Solve 20 MCQs',
-        dueDate: DateTime.now(),
+        dueDate: MetricsService.studyDayDate(5),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ),
