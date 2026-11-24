@@ -52,10 +52,9 @@ final modalSheetRecessProvider = StateProvider<bool>((ref) => false);
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final _shellNavigatorKeyHome = GlobalKey<NavigatorState>(debugLabel: 'shellHome');
-final _shellNavigatorKeyTasks = GlobalKey<NavigatorState>(debugLabel: 'shellTasks');
-final _shellNavigatorKeyProjects = GlobalKey<NavigatorState>(debugLabel: 'shellProjects');
 final _shellNavigatorKeyCurriculum = GlobalKey<NavigatorState>(debugLabel: 'shellCurriculum');
 final _shellNavigatorKeyAnalytics = GlobalKey<NavigatorState>(debugLabel: 'shellAnalytics');
+final _shellNavigatorKeySettings = GlobalKey<NavigatorState>(debugLabel: 'shellSettings');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = ValueNotifier<bool?>(null);
@@ -117,91 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Branch 1: Tasks Hub
-          StatefulShellBranch(
-            navigatorKey: _shellNavigatorKeyTasks,
-            routes: [
-              GoRoute(
-                path: '/tasks',
-                pageBuilder: (context, state) => _buildFadeTransitionPage(
-                  state: state,
-                  child: const TasksHubScreen(),
-                ),
-                routes: [
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'today',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const TodayPage(),
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'tomorrow',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const TomorrowPage(),
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'this-week',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const ThisWeekPage(),
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'completed',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: const CompletedTasksScreen(),
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'project/:projectId',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: ProjectPage(
-                        projectId: state.pathParameters['projectId']!,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Branch 2: Projects Hub
-          StatefulShellBranch(
-            navigatorKey: _shellNavigatorKeyProjects,
-            routes: [
-              GoRoute(
-                path: '/projects',
-                pageBuilder: (context, state) => _buildFadeTransitionPage(
-                  state: state,
-                  child: const ProjectsHubScreen(),
-                ),
-                routes: [
-                  GoRoute(
-                    parentNavigatorKey: _rootNavigatorKey,
-                    path: 'custom/:projectId',
-                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-                      state: state,
-                      child: ProjectPage(
-                        projectId: state.pathParameters['projectId']!,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Branch 3: Curriculum & 19 MBBS Subjects
+          // Branch 1: Curriculum & 19 MBBS Subjects
           StatefulShellBranch(
             navigatorKey: _shellNavigatorKeyCurriculum,
             routes: [
@@ -260,7 +175,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Branch 4: Analytics & Performance Hub
+          // Branch 2: Analytics & Performance Hub
           StatefulShellBranch(
             navigatorKey: _shellNavigatorKeyAnalytics,
             routes: [
@@ -315,92 +230,174 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+
+          // Branch 3: Settings & Profile
+          StatefulShellBranch(
+            navigatorKey: _shellNavigatorKeySettings,
+            routes: [
+              GoRoute(
+                path: '/settings',
+                pageBuilder: (context, state) => _buildFadeTransitionPage(
+                  state: state,
+                  child: SettingsScreen(
+                    from: state.uri.queryParameters['from'],
+                  ),
+                ),
+                routes: [
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'profile',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const ProfileEditScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'account',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const AccountSettingsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'theme-studio',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const ThemeStudioScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'syllabus-edition',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const SyllabusEditionScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'notifications',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const NotificationsSettingsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'notifications-preferences',
+                    redirect: (_, __) => '/settings/notifications',
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'guide',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const AppGuideScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'privacy',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const DataPrivacyScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'about',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const AboutScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'auth',
+                    pageBuilder: (context, state) => _buildSlideUpTransitionPage(
+                      state: state,
+                      child: const AuthScreen(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
+
+      // Dedicated Root Pages: Tasks Hub & Sub-pages
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
-        path: '/settings',
-        pageBuilder: (context, state) => _buildSlideUpTransitionPage(
+        path: '/tasks',
+        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
           state: state,
-          child: SettingsScreen(
-            from: state.uri.queryParameters['from'],
-          ),
+          child: const TasksHubScreen(),
         ),
         routes: [
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'profile',
+            path: 'today',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const ProfileEditScreen(),
+              child: const TodayPage(),
             ),
           ),
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'account',
+            path: 'tomorrow',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const AccountSettingsScreen(),
+              child: const TomorrowPage(),
             ),
           ),
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'theme-studio',
+            path: 'this-week',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const ThemeStudioScreen(),
+              child: const ThisWeekPage(),
             ),
           ),
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'syllabus-edition',
+            path: 'completed',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const SyllabusEditionScreen(),
+              child: const CompletedTasksScreen(),
             ),
           ),
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'notifications',
+            path: 'project/:projectId',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const NotificationsSettingsScreen(),
+              child: ProjectPage(
+                projectId: state.pathParameters['projectId']!,
+              ),
             ),
           ),
-          GoRoute(
-            path: 'notifications-preferences',
-            redirect: (_, __) => '/settings/notifications',
-          ),
+        ],
+      ),
+
+      // Dedicated Root Pages: Projects Hub & Sub-pages
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/projects',
+        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+          state: state,
+          child: const ProjectsHubScreen(),
+        ),
+        routes: [
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
-            path: 'guide',
+            path: 'custom/:projectId',
             pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
               state: state,
-              child: const AppGuideScreen(),
-            ),
-          ),
-          GoRoute(
-            parentNavigatorKey: _rootNavigatorKey,
-            path: 'privacy',
-            pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-              state: state,
-              child: const DataPrivacyScreen(),
-            ),
-          ),
-          GoRoute(
-            parentNavigatorKey: _rootNavigatorKey,
-            path: 'about',
-            pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-              state: state,
-              child: const AboutScreen(),
-            ),
-          ),
-          GoRoute(
-            parentNavigatorKey: _rootNavigatorKey,
-            path: 'auth',
-            pageBuilder: (context, state) => _buildSlideUpTransitionPage(
-              state: state,
-              child: const AuthScreen(),
+              child: ProjectPage(
+                projectId: state.pathParameters['projectId']!,
+              ),
             ),
           ),
         ],
@@ -682,20 +679,6 @@ class _MainShellState extends ConsumerState<MainShell>
       path: '/'
     ),
     (
-      icon: Icons.check_circle_outline_rounded,
-      activeIcon: Icons.check_circle_rounded,
-      label: 'Tasks',
-      sketchType: SketchNavIconType.tasks,
-      path: '/tasks'
-    ),
-    (
-      icon: Icons.folder_outlined,
-      activeIcon: Icons.folder_rounded,
-      label: 'Projects',
-      sketchType: SketchNavIconType.projects,
-      path: '/projects'
-    ),
-    (
       icon: Icons.menu_book_outlined,
       activeIcon: Icons.menu_book_rounded,
       label: 'Library',
@@ -708,6 +691,13 @@ class _MainShellState extends ConsumerState<MainShell>
       label: 'Progress',
       sketchType: SketchNavIconType.progress,
       path: '/analytics'
+    ),
+    (
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
+      sketchType: SketchNavIconType.profile,
+      path: '/settings'
     ),
   ];
 
@@ -725,10 +715,9 @@ class _MainShellState extends ConsumerState<MainShell>
 
     final currentBranchNavKey = switch (currentIndex) {
       0 => _shellNavigatorKeyHome,
-      1 => _shellNavigatorKeyTasks,
-      2 => _shellNavigatorKeyProjects,
-      3 => _shellNavigatorKeyCurriculum,
-      4 => _shellNavigatorKeyAnalytics,
+      1 => _shellNavigatorKeyCurriculum,
+      2 => _shellNavigatorKeyAnalytics,
+      3 => _shellNavigatorKeySettings,
       _ => null,
     };
 
@@ -739,7 +728,7 @@ class _MainShellState extends ConsumerState<MainShell>
     final normalizedPath = widget.currentPath.isEmpty
         ? '/'
         : widget.currentPath.split('?').first;
-    const mainPaths = {'/', '/tasks', '/projects', '/curriculum', '/analytics'};
+    const mainPaths = {'/', '/curriculum', '/analytics', '/settings'};
     final isMainPage = mainPaths.contains(normalizedPath);
 
     return PopScope(

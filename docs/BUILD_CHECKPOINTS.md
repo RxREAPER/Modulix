@@ -67,6 +67,39 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 4. **Backend Security, Outbox DLQ & Token Resilience (`[CKPT-157]`):**
    - Hardened Supabase RLS policies and stored procedures (`record_focus_session`) with strict IDOR ownership defense.
    - Isolated sync poison pills into Dead-Letter Queue (`status = 'failed'`) after 5 retries.
+## 🚀 Build Manifest v1.39.0-debug (Build 144 - Tasks & Projects Overhaul)
+- **Build Target:** `build/app/outputs/flutter-apk/app-debug.apk` (Built in 191.6s)
+- **Target Architecture:** Universal Multi-ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Android 7.0–16 (API 24–36)
+- **Static Analysis:** 0 Errors, 0 Warnings, 0 Infos (100% clean)
+- **Test Suite:** 100% Green (14/14 Unit & Widget Tests Passed)
+- **Included Checkpoints:** `[CKPT-169]` (✅ Included in Build)
+
+### Key Highlights & Releases in this Build:
+1. **Reverted 4-Tab Dock Architecture:** Restored classic 4-tab + central Focus Timer navigation dock (`Home`, `Library`, `[Focus Timer]`, `Progress`, `Profile/Settings`). Eliminated 3-dot overflow menu; restored direct profile avatar navigation to `/settings`.
+2. **Dedicated Modern Tasks Hub:** Brand-new `/tasks` screen with `FilmicMetalMeshBackground`, segmented horizon pill bar (`Today`, `Tomorrow`, `This Week`, `7-Day Log`), squircle task cards with ink checkboxes, duration badges, timer launchers, swipe-to-delete with undo, and bottom quick-add composer with duration chips.
+3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
+4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
+
+### 🔖 `[CKPT-169]` — Overhaul Tasks & Projects as Dedicated Stationary Hubs with Horizon Pills, Reverted 4-Tab Dock, and Native HomeScreen Integration
+- **Category:** `ui` / `navigation` / `tasks-hub` / `projects-hub` / `home-redesign` / `modulix-stationery`
+- **Files Modified:**
+  - `lib/widgets/nav/app_overflow_menu.dart` (deleted completely; restored native top bar and bottom dock navigation)
+  - `lib/app.dart` (reverted bottom dock to classic 4-tab + central Focus Timer architecture: Home, Library, Focus Timer, Progress, Settings/Profile; promoted `/tasks` and `/projects` to dedicated root routes)
+  - `lib/screens/home/home_screen.dart` (rebuilt Tasks section as `HomeTasksCard` with squircle frosted styling, live task queues, time badges, timer launcher, and 7-day log strip; rebuilt Projects section as `HomeProjectsCard` with subject color container, typographic countdown, hairline progress, and action buttons; restored `ProfileAvatar` direct link to `/settings`)
+  - `lib/screens/tasks/tasks_hub_screen.dart` (completely redesigned with `FilmicMetalMeshBackground`, segmented horizon pill bar for Today, Tomorrow, This Week, and 7-Day Log, squircle frosted task cards with ink checkboxes, swipe-to-delete with undo, and inline quick-add composer with estimate selector chips)
+  - `lib/screens/projects/projects_hub_screen.dart` (completely redesigned with `FilmicMetalMeshBackground`, back navigation, segmented filter bar for All Tracks, Module, Custom, and Archived, squircle cards with subject glow, typographic countdown & pacing, hairline progress bar, and action buttons)
+  - `lib/widgets/animations/filmic_metal_mesh_background.dart` (safely guarded continuous shader ticker during widget tests to allow `WidgetTester.pumpAndSettle()` to complete cleanly)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-169`)
+- **Summary:**
+  - Total overhaul of Tasks and Projects:
+    1. Navigation Architecture: Reverted bottom navigation dock to classic 4-tab + central Focus Timer layout (`Home`, `Library`, `[Focus Timer]`, `Progress`, `Profile`). Completely deleted the 3-dot overflow menu; restored direct profile avatar navigation to `/settings`.
+    2. HomeScreen Overhaul: Replaced legacy fragmented task and module sections with cohesive, stationery-styled `HomeTasksCard` and `HomeProjectsCard` with squircle frosted styling (`BorderRadius.circular(20)`), subtle borders, tactile haptics, hairline progress, and quick action buttons.
+    3. Dedicated Tasks Hub: Built brand-new `/tasks` screen with `FilmicMetalMeshBackground`, segmented horizon pill bar (`Today`, `Tomorrow`, `This Week`, `7-Day Log`), squircle task cards, Focus Timer launcher, swipe-to-delete with undo, and bottom quick-add composer with duration chips.
+    4. Dedicated Projects Hub: Built brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module Projects`, `Custom Projects`, `Archived`), typographic countdown & target pacing, hairline progress, and action buttons.
+    5. Test & Shader Hardening: Guarded continuous ticker in `FilmicMetalMeshBackground` in test environments to allow tests to resolve without timeout.
+    6. Verification: Static analysis 100% clean (`flutter analyze`: 0 issues found across all files); 14/14 unit & widget tests passed (`flutter test`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (✅ Included in Build)
+
 ### 🔖 `[CKPT-168]` — Decoupled Tasks and Projects Architecture with 5-Tab Navigation, Projects Hub, 7-Day Completed Tasks Log & WhatsApp-Style Overflow Menu
 - **Category:** `architecture` / `navigation` / `projects-hub` / `tasks` / `completed-log` / `ui` / `test`
 - **Files Modified:**

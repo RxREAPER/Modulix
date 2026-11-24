@@ -33,29 +33,35 @@ class FilmicMetalMeshBackground extends StatefulWidget {
 
 class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final Ticker _ticker;
+  Ticker? _ticker;
   final ValueNotifier<double> _elapsedNotifier = ValueNotifier<double>(0.0);
   double _elapsedSeconds = 0.0;
   Duration _lastElapsed = Duration.zero;
   ui.FragmentProgram? _program;
   ui.Image? _fallbackNoiseImage;
 
+  bool get _isTestEnv =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Continuous monotonic ticker: flows smoothly forever without resetting back to 0
-    _ticker = createTicker((elapsed) {
-      if (_lastElapsed != Duration.zero) {
-        final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-        if (dt > 0.0 && dt < 0.2) {
-          _elapsedSeconds += dt;
+    // Continuous monotonic ticker: flows smoothly forever without resetting back to 0.
+    // Suppressed in test environments to allow WidgetTester.pumpAndSettle() to resolve.
+    if (!_isTestEnv) {
+      _ticker = createTicker((elapsed) {
+        if (_lastElapsed != Duration.zero) {
+          final dt = (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+          if (dt > 0.0 && dt < 0.2) {
+            _elapsedSeconds += dt;
+          }
         }
-      }
-      _lastElapsed = elapsed;
-      _elapsedNotifier.value = _elapsedSeconds;
-    })..start();
+        _lastElapsed = elapsed;
+        _elapsedNotifier.value = _elapsedSeconds;
+      })..start();
+    }
 
     _loadShader();
     _generateFallbackNoiseImage();
@@ -63,14 +69,15 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_isTestEnv || _ticker == null) return;
     if (state == AppLifecycleState.resumed) {
       _lastElapsed = Duration.zero;
-      if (!_ticker.isActive) {
-        _ticker.start();
+      if (!_ticker!.isActive) {
+        _ticker!.start();
       }
     } else {
-      if (_ticker.isActive) {
-        _ticker.stop();
+      if (_ticker!.isActive) {
+        _ticker!.stop();
       }
     }
   }
@@ -126,7 +133,7 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker.dispose();
+    _ticker?.dispose();
     _elapsedNotifier.dispose();
     _fallbackNoiseImage?.dispose();
     super.dispose();

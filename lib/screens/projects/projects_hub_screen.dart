@@ -9,208 +9,365 @@ import '../../models/task_project.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/tasks_theme.dart';
+import '../../widgets/animations/apple_pressable.dart';
+import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 
 /// Unified Projects Hub housing Module Projects and Custom Projects
 /// with typographic countdowns, target pacing, roadmaps, and focus timer launchers.
-class ProjectsHubScreen extends ConsumerWidget {
+class ProjectsHubScreen extends ConsumerStatefulWidget {
   const ProjectsHubScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProjectsHubScreen> createState() => _ProjectsHubScreenState();
+}
+
+class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
+  // 0: All Tracks, 1: Module Projects, 2: Custom Projects, 3: Archived
+  int _selectedFilter = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final stateAsync = ref.watch(tasksHubProvider);
     final isDark = AppTheme.current.isDark;
 
     return Scaffold(
-      backgroundColor: TasksTheme.background,
-      body: SafeArea(
-        bottom: false,
-        child: stateAsync.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: TasksTheme.accent),
-          ),
-          error: (err, _) => Center(
-            child: Text('Error: $err', style: const TextStyle(color: TasksTheme.textSecondary)),
-          ),
-          data: (state) {
-            final moduleProjects = state.activeProjects.where((p) => p.isModuleBased).toList();
-            final customProjects = state.activeProjects.where((p) => !p.isModuleBased).toList();
-            final archivedProjects = state.archivedProjects;
-            final totalActive = moduleProjects.length + customProjects.length;
+      backgroundColor: Colors.transparent,
+      body: FilmicMetalMeshBackground(
+        child: SafeArea(
+          bottom: false,
+          child: stateAsync.when(
+            loading: () => Center(
+              child: CircularProgressIndicator(color: AppTheme.accentPrimary),
+            ),
+            error: (err, _) => Center(
+              child: Text(
+                'Error: $err',
+                style: TextStyle(color: AppTheme.mutedText),
+              ),
+            ),
+            data: (state) {
+              final moduleProjects = state.activeProjects.where((p) => p.isModuleBased).toList();
+              final customProjects = state.activeProjects.where((p) => !p.isModuleBased).toList();
+              final archivedProjects = state.archivedProjects;
+              final totalActive = moduleProjects.length + customProjects.length;
 
-            return CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                // Top Header Row
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Projects',
-                              style: TasksTheme.headlineLarge,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '$totalActive active tracks',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: TasksTheme.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        // + New Project button
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            ProjectSetupCatalogueSheet.show(context);
-                          },
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('New Project'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TasksTheme.accent,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            textStyle: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                if (totalActive == 0)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 40, 20, 40),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.folder_open_rounded,
-                              size: 58,
-                              color: isDark ? Colors.white24 : Colors.grey.shade300,
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No study projects active',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                                color: TasksTheme.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Build auto-paced module tracks or custom milestone sprints',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: TasksTheme.textTertiary,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                HapticFeedback.selectionClick();
-                                ProjectSetupCatalogueSheet.show(context);
-                              },
-                              icon: const Icon(Icons.add_rounded, size: 18),
-                              label: const Text('Create First Project'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: TasksTheme.accent,
-                                side: const BorderSide(color: TasksTheme.accent, width: 1.2),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+              return Column(
+                children: [
+                  _buildHeader(context, totalActive, isDark),
+                  _buildFilterBar(moduleProjects.length, customProjects.length, archivedProjects.length, totalActive, isDark),
+                  Expanded(
+                    child: CustomScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        if (totalActive == 0 && archivedProjects.isEmpty)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _buildEmptyState(isDark),
+                          )
+                        else ...[
+                          // Module Projects Section
+                          if ((_selectedFilter == 0 || _selectedFilter == 1) && moduleProjects.isNotEmpty) ...[
+                            _buildSectionHeader('MODULE PROJECTS (${moduleProjects.length})', 'Auto-paced syllabus tracks', isDark),
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) => _buildProjectCard(context, ref, moduleProjects[index], state),
+                                  childCount: moduleProjects.length,
                                 ),
                               ),
                             ),
                           ],
+
+                          // Custom Projects Section
+                          if ((_selectedFilter == 0 || _selectedFilter == 2) && customProjects.isNotEmpty) ...[
+                            _buildSectionHeader('CUSTOM PROJECTS (${customProjects.length})', 'Self-directed milestones and sprints', isDark),
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) => _buildProjectCard(context, ref, customProjects[index], state),
+                                  childCount: customProjects.length,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          // Archived Projects Section
+                          if ((_selectedFilter == 0 || _selectedFilter == 3) && archivedProjects.isNotEmpty) ...[
+                            _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Concluded and archived tracks', isDark),
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) => _buildArchivedProjectCard(context, ref, archivedProjects[index], state),
+                                  childCount: archivedProjects.length,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          // Empty filtered view
+                          if (_isFilteredEmpty(moduleProjects.length, customProjects.length, archivedProjects.length))
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _buildFilteredEmptyView(isDark),
+                            ),
+                        ],
+
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 80),
                         ),
-                      ),
+                      ],
                     ),
-                  )
-                else ...[
-                  // Module Projects Section
-                  if (moduleProjects.isNotEmpty) ...[
-                    _buildSectionHeader('MODULE PROJECTS (${moduleProjects.length})', 'Auto-paced syllabus tracks'),
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _buildProjectCard(context, ref, moduleProjects[index], state),
-                        childCount: moduleProjects.length,
-                      ),
-                    ),
-                  ],
-
-                  // Custom Projects Section
-                  if (customProjects.isNotEmpty) ...[
-                    _buildSectionHeader('CUSTOM PROJECTS (${customProjects.length})', 'Self-directed milestones and sprints'),
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _buildProjectCard(context, ref, customProjects[index], state),
-                        childCount: customProjects.length,
-                      ),
-                    ),
-                  ],
-
-                  // Completed Projects Section
-                  if (archivedProjects.isNotEmpty) ...[
-                    _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Concluded and archived tracks'),
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => _buildArchivedProjectCard(context, ref, archivedProjects[index], state),
-                        childCount: archivedProjects.length,
-                      ),
-                    ),
-                  ],
+                  ),
                 ],
-
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 100),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, String subtitle) {
+  bool _isFilteredEmpty(int moduleCount, int customCount, int archivedCount) {
+    if (_selectedFilter == 1 && moduleCount == 0) return true;
+    if (_selectedFilter == 2 && customCount == 0) return true;
+    if (_selectedFilter == 3 && archivedCount == 0) return true;
+    return false;
+  }
+
+  Widget _buildHeader(BuildContext context, int totalActive, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ApplePressable(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).maybePop();
+            },
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+                    : Colors.white.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppTheme.borderLight,
+                  width: 0.8,
+                ),
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 17,
+                color: isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Projects',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: isDark ? Colors.white : AppTheme.inkForeground,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '$totalActive active tracks',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // + New Project button
+          ApplePressable(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              ProjectSetupCatalogueSheet.show(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppTheme.accentPrimary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  SizedBox(width: 4),
+                  Text(
+                    'New Project',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterBar(int moduleCount, int customCount, int archivedCount, int totalActive, bool isDark) {
+    final filters = [
+      {'label': 'All Tracks', 'count': totalActive},
+      {'label': 'Module', 'count': moduleCount},
+      {'label': 'Custom', 'count': customCount},
+      {'label': 'Archived', 'count': archivedCount},
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+              : const Color(0xFFF1F5F9).withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : const Color(0xFFE2E8F0),
+            width: 0.8,
+          ),
+        ),
+        child: Row(
+          children: List.generate(filters.length, (index) {
+            final isSelected = _selectedFilter == index;
+            final item = filters[index];
+            final label = item['label'] as String;
+            final count = item['count'] as int;
+
+            return Expanded(
+              child: ApplePressable(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _selectedFilter = index);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? (isDark ? const Color(0xFF334155) : Colors.white)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected
+                                ? (isDark ? Colors.white : AppTheme.inkForeground)
+                                : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                          ),
+                        ),
+                        if (count > 0) ...[
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppTheme.accentPrimary.withValues(alpha: 0.18)
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.08)
+                                      : Colors.black.withValues(alpha: 0.06)),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              '$count',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected
+                                    ? AppTheme.accentPrimary
+                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, String subtitle, bool isDark) {
     return SliverToBoxAdapter(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
-              style: TasksTheme.sectionLabel,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: TasksTheme.textTertiary,
+                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
               ),
             ),
           ],
@@ -262,18 +419,23 @@ class ProjectsHubScreen extends ConsumerWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.55) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
           width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 8,
+            color: accent.withValues(alpha: isDark ? 0.08 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
@@ -281,28 +443,36 @@ class ProjectsHubScreen extends ConsumerWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => context.push('/tasks/project/${project.id}'),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top row: Type label, name, and options
+                // Top row: Type label, name, and progress %
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Icon(
-                      meta?.icon ?? (project.isModuleBased ? Icons.auto_stories_outlined : Icons.folder_outlined),
-                      size: 20,
-                      color: accent,
-                    ),
-                    const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        meta?.icon ?? (project.isModuleBased ? Icons.auto_stories_outlined : Icons.folder_outlined),
+                        size: 18,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         project.isModuleBased ? 'module' : 'custom',
@@ -318,10 +488,11 @@ class ProjectsHubScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         project.displayName,
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w700,
-                          color: TasksTheme.textPrimary,
+                          color: isDark ? Colors.white : AppTheme.inkForeground,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -330,6 +501,7 @@ class ProjectsHubScreen extends ConsumerWidget {
                     Text(
                       '${(progress * 100).round()}%',
                       style: TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: accent,
@@ -340,7 +512,7 @@ class ProjectsHubScreen extends ConsumerWidget {
 
                 // Typographic Countdown Strip
                 if (countdownStr != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     countdownStr,
                     style: TextStyle(
@@ -377,9 +549,9 @@ class ProjectsHubScreen extends ConsumerWidget {
                   children: [
                     Text(
                       '$totalTasks tasks · ${completedTasks.length} done',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: TasksTheme.textTertiary,
+                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                       ),
                     ),
                     Row(
@@ -434,11 +606,11 @@ class ProjectsHubScreen extends ConsumerWidget {
   ) {
     final isDark = AppTheme.current.isDark;
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.borderLight,
           width: 0.75,
@@ -459,12 +631,28 @@ class ProjectsHubScreen extends ConsumerWidget {
               ),
             ),
           ),
-          TextButton(
-            onPressed: () {
+          ApplePressable(
+            onTap: () {
               ref.read(tasksHubProvider.notifier).toggleArchiveProject(project.id);
               ModulixToast.show(context, title: 'Project Restored', message: '${project.displayName} unarchived');
             },
-            child: const Text('Restore', style: TextStyle(fontSize: 12)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Restore',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -478,21 +666,21 @@ class ProjectsHubScreen extends ConsumerWidget {
     required bool isDark,
     Color? accent,
   }) {
-    final color = accent ?? (isDark ? Colors.white70 : Colors.black87);
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(6),
+    final color = accent ?? (isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground);
+    return ApplePressable(
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(6),
+          color: accent != null
+              ? accent.withValues(alpha: isDark ? 0.16 : 0.08)
+              : (isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9)),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-            width: 0.6,
+            color: accent != null
+                ? accent.withValues(alpha: 0.25)
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0)),
+            width: 0.7,
           ),
         ),
         child: Row(
@@ -503,12 +691,105 @@ class ProjectsHubScreen extends ConsumerWidget {
             Text(
               label,
               style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: color,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : const Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.folder_open_rounded,
+                size: 28,
+                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No study projects active',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : AppTheme.inkForeground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Build auto-paced module tracks or custom milestone sprints',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ApplePressable(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                ProjectSetupCatalogueSheet.show(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentPrimary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 18, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text(
+                      'Create First Project',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilteredEmptyView(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+        child: Text(
+          'No projects match this filter',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+          ),
         ),
       ),
     );
