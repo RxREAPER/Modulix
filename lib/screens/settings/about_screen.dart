@@ -9,6 +9,8 @@ import '../../services/update_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
+import '../../widgets/animations/filmic_metal_mesh_background.dart';
+import '../../widgets/brand/modulix_logo.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 
 /// Minimalist, modern About Modulix sub-page.
@@ -90,6 +92,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeTheme = context.modulixTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark || AppTheme.current.isDark;
 
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     return PopScope(
@@ -101,110 +104,22 @@ class AboutScreen extends StatelessWidget {
         } catch (_) {}
       },
       child: Scaffold(
-        backgroundColor: activeTheme.scaffoldBackground,
-        appBar: AppBar(
-          backgroundColor: activeTheme.scaffoldBackground,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: activeTheme.inkForeground, size: 20),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/settings');
-              }
-            },
-          ),
-        centerTitle: false,
-        title: Text(
-          'About Modulix',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: activeTheme.inkForeground,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ),
-      body: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-        children: [
-          // ── Brand Hero Card ────────────────────────────────────────────────
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Column(
-                children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: activeTheme.inkForeground,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        'M',
-                        style: TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w900,
-                          color: activeTheme.cardBackground,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Modulix',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: activeTheme.inkForeground,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    appVersion,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: activeTheme.mutedText,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Precision Pacing & Study Habit Engine',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: activeTheme.mutedText,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Independent Personal Project · RxREAPER',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: activeTheme.mutedText.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
+        backgroundColor: Colors.transparent,
+        body: FilmicMetalMeshBackground(
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                _buildHeader(context, isDark, activeTheme),
+                Expanded(
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                    children: [
+                      _buildBrandHeroCard(context, activeTheme, isDark),
+                      const SizedBox(height: 16),
+                      _buildSystemDiagnosticsCard(context, activeTheme, isDark),
+                      const SizedBox(height: 24),
 
           // ── Online & Support ───────────────────────────────────────────────
           _sectionHeader(context, 'ONLINE & SUPPORT'),
@@ -314,11 +229,238 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, bool isDark, ModulixThemeExtension activeTheme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        children: [
+          ApplePressable(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/settings');
+              }
+            },
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+                    : Colors.white.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.black.withValues(alpha: 0.08),
+                  width: 0.8,
+                ),
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: activeTheme.inkForeground,
+                size: 18,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            'About Modulix',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: activeTheme.inkForeground,
+              letterSpacing: -0.3,
+            ),
+          ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildBrandHeroCard(BuildContext context, ModulixThemeExtension activeTheme, bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: const ModulixLogo(
+                size: 72,
+                style: ModulixLogoStyle.coaster,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Modulix',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: activeTheme.inkForeground,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.07)
+                    : Colors.black.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: activeTheme.borderSubtle,
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                '$appVersion · ${AppMetadata.checkpoint}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: activeTheme.mutedText,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Precision Pacing & Study Habit Engine',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: activeTheme.inkForeground.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Independent Personal Project · RxREAPER',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: activeTheme.mutedText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSystemDiagnosticsCard(BuildContext context, ModulixThemeExtension activeTheme, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: activeTheme.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: activeTheme.borderSubtle, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppTheme.accentPrimary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  Icons.memory_rounded,
+                  color: AppTheme.accentPrimary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'SYSTEM & ARCHITECTURE',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                  color: activeTheme.mutedText,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _diagRow(activeTheme, 'Framework', 'Flutter 3.41+ Modernized'),
+          _diagDivider(activeTheme),
+          _diagRow(activeTheme, 'Engine ABI', 'Multi-ABI (arm64, v7a, x86_64)'),
+          _diagDivider(activeTheme),
+          _diagRow(activeTheme, 'Local Database', 'SQLite WAL Mode · Compact Cache'),
+          _diagDivider(activeTheme),
+          _diagRow(activeTheme, 'Cloud Sync Engine', 'Single-Active-Device Outbox (DLQ)'),
+        ],
+      ),
+    );
+  }
+
+  Widget _diagRow(ModulixThemeExtension activeTheme, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: activeTheme.mutedText,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: activeTheme.inkForeground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _diagDivider(ModulixThemeExtension activeTheme) {
+    return Divider(
+      height: 9,
+      thickness: 0.6,
+      color: activeTheme.borderSubtle.withValues(alpha: 0.5),
+    );
+  }
 
   Widget _sectionHeader(BuildContext context, String text) {
     final activeTheme = context.modulixTheme;

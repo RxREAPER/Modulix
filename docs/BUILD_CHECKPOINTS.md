@@ -80,6 +80,22 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
 
+### 🔖 `[CKPT-170]` — Polish About Settings Box & Sub-Page with FilmicMetalMeshBackground, ModulixLogo Coaster, System Diagnostics, and Narrow Screen Defense
+- **Category:** `ui` / `settings` / `about-overhaul` / `brand` / `modulix-stationery`
+- **Files Modified:**
+  - `lib/screens/settings/about_screen.dart` (overhauled with `FilmicMetalMeshBackground`, authentic `ModulixLogo` luxury squircle coaster, custom back navigation header, System & Architecture diagnostics card, and tactile stationery styling)
+  - `lib/screens/settings/settings_screen.dart` (modernized Resources & About group with `ModulixLogo` monogram brand leading icon, expanded bottom scroll padding to 120px above dock, and eliminated `Account & Sync` text truncation on narrow displays)
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to `CKPT-170`)
+- **Summary:**
+  - Resolved user feedback regarding the "about settings box":
+    1. Replaced generic placeholder 'M' container in `AboutScreen` with the official luxury `ModulixLogo(size: 72, style: ModulixLogoStyle.coaster)` brand mark with shadow and paper texture.
+    2. Wrapped `AboutScreen` in `FilmicMetalMeshBackground` and added custom header with `Icons.arrow_back_ios_new_rounded`.
+    3. Added dedicated `SYSTEM & ARCHITECTURE` stationery diagnostics card (Flutter 3.41+, Multi-ABI, SQLite WAL Compact Cache, Single-Active-Device Outbox DLQ).
+    4. Fixed text truncation in `SettingsScreen` `_AccountCard` on narrow devices (`Account & Sync` now has dedicated space without `Account & Sy...` clipping; trailing status cleanly displays `Local · Beta` or `Connected`).
+    5. Upgraded `About Modulix` entry row in `SettingsScreen` with the official engraved `ModulixLogo` monogram mark.
+  - Verification: Static analysis 100% clean (`flutter analyze`: 0 issues found); 26/26 unit & widget tests passed (`flutter test`).
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings, `flutter test`: passed) (Pending APK Build)
+
 ### 🔖 `[CKPT-169]` — Overhaul Tasks & Projects as Dedicated Stationary Hubs with Horizon Pills, Reverted 4-Tab Dock, and Native HomeScreen Integration
 - **Category:** `ui` / `navigation` / `tasks-hub` / `projects-hub` / `home-redesign` / `modulix-stationery`
 - **Files Modified:**

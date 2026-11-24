@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
+import '../../widgets/brand/modulix_logo.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/timer/battery_optimization_sheet.dart';
 
@@ -79,7 +80,7 @@ class SettingsScreen extends ConsumerWidget {
           20,
           8,
           20,
-          MediaQuery.paddingOf(context).bottom + 100.0,
+          MediaQuery.paddingOf(context).bottom + 120.0,
         ),
         children: const [
           // 1. Stylized Profile Hero Card (No extra texts)
@@ -366,42 +367,14 @@ class _AccountCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Account & Sync',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15.0,
-                            fontWeight: FontWeight.w600,
-                            color: activeTheme.inkForeground,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: const Text(
-                          'BETA',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                            color: Color(0xFFD97706),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Account & Sync',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 15.0,
+                      fontWeight: FontWeight.w600,
+                      color: activeTheme.inkForeground,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -420,21 +393,27 @@ class _AccountCard extends ConsumerWidget {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
               decoration: BoxDecoration(
                 color: isAuthenticated
                     ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                    : activeTheme.mutedText.withValues(alpha: 0.1),
+                    : const Color(0xFFF59E0B).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isAuthenticated
+                      ? const Color(0xFF10B981).withValues(alpha: 0.3)
+                      : const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                  width: 0.8,
+                ),
               ),
               child: Text(
-                isAuthenticated ? 'Connected' : 'Local',
+                isAuthenticated ? 'Connected' : 'Local · Beta',
                 style: TextStyle(
                   fontSize: 11.0,
                   fontWeight: FontWeight.w700,
                   color: isAuthenticated
                       ? const Color(0xFF059669)
-                      : activeTheme.mutedText,
+                      : const Color(0xFFD97706),
                 ),
               ),
             ),
@@ -770,10 +749,11 @@ class _ResourcesGroup extends StatelessWidget {
               color: AppTheme.accentQuaternary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              Icons.info_outline_rounded,
-              color: AppTheme.accentQuaternary,
-              size: 20,
+            child: const Center(
+              child: ModulixLogo(
+                size: 16,
+                style: ModulixLogoStyle.monogram,
+              ),
             ),
           ),
           title: 'About Modulix',
