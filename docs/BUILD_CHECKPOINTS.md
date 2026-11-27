@@ -80,6 +80,21 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 3. **Dedicated Modern Projects Hub:** Brand-new `/projects` screen with `FilmicMetalMeshBackground`, segmented filter bar (`All Tracks`, `Module`, `Custom`, `Archived`), typographic countdown & target pacing, hairline progress bars, and action buttons (`roadmap`, `start focus session`).
 4. **Cohesive HomeScreen Stationery Cards:** Overhauled `HomeTasksCard` and `HomeProjectsCard` matching the Modulix stationery aesthetic (`BorderRadius.circular(20)`), subtle borders, tactile feedback, and direct hub links.
 
+### 🔖 `[CKPT-176]` — Project Structure Organization, Safe Deletion Recovery & Canonical Directory Relocation
+- **Category:** `project-hygiene` / `infra` / `data-safety`
+- **Files Modified:**
+  - `lib/config/app_metadata.dart` (bumped active checkpoint to CKPT-176)
+  - `docs/BUILD_CHECKPOINTS.md` (recorded CKPT-176 entry)
+- **Summary:**
+  - Fully restored 123 accidentally staged deleted files (including `docs/`, `supabase/migrations/`, `curriculum_data/`, `modulix_landing_page/`, and `.github/` workflows) with 100% zero data loss.
+  - Relocated and consolidated canonical Flutter project into `/home/safi/Downloads/modulix main project` as requested.
+  - Isolated large `Antigravity` binary directory (500MB+) cleanly to `~/Downloads/Antigravity`.
+  - Preserved standalone FlowMD repository (`/home/safi/SAFI/FlowMD_web`) and legacy zero-data-loss database migration keys.
+- **Verification:**
+  - `flutter analyze`: 0 errors, 0 warnings (100% clean across entire project).
+  - Working tree completely clean; git commit history verified intact.
+- **Status:** Verified (`flutter analyze`: 0 errors/warnings) (Pending APK Build)
+
 ### 🔖 `[CKPT-175]` — Purge Inline Task Timers, Eliminate Horizon Tab Overflow & Modalize Task Quick-Add
 - **Category:** `ui` / `tasks` / `layout-hardening`
 - **Files Modified:**
