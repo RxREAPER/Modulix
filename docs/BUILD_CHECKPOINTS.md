@@ -4,6 +4,20 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### 🔖 `[CKPT-177]` — Canonical Working Context and Engineering Workflow
+- **Category:** `documentation` / `developer-experience`
+- **Files Modified:**
+  - `docs/WORKING_CONTEXT.md` (new code-first project map, persistence contract, source inventory, working workflow, and maintenance debt)
+  - `docs/BUILD_CHECKPOINTS.md` (registered this checkpoint)
+- **Summary:**
+  - Established a single onboarding-grade context document for the canonical `/home/safi/Downloads/modulix main project` workspace.
+  - Recorded the actual Flutter, portal, Supabase, SQLite, SharedPreferences, Riverpod, sync, test, and release boundaries after a full repository inventory.
+  - Called out known documentation and release-script drift so subsequent work starts from live code behavior rather than stale prose.
+- **Verification:**
+  - Repository inventory reviewed: 76,154 Dart source lines, 15,185 test lines across 76 test files, and 4,235 portal source lines.
+  - `flutter analyze` could not execute because the host Snap Flutter installation lacks required capabilities; no analyzer result was claimed.
+- **Status:** Reviewed (environment-blocked static analysis) (Pending APK Build)
+
 ## 🚀 Build Manifest v1.38.0
 - **Build Target:** `build/app/outputs/flutter-apk/app-debug.apk` (276MB)
 - **Compilation Time:** 188.2s | **Static Analysis:** 0 Errors, 0 Warnings | **Test Suite:** 100% Green (22/22 Sync & Resilience Tests Passed)
