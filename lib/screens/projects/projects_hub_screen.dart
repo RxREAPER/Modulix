@@ -266,10 +266,10 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
   Widget _buildFilterBar(int moduleCount, int customCount, int archivedCount, int totalActive, bool isDark) {
     final filters = [
-      {'label': 'All', 'count': totalActive, 'icon': Icons.layers_outlined},
-      {'label': 'Curriculum', 'count': moduleCount, 'icon': Icons.auto_stories_outlined},
-      {'label': 'Self Study', 'count': customCount, 'icon': Icons.edit_note_outlined},
-      {'label': 'Archived', 'count': archivedCount, 'icon': Icons.archive_outlined},
+      {'label': 'All', 'count': totalActive},
+      {'label': 'Curriculum', 'count': moduleCount},
+      {'label': 'Self Study', 'count': customCount},
+      {'label': 'Archived', 'count': archivedCount},
     ];
 
     return Padding(
@@ -301,7 +301,6 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
             final item = filters[index];
             final label = item['label'] as String;
             final count = item['count'] as int;
-            final icon = item['icon'] as IconData;
 
             return Expanded(
               child: ApplePressable(
@@ -329,21 +328,12 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                           )
                         : null,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        icon,
-                        size: 13,
-                        color: isSelected
-                            ? (isDark ? Colors.white : AppTheme.inkForeground)
-                            : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
+                      Text(
                           label,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 11.5,
@@ -352,13 +342,8 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                                 ? (isDark ? Colors.white : AppTheme.inkForeground)
                                 : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                       ),
-                      if (count > 0) ...[
-                        const SizedBox(width: 3),
-                        Text(
+                      Text(
                           '($count)',
                           style: TextStyle(
                             fontFamily: 'Inter',
@@ -368,8 +353,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                                 ? (isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary)
                                 : (isDark ? const Color(0xFF64748B) : AppTheme.mutedText),
                           ),
-                        ),
-                      ],
+                      ),
                     ],
                   ),
                 ),
@@ -515,8 +499,6 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                           fontWeight: FontWeight.w700,
                           color: isDark ? Colors.white : AppTheme.inkForeground,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),

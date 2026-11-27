@@ -198,7 +198,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Plan tasks and review the past 7 days',
+                  'Plan and review your tasks',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -745,7 +745,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                     ),
                     decoration: InputDecoration(
                       hintText: _selectedTab == 0
-                          ? 'Quick target: e.g. Pathology Robbins Ch. 3...'
+                          ? 'Add a task'
                           : _selectedTab == 1
                               ? 'Plan for Tomorrow: e.g. Pharmacology ANS...'
                               : 'This Week target: e.g. Microbiology Bacteriology...',
@@ -908,7 +908,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Plan a target for $horizon',
+                        'Add a task for ${horizon.toLowerCase()}',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
