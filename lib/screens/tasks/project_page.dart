@@ -412,7 +412,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           ),
         ),
         content: Text(
-          'Delete this track and all its associated targets? This action cannot be undone.',
+          'Delete this project and all its tasks? This action cannot be undone.',
           style: TextStyle(
             fontSize: 13.5,
             color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
@@ -579,7 +579,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          '$totalTasks targets · ${completedTasks.length} done',
+                                          '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w500,

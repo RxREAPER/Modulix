@@ -1353,7 +1353,7 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'No Study Plan Configured',
+                'No study plan yet',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -1362,7 +1362,7 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Configure your target subject, unit scope, and daily module goal in Setup to view your automated daily study queue.',
+                'Choose a subject and set a daily goal to see what to study next.',
                 style: TextStyle(
                   fontSize: 13,
                   color: AppTheme.mutedText,
@@ -1374,7 +1374,7 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
               ElevatedButton.icon(
                 onPressed: () => context.push('/plan'),
                 icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Open Setup'),
+                label: const Text('Create study plan'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryBlue,
                   foregroundColor: AppTheme.paperBackground,
@@ -1426,8 +1426,8 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
           const SizedBox(height: 6),
           Text(
             isUnitScope
-                ? 'Great progress! Select your next unit in Setup to continue your daily curriculum flow.'
-                : 'Outstanding work doctor! Configure your next target subject in Setup to continue your daily curriculum flow.',
+                ? 'Choose your next unit to keep studying.'
+                : 'Choose your next subject to keep studying.',
             style: TextStyle(
               fontSize: 12.5,
               color: AppTheme.mutedText,
@@ -1439,7 +1439,7 @@ class _ModuleTasksScreenState extends ConsumerState<ModuleTasksScreen> {
           ElevatedButton.icon(
             onPressed: () => context.push('/plan'),
             icon: const Icon(Icons.tune_rounded, size: 15),
-            label: const Text('Open Setup'),
+            label: const Text('Edit study plan'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF059669),
               foregroundColor: AppTheme.paperBackground,

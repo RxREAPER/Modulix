@@ -159,7 +159,7 @@ class HomeScreen extends ConsumerWidget {
                         child: RepaintBoundary(child: StudyDeskClock(doctorName: doctorName)),
                       ),
 
-                      // ③ Tasks & Study Queues Section
+                      // ③ Today Section
                       const Padding(
                         padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
                         child: RepaintBoundary(child: HomeTasksCard()),
@@ -210,8 +210,8 @@ class HomeTasksCard extends ConsumerWidget {
 
     if (hasTutorial) {
       if (!quickStartState.hasSetTarget) {
-        tutorialTitle = 'Set your first daily study target';
-        tutorialSubtitle = 'Tutorial · Tap to create target';
+        tutorialTitle = 'Add your first task';
+        tutorialSubtitle = 'Getting started';
         tutorialAction = () {
           HapticFeedback.lightImpact();
           showModalBottomSheet(
@@ -237,12 +237,12 @@ class HomeTasksCard extends ConsumerWidget {
           ModulixToast.show(context, title: 'Tutorial Target', message: 'Focus task checked off');
         };
       } else if (!quickStartState.hasExploredCurriculum) {
-        tutorialTitle = 'Explore MBBS curriculum modules';
-        tutorialSubtitle = 'Tutorial · Tap to view tracks';
+        tutorialTitle = 'Explore the library';
+        tutorialSubtitle = 'Browse subjects and topics';
         tutorialAction = () {
           HapticFeedback.lightImpact();
           ref.read(quickStartProvider.notifier).markCurriculumVisited();
-          context.push('/projects');
+          context.push('/curriculum');
         };
         tutorialComplete = () {
           ref.read(quickStartProvider.notifier).markCurriculumVisited();
@@ -297,7 +297,7 @@ class HomeTasksCard extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Tasks & Study Queues',
+                      'Today',
                       style: AppTheme.headingStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -310,7 +310,7 @@ class HomeTasksCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       totalCount == 0
-                          ? 'No targets'
+                          ? 'No tasks today'
                           : isAllDone
                               ? 'All done'
                               : '$pendingCount pending',
@@ -371,7 +371,12 @@ class HomeTasksCard extends ConsumerWidget {
           // Active Tasks List Area (with organic tutorial quest integrated as a temporary task)
           if (allTasks.isEmpty && !hasTutorial)
             ApplePressable(
-              onTap: () => context.push('/tasks'),
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => const TasksQuickAddSheet(),
+              ),
               child: Container(
                 key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
                 width: double.infinity,
@@ -398,7 +403,7 @@ class HomeTasksCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Add your first study task or project...',
+                      'Add a task',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -512,8 +517,6 @@ class HomeTasksCard extends ConsumerWidget {
                         color: AppTheme.inkForeground,
                         height: 1.25,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -808,13 +811,13 @@ class HomeProjectsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Title, active count, New button, and View Hub button
+          // Header: Title, active count, New button, and View all button
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                'Study Projects',
+                'Projects',
                 style: AppTheme.headingStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
@@ -876,7 +879,7 @@ class HomeProjectsCard extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'View Hub',
+                            'View projects',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -931,7 +934,7 @@ class HomeProjectsCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Add your first study project...',
+                      'Create a project',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -1047,8 +1050,6 @@ class HomeProjectsCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     project.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -1104,7 +1105,7 @@ class HomeProjectsCard extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '$totalTasks targets · ${completedTasks.length} done',
+              '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
               style: TextStyle(
                 fontSize: 11,
                 color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
@@ -1130,17 +1131,12 @@ class HomeProjectsCard extends ConsumerWidget {
 }
 
 String _formatDoctorTitle(String name) {
-  final trimmed = name.trim();
-  if (trimmed.isEmpty) return 'Doctor';
-  final lower = trimmed.toLowerCase();
-  if (lower == 'doctor') return 'Doctor';
-  if (lower.startsWith('dr.') || lower.startsWith('dr ')) {
-    final rest = trimmed.substring(3).trim();
-    return 'Dr. ${rest.isNotEmpty ? rest[0].toUpperCase() + rest.substring(1) : ''}';
+  final displayName = name.trim().replaceFirst(
+    RegExp(r'^(?:dr(?:\s+|\.\s*|$))+', caseSensitive: false),
+    '',
+  );
+  if (displayName.isEmpty || displayName.toLowerCase() == 'doctor') {
+    return 'Doctor';
   }
-  if (lower.startsWith('dr') && trimmed.length > 2) {
-    final rest = trimmed.substring(2).trim();
-    return 'Dr. ${rest.isNotEmpty ? rest[0].toUpperCase() + rest.substring(1) : ''}';
-  }
-  return 'Dr. ${trimmed[0].toUpperCase() + trimmed.substring(1)}';
+  return 'Dr. ${displayName[0].toUpperCase()}${displayName.substring(1)}';
 }

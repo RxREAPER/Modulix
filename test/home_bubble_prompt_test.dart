@@ -10,7 +10,7 @@ void main() {
 
   final appStateJson = jsonEncode({
     'onboardingDone': true,
-    'doctorName': 'Dr. Test',
+    'doctorName': 'Dr. Dr.',
     'activeEdition': 'marrow_8',
     'palettePresetId': 'paper',
     'accentColorId': 'royalBlue',
@@ -35,8 +35,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Add your first study task or project...'), findsOneWidget);
-      expect(find.text('No targets'), findsOneWidget);
+      expect(find.text('Add a task'), findsOneWidget);
+      expect(find.text('Focus, Doctor'), findsOneWidget);
+      expect(find.text('No tasks today'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
     });
   });

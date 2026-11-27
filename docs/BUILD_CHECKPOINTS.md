@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-178]` — Clearer labels and direct study actions
+- **Category:** UI / UX
+- **Files:** Home, Tasks, Projects, Project Detail and Module Tasks screens under `lib/screens/`; Home empty-state, startup and projects widget tests under `test/`.
+- **Summary:** Simplified planning labels, fixed the Home greeting and project task counts, allowed Home titles to wrap, and connected the Home add-task and library prompts to their matching destinations.
+- **Verification:** `flutter analyze --no-pub` found no issues; all 7 targeted tests passed.
+- **Status:** Pending APK Build
+
 ### 🔖 `[CKPT-177]` — Canonical Working Context and Engineering Workflow
 - **Category:** `documentation` / `developer-experience`
 - **Files Modified:**

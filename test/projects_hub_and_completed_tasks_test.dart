@@ -160,7 +160,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Projects'), findsOneWidget);
-      expect(find.text('All Tracks'), findsOneWidget);
+      expect(find.text('All'), findsOneWidget);
       expect(find.text('Curriculum'), findsOneWidget);
       expect(find.text('Self Study'), findsOneWidget);
       expect(find.text('Internal Medicine Sprint'), findsOneWidget);

@@ -176,7 +176,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Tasks & Study Queues',
+                  'Tasks',
                   style: AppTheme.headingStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
@@ -186,7 +186,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Daily targets · Horizons · 7-day rolling archive',
+                  'Plan tasks and review the past 7 days',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -241,7 +241,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
       {'label': 'Today', 'count': state.todayTasks.length},
       {'label': 'Tomorrow', 'count': state.tomorrowTasks.length},
       {'label': 'This Week', 'count': state.thisWeekTasks.length},
-      {'label': '7-Day Log', 'count': state.completedPast7Days.length},
+      {'label': 'Completed', 'count': state.completedPast7Days.length},
     ];
 
     return Padding(

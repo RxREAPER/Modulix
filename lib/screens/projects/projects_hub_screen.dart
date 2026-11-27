@@ -196,7 +196,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$totalActive active tracks · Paced roadmaps & sprints',
+                  '$totalActive active ${totalActive == 1 ? 'project' : 'projects'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -236,7 +236,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'New Track',
+                    'New project',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -254,7 +254,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
   Widget _buildFilterBar(int moduleCount, int customCount, int archivedCount, int totalActive, bool isDark) {
     final filters = [
-      {'label': 'All Tracks', 'count': totalActive, 'icon': Icons.layers_outlined},
+      {'label': 'All', 'count': totalActive, 'icon': Icons.layers_outlined},
       {'label': 'Curriculum', 'count': moduleCount, 'icon': Icons.auto_stories_outlined},
       {'label': 'Self Study', 'count': customCount, 'icon': Icons.edit_note_outlined},
       {'label': 'Archived', 'count': archivedCount, 'icon': Icons.archive_outlined},
@@ -567,7 +567,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '$totalTasks targets · ${completedTasks.length} done',
+                        '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
@@ -772,7 +772,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Build First Track',
+                        'Create a project',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
