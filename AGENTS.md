@@ -5,8 +5,9 @@
 Decide how much testing to do based on the size of the request:
 
 ### A. Small Tweaks (Colors, Text, Spacing, Simple UI/Logic Adjustments)
-- Edit the code and run a quick syntax/compile check ONLY (`flutter analyze`) to make sure there are no typos or compilation errors.
-- **DO NOT build a full APK**, **DO NOT restart the emulator/device**, and **DO NOT take verification screenshots** for small tweaks.
+- Run `flutter analyze` and use hot reload (`r`) for device verification when a Flutter debug session is available. Keep that session open for follow-up tweaks.
+- If there is no active session, try `flutter attach -d <device-id>` when the installed debug app is running. If attachment is unavailable, report that device verification is pending.
+- Never trigger an APK build or reinstall for a small tweak unless the user explicitly requests a build. Keep the phone or emulator running. Capture screenshots only when requested.
 
 ### B. Big Changes (New Screens, New Features, New Libraries, or "Fix this crash")
 - Run the test suite (`flutter test`) and static analysis (`flutter analyze`) first.
@@ -14,10 +15,10 @@ Decide how much testing to do based on the size of the request:
 
 ### C. Live Debug App Updates (Hot Reload / Hot Restart)
 - Changes can be pushed live directly to a running debug session via Flutter hot reload (`r`) or hot restart (`R`) without rebuilding or reinstalling an APK.
-- Use this whenever the user requests "live update" / "hot reload", or suggest it during rapid visual tweaking sessions.
+- Use hot reload first. Use hot restart (`R`) when Dart startup code or in-memory state must be recreated. A hot restart restarts the Flutter app session on the same device.
 
 ### D. Manual Overrides
-- If the user says **"test it"** or **"show me"**: Run the full build, install, and screenshot verification check.
+- If the user says **"test it"** or **"show me"**: Follow the scope-based rules above. For small changes, use the live debug session if available. An explicit APK build request authorizes a build.
 - If the user says **"quick edit"**: Skip all terminal commands and just edit the code directly.
 
 ## 2. Interactive Feature Tour Requirements
@@ -29,7 +30,7 @@ Decide how much testing to do based on the size of the request:
 ## 3. Checkpoint Registration & Build Manifest System
 - **Incremental Checkpoints:** For every change or feature (small tweaks or big changes), register an entry in `docs/BUILD_CHECKPOINTS.md` specifying ID, category, modified files, summary, and verification status (`flutter analyze` / hot reload / test).
 - **Git Commit Checkpoint:** Create a matching git commit (`checkpoint(<category>): <summary>`) so no edits can be lost or hallucinated.
-- **Derive Context on APK Build:** When an APK build is triggered (`"build apk"`, `"release"`, `"test it"`), collate all `Pending APK Build` checkpoints since the previous build into a structured **Build Manifest** (release notes), verify the build, and update the checkpoints to `✅ Included in Build`.
+- **Derive Context on APK Build:** When the scope-based workflow or an explicit request calls for an APK build, collate all `Pending APK Build` checkpoints since the previous build into a structured **Build Manifest** (release notes), verify the build, and update the checkpoints to `✅ Included in Build`.
 
 ## 4. Flutter 3.41+ Modernization & Defensive Hardening Standards
 

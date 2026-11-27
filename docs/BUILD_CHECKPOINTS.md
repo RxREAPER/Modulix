@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-181]` — Prefer hot reload for small edits
+- **Category:** Developer workflow
+- **Files:** `AGENTS.md`, checkpoint ledger.
+- **Summary:** Made hot reload the default for small on-device checks, documented how to attach to a running debug app, and removed the automatic APK build override for “test it” and “show me” on small changes.
+- **Verification:** Reviewed the workflow for consistency and checked the Git diff.
+- **Status:** Workflow documentation only.
+
 ### `[CKPT-180]` — Phone walkthrough layout fixes
 - **Category:** UI / UX
 - **Files:** `lib/screens/projects/projects_hub_screen.dart`, `lib/screens/tasks/tasks_hub_screen.dart`, checkpoint ledger.
