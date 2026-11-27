@@ -12,6 +12,7 @@ import '../../providers/syllabus_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
@@ -195,7 +196,7 @@ class _ProjectSetupCatalogueSheetState
         maxHeight: MediaQuery.of(context).size.height * 0.90,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        color: TasksTheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
@@ -236,7 +237,7 @@ class _ProjectSetupCatalogueSheetState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'New Study Track',
+                    'New project',
                     style: AppTheme.headingStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -490,7 +491,7 @@ class _ProjectSetupCatalogueSheetState
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Target completion',
+                                  'Deadline',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
@@ -759,7 +760,7 @@ class _ProjectSetupCatalogueSheetState
                                     ),
                                   )
                                 : Text(
-                                    'Create Study Track',
+                                    'Create project',
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
@@ -1342,7 +1343,7 @@ class _ProjectSetupCatalogueSheetState
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Target completion',
+                  'Deadline',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,

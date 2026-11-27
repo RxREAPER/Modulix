@@ -6,6 +6,7 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
@@ -285,8 +286,8 @@ class _TomorrowPageState extends ConsumerState<TomorrowPage> {
         margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(20),
+          color: TasksTheme.surface,
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
             width: 0.8,
@@ -404,7 +405,7 @@ class _TomorrowPageState extends ConsumerState<TomorrowPage> {
         ref.read(tasksHubProvider.notifier).deleteTask(task.id);
         ModulixToast.showUndo(
           context,
-          message: 'Target removed',
+          message: 'Task removed',
           onUndo: () {
             ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
           },
@@ -427,7 +428,7 @@ class _TomorrowPageState extends ConsumerState<TomorrowPage> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          color: TasksTheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,

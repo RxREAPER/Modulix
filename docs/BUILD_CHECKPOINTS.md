@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-179]` — Tasks and Projects UI cleanup
+- **Category:** UI / UX
+- **Files:** `lib/screens/tasks/` (Tasks, Today, Tomorrow, This Week, Completed and Project Detail), `lib/screens/projects/projects_hub_screen.dart`, `lib/widgets/tasks/` (task composer and project creation sheets), and `test/projects_hub_and_completed_tasks_test.dart`.
+- **Summary:** Applied existing Modulix theme surfaces and card geometry, simplified task and project labels, and made the quick-add controls wrap at narrow widths. Added save-state feedback and reused the app error view for hub load failures.
+- **Verification:** Analysis clean, all 515 tests passed, and the debug APK built successfully in 176.1 seconds.
+- **Status:** Included in local debug APK. Device walkthrough pending.
+
 ### `[CKPT-178]` — Clearer labels and direct study actions
 - **Category:** UI / UX
 - **Files:** Home, Tasks, Projects, Project Detail and Module Tasks screens under `lib/screens/`; Home empty-state, startup and projects widget tests under `test/`.

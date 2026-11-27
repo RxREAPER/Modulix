@@ -12,6 +12,7 @@ import '../../providers/tasks_hub_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
@@ -85,7 +86,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           final bottom = MediaQuery.of(ctx).viewInsets.bottom;
           return Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+              color: TasksTheme.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(
                 color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
@@ -118,7 +119,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     ),
                   ),
                   Text(
-                    'Edit Study Track',
+                    'Edit project',
                     style: AppTheme.headingStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -136,7 +137,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       color: isDark ? Colors.white : AppTheme.inkForeground,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Track Name',
+                      labelText: 'Project name',
                       labelStyle: TextStyle(
                         color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                       ),
@@ -282,7 +283,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Target Deadline',
+                              'Deadline',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -401,10 +402,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: TasksTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TasksTheme.radiusCard)),
         title: Text(
-          'Delete Study Track',
+          'Delete project',
           style: AppTheme.headingStyle(
             fontSize: 19,
             fontWeight: FontWeight.w700,
@@ -483,7 +484,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
               ),
               data: (state) {
                 final project = state.projects.where((p) => p.id == widget.projectId).firstOrNull;
-                final title = project?.name ?? 'Study Track';
+                final title = project?.name ?? 'Project';
                 final meta = project?.subjectId != null
                     ? subjectMeta(project!.subjectId!)
                     : const SubjectMeta(
@@ -511,8 +512,8 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                 margin: const EdgeInsets.fromLTRB(16, 6, 16, 16),
                                 padding: const EdgeInsets.all(20),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-                                  borderRadius: BorderRadius.circular(20),
+                                  color: TasksTheme.surface,
+                                  borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
                                   border: Border.all(
                                     color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
                                     width: 0.8,
@@ -548,8 +549,8 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                         Expanded(
                                           child: Text(
                                             project.unitName != null && project.unitName!.isNotEmpty
-                                                ? '${project.subjectName ?? "Study Track"} · ${project.unitName!}'
-                                                : (project.subjectName ?? 'Study Track'),
+                                                ? '${project.subjectName ?? "Project"} · ${project.unitName!}'
+                                                : (project.subjectName ?? 'Project'),
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
@@ -764,7 +765,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  project?.unitName ?? 'Study Track & Milestones',
+                  project?.unitName ?? 'Project tasks',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -779,7 +780,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           if (project != null) ...[
             Theme(
               data: Theme.of(context).copyWith(
-                cardColor: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+                cardColor: TasksTheme.surface,
               ),
               child: PopupMenuButton<String>(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -816,7 +817,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       children: [
                         Icon(Icons.edit_outlined, size: 17, color: AppTheme.accentPrimary),
                         const SizedBox(width: 10),
-                        const Text('Edit Track', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
+                        const Text('Edit project', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
                       ],
                     ),
                   ),
@@ -831,7 +832,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          project.isArchived ? 'Restore Track' : 'Mark Completed',
+                          project.isArchived ? 'Restore project' : 'Mark Completed',
                           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -843,7 +844,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       children: [
                         Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
                         SizedBox(width: 10),
-                        Text('Delete Track', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFFEF4444))),
+                        Text('Delete project', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFFEF4444))),
                       ],
                     ),
                   ),
@@ -898,8 +899,8 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(20),
+          color: TasksTheme.surface,
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
             width: 0.8,
@@ -934,7 +935,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No targets in $title',
+              'No tasks in $title',
               style: AppTheme.headingStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -967,7 +968,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     Icon(Icons.add_rounded, size: 16, color: Colors.white),
                     SizedBox(width: 6),
                     Text(
-                      'Add Target',
+                      'Add task',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1151,7 +1152,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         ref.read(tasksHubProvider.notifier).deleteTask(task.id);
         ModulixToast.showUndo(
           context,
-          message: 'Target removed',
+          message: 'Task removed',
           onUndo: () {
             ref.read(tasksHubProvider.notifier).addTask(taskToDelete);
           },
@@ -1174,7 +1175,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          color: TasksTheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,

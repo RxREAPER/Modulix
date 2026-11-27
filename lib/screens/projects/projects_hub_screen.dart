@@ -8,6 +8,8 @@ import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
+import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
@@ -41,11 +43,21 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
             loading: () => Center(
               child: CircularProgressIndicator(color: AppTheme.accentPrimary),
             ),
-            error: (err, _) => Center(
-              child: Text(
-                'Error: $err',
-                style: TextStyle(color: AppTheme.mutedText),
-              ),
+            error: (error, stackTrace) => Column(
+              children: [
+                _buildHeader(context, 0, isDark),
+                Expanded(
+                  child: Center(
+                    child: AppErrorStateView(
+                      error: error,
+                      stackTrace: stackTrace,
+                      headline: 'Couldn’t load projects',
+                      onRetry: () => ref.invalidate(tasksHubProvider),
+                      retryLabel: 'Try again',
+                    ),
+                  ),
+                ),
+              ],
             ),
             data: (state) {
               final moduleProjects = state.activeProjects.where((p) => p.isModuleBased).toList();
@@ -69,7 +81,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         else ...[
                           // Module Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 1) && moduleProjects.isNotEmpty) ...[
-                            _buildSectionHeader('MODULE PROJECTS (${moduleProjects.length})', 'Auto-paced syllabus tracks', isDark),
+                            _buildSectionHeader('MODULE PROJECTS (${moduleProjects.length})', 'Projects linked to the library', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -97,7 +109,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
                           // Archived Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 3) && archivedProjects.isNotEmpty) ...[
-                            _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Concluded and archived tracks', isDark),
+                            _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Projects you’ve archived', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -445,8 +457,8 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        color: TasksTheme.surface,
+        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
           width: 0.8,
@@ -462,7 +474,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           onTap: () {
             HapticFeedback.lightImpact();
             if (project.isModuleBased) {
@@ -685,8 +697,8 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-            borderRadius: BorderRadius.circular(20),
+            color: TasksTheme.surface,
+            borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
             border: Border.all(
               color: isDark
                   ? Colors.white.withValues(alpha: 0.08)
@@ -736,7 +748,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Build auto-paced module tracks or custom milestone sprints to pace your medical study.',
+                'Plan your study around library topics or create your own checklist.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -797,7 +809,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+            color: TasksTheme.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,

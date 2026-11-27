@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../models/task_item.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
+import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
@@ -103,11 +105,21 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             loading: () => Center(
               child: CircularProgressIndicator(color: AppTheme.accentPrimary),
             ),
-            error: (err, _) => Center(
-              child: Text(
-                'Error: $err',
-                style: TextStyle(color: AppTheme.mutedText),
-              ),
+            error: (error, stackTrace) => Column(
+              children: [
+                _buildHeader(context, isDark),
+                Expanded(
+                  child: Center(
+                    child: AppErrorStateView(
+                      error: error,
+                      stackTrace: stackTrace,
+                      headline: 'Couldn’t load tasks',
+                      onRetry: () => ref.invalidate(tasksHubProvider),
+                      retryLabel: 'Try again',
+                    ),
+                  ),
+                ),
+              ],
             ),
             data: (state) {
               return Column(
@@ -784,7 +796,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              'Add Target',
+                              'Add task',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
@@ -810,8 +822,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-            borderRadius: BorderRadius.circular(20),
+            color: TasksTheme.surface,
+            borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
             border: Border.all(
               color: isDark
                   ? Colors.white.withValues(alpha: 0.08)
@@ -861,7 +873,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'No pending study targets scheduled. Add a target below or build a subject project.',
+                'No tasks due. Add a task to plan your study.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -928,8 +940,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-              borderRadius: BorderRadius.circular(20),
+              color: TasksTheme.surface,
+              borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
               border: Border.all(
                 color: isDark
                     ? Colors.white.withValues(alpha: 0.08)

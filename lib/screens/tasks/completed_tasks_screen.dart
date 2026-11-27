@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/task_item.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
@@ -201,8 +202,8 @@ class CompletedTasksScreen extends ConsumerWidget {
         margin: const EdgeInsets.all(24),
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(20),
+          color: TasksTheme.surface,
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
             width: 0.8,
@@ -237,7 +238,7 @@ class CompletedTasksScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'No completed targets yet',
+              'No completed tasks yet',
               style: AppTheme.headingStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -247,7 +248,7 @@ class CompletedTasksScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Finished targets from the past 7 days will be archived here.',
+              'Tasks you finish will appear here for 7 days.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
@@ -308,7 +309,7 @@ class CompletedTasksScreen extends ConsumerWidget {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+                color: TasksTheme.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
@@ -331,7 +332,7 @@ class CompletedTasksScreen extends ConsumerWidget {
                       ref.read(tasksHubProvider.notifier).toggleComplete(task.id);
                       ModulixToast.show(
                         context,
-                        title: 'Target Restored',
+                        title: 'Task restored',
                         message: 'Restored "${task.title}" to active queue',
                       );
                     },

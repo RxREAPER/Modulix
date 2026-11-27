@@ -7,6 +7,7 @@ import 'package:modulix/models/task_project.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
+import 'package:modulix/widgets/tasks/tasks_quick_add_sheet.dart';
 
 class _MockTasksHubNotifier extends TasksHubNotifier {
   final TasksHubState _initial;
@@ -14,10 +15,51 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
   @override
   Future<TasksHubState> build() async => _initial;
+
+  final addedTasks = <TaskItem>[];
+
+  @override
+  Future<void> addTask(TaskItem task) async => addedTasks.add(task);
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Quick add keeps scheduling controls visible and requires a title', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final notifier = _MockTasksHubNotifier(const TasksHubState());
+    tester.view.physicalSize = const Size(360, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      child: MaterialApp(
+        home: Builder(builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => TasksQuickAddSheet.show(context),
+            child: const Text('Open composer'),
+          ),
+        )),
+      ),
+    ));
+    await tester.tap(find.text('Open composer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New task'), findsOneWidget);
+    expect(find.text('Pick Date').hitTestable(), findsOneWidget);
+    expect(find.text('Priority').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Add task'));
+    expect(notifier.addedTasks, isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'Review ECGs');
+    await tester.pump();
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    expect(notifier.addedTasks.single.title, 'Review ECGs');
+    expect(find.text('New task'), findsNothing);
+  });
 
   group('TasksHubState Rolling 7-Day Window & Categorization', () {
     test('filters completed tasks correctly by Today, Yesterday, and Older within 7 days', () {

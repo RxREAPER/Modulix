@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 
 /// Sheet to create or edit a [TaskProject].
@@ -61,7 +62,7 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        color: TasksTheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
@@ -195,7 +196,7 @@ class _AddProjectSheetState extends ConsumerState<AddProjectSheet> {
                   ),
                   child: Center(
                     child: Text(
-                      widget.existing == null ? 'Create Track' : 'Save Changes',
+                      widget.existing == null ? 'Create project' : 'Save Changes',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,

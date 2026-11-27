@@ -11,6 +11,7 @@ import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
+import '../feedback/modulix_toast.dart';
 
 /// Modal quick-add sheet redesigned to authentic Modulix stationery aesthetics.
 /// Strictly NO timer chips or duration pills. Clean typography, date chips,
@@ -52,6 +53,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   DateTime? _dueDate;
   String? _projectId;
   TaskItemPriority _priority = TaskItemPriority.p4low;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -72,7 +74,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
 
   Future<void> _submit() async {
     final title = _controller.text.trim();
-    if (title.isEmpty) return;
+    if (title.isEmpty || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
     final notifier = ref.read(tasksHubProvider.notifier);
     final task = TasksHubNotifier.buildNewTask(
@@ -81,241 +84,276 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
       projectId: _projectId,
       priority: _priority,
     );
-    await notifier.addTask(task);
-    if (mounted) Navigator.of(context).pop();
+    try {
+      await notifier.addTask(task);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ModulixToast.show(
+          context,
+          title: 'Couldn’t add task',
+          message: 'Your draft is still here. Try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final projects = ref.watch(
-        tasksHubProvider.select((s) => s.value?.projects ?? []));
+    final projects =
+        ref.watch(tasksHubProvider.select((s) => s.value?.projects ?? []));
     final dayStartHour = ref.watch(
         appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isDark = AppTheme.current.isDark;
+    final canSubmit = _controller.text.trim().isNotEmpty && !_isSubmitting;
 
     final today = MetricsService.studyDayDate(dayStartHour);
     final tomorrow = today.add(const Duration(days: 1));
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+        color: TasksTheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.10) : AppTheme.borderLight,
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.10)
+              : AppTheme.borderLight,
           width: 0.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        boxShadow: TasksTheme.sheetShadow,
       ),
-      padding: EdgeInsets.only(bottom: bottom),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Handle bar
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 10, bottom: 10),
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : AppTheme.borderLight,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-
-            // Header Row
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'New Study Target',
-                    style: AppTheme.headingStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: isDark ? Colors.white : AppTheme.inkForeground,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Handle bar
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 10, bottom: 10),
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : AppTheme.borderLight,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                  ),
-                  ApplePressable(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : AppTheme.parchmentSurface,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 15,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Divider(
-              height: 1,
-              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-            ),
-
-            // Text input container
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-                    width: 0.8,
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.circle_outlined,
-                        size: 19,
-                        color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        maxLength: 120,
-                        maxLines: 2,
-                        minLines: 1,
-                        buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submit(),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+
+                // Header Row
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'New task',
+                        style: AppTheme.headingStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
                           color: isDark ? Colors.white : AppTheme.inkForeground,
                         ),
-                        decoration: InputDecoration(
-                          hintText: 'What are you studying today?',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                          hintStyle: TextStyle(
-                            fontSize: 15,
-                            fontStyle: FontStyle.italic,
-                            color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
+                      ),
+                      ApplePressable(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : AppTheme.parchmentSurface,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.1)
+                                  : AppTheme.borderLight,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 15,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : AppTheme.mutedText,
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Accessory Row (Date chips, Priority, Project) - strictly NO timer/duration chips
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    // Today chip
-                    _buildDateChip('Today', today, isDark),
-                    const SizedBox(width: 6),
-                    // Tomorrow chip
-                    _buildDateChip('Tomorrow', tomorrow, isDark),
-                    const SizedBox(width: 6),
-                    // Custom date picker chip
-                    _buildCustomDateChip(today, tomorrow, isDark),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 1,
-                      height: 18,
-                      color: isDark ? Colors.white12 : AppTheme.borderLight,
-                    ),
-                    const SizedBox(width: 8),
-                    // Priority picker chip
-                    _buildPriorityChip(isDark),
-                    const SizedBox(width: 6),
-                    // Project selector chip
-                    if (projects.isNotEmpty)
-                      _buildProjectChip(projects, isDark),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Full-width Creation Button (Point 9)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: ApplePressable(
-                onTap: _submit,
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentPrimary,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.accentPrimary.withValues(alpha: 0.28),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
                     ],
                   ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_task_rounded,
-                        size: 18,
-                        color: Colors.white,
+                ),
+                Divider(
+                  height: 1,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppTheme.borderLight,
+                ),
+
+                // Text input container
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.04)
+                          : AppTheme.parchmentSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppTheme.borderLight,
+                        width: 0.8,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Add Study Target',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.circle_outlined,
+                            size: 19,
+                            color: isDark
+                                ? const Color(0xFF64748B)
+                                : AppTheme.mutedText,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            onChanged: (_) => setState(() {}),
+                            focusNode: _focusNode,
+                            maxLength: 120,
+                            maxLines: 2,
+                            minLines: 1,
+                            buildCounter: (_,
+                                    {required currentLength,
+                                    required isFocused,
+                                    required maxLength}) =>
+                                null,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _submit(),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppTheme.inkForeground,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'What are you studying today?',
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                              hintStyle: TextStyle(
+                                fontSize: 15,
+                                fontStyle: FontStyle.italic,
+                                color: isDark
+                                    ? const Color(0xFF64748B)
+                                    : AppTheme.mutedText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Accessory Row (Date chips, Priority, Project) - strictly NO timer/duration chips
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      // Today chip
+                      _buildDateChip('Today', today, isDark),
+                      // Tomorrow chip
+                      _buildDateChip('Tomorrow', tomorrow, isDark),
+                      // Custom date picker chip
+                      _buildCustomDateChip(today, tomorrow, isDark),
+                      // Priority picker chip
+                      _buildPriorityChip(isDark),
+                      // Project selector chip
+                      if (projects.isNotEmpty)
+                        _buildProjectChip(projects, isDark),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Full-width Creation Button (Point 9)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Semantics(
+                    button: true,
+                    enabled: canSubmit,
+                    child: ApplePressable(
+                      onTap: canSubmit ? _submit : null,
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: canSubmit
+                              ? TasksTheme.accent
+                              : TasksTheme.accentMuted,
+                          borderRadius:
+                              BorderRadius.circular(TasksTheme.radiusButton),
+                          boxShadow: canSubmit
+                              ? [
+                                  BoxShadow(
+                                    color: AppTheme.accentPrimary
+                                        .withValues(alpha: 0.28),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_task_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Add task',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -340,12 +378,16 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.accentPrimary.withValues(alpha: 0.14)
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AppTheme.parchmentSurface),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isSelected
                 ? AppTheme.accentPrimary
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.borderLight),
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
@@ -385,9 +427,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
             _dueDate!.month == tomorrow.month &&
             _dueDate!.day == tomorrow.day);
 
-    final label = isCustomDate
-        ? DateFormat('dd MMM').format(_dueDate!)
-        : 'Pick Date';
+    final label =
+        isCustomDate ? DateFormat('dd MMM').format(_dueDate!) : 'Pick Date';
 
     return ApplePressable(
       onTap: () async {
@@ -408,12 +449,16 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         decoration: BoxDecoration(
           color: isCustomDate
               ? AppTheme.accentPrimary.withValues(alpha: 0.14)
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AppTheme.parchmentSurface),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isCustomDate
                 ? AppTheme.accentPrimary
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.borderLight),
             width: isCustomDate ? 1.2 : 0.8,
           ),
         ),
@@ -472,12 +517,16 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         decoration: BoxDecoration(
           color: isSet
               ? fg.withValues(alpha: 0.14)
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AppTheme.parchmentSurface),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isSet
                 ? fg.withValues(alpha: 0.5)
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.borderLight),
             width: isSet ? 1.2 : 0.8,
           ),
         ),
@@ -501,7 +550,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   }
 
   Widget _buildProjectChip(List<TaskProject> projects, bool isDark) {
-    final currentProject = projects.where((p) => p.id == _projectId).firstOrNull;
+    final currentProject =
+        projects.where((p) => p.id == _projectId).firstOrNull;
     final isSet = currentProject != null;
 
     return ApplePressable(
@@ -512,12 +562,16 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         decoration: BoxDecoration(
           color: isSet
               ? AppTheme.accentPrimary.withValues(alpha: 0.14)
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface),
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : AppTheme.parchmentSurface),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: isSet
                 ? AppTheme.accentPrimary
-                : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : AppTheme.borderLight),
             width: isSet ? 1.2 : 0.8,
           ),
         ),
@@ -544,7 +598,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 120),
               child: Text(
-                isSet ? currentProject.name : 'Track',
+                isSet ? currentProject.name : 'Project',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSet ? FontWeight.w600 : FontWeight.w500,
@@ -570,10 +624,12 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          color: TasksTheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.1)
+                : AppTheme.borderLight,
             width: 0.8,
           ),
         ),
@@ -625,10 +681,12 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
+          color: TasksTheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.1) : AppTheme.borderLight,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.1)
+                : AppTheme.borderLight,
             width: 0.8,
           ),
         ),
@@ -655,7 +713,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                   'No track',
                   style: TextStyle(
                     fontSize: 15,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                    color:
+                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                 ),
                 onTap: () => Navigator.pop(context, ''),
