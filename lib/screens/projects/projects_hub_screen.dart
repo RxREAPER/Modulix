@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
-import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
@@ -14,6 +12,7 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
+import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
 /// Unified Projects Hub housing Module Projects and Custom Projects
@@ -319,211 +318,14 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     TaskProject project,
     TasksHubState state,
   ) {
-    final isDark = AppTheme.current.isDark;
-    final meta = project.subjectId != null ? subjectMeta(project.subjectId!) : null;
-    final accent = meta?.accent ?? _hexToColor(project.colorHex);
-
-    final activeTasks = state.activeTasksForProject(project.id);
-    final completedTasks = state.completedTasksForProject(project.id);
-    final totalTasks = activeTasks.length + completedTasks.length;
-    final progress = totalTasks > 0 ? completedTasks.length / totalTasks : 0.0;
-
-    // Typographic countdown computation
-    String? countdownStr;
-    bool isUrgentDeadline = false;
-    if (project.deadline != null) {
-      final now = DateTime.now();
-      final diff = project.deadline!.difference(now);
-      final days = diff.inDays;
-      final targetFormatted = DateFormat('MMM d').format(project.deadline!);
-      if (days > 1) {
-        final paceStr = project.perDayModules != null && project.perDayModules! > 0
-            ? ' · ${project.perDayModules} modules/day'
-            : '';
-        countdownStr = 'Target: $targetFormatted · $days days remaining$paceStr';
-      } else if (days == 1) {
-        countdownStr = 'Target: $targetFormatted · 1 day remaining';
-        isUrgentDeadline = true;
-      } else if (days == 0) {
-        countdownStr = 'Target: Today · Due in ${diff.inHours.clamp(0, 24)}h';
-        isUrgentDeadline = true;
-      } else {
-        countdownStr = 'Target: $targetFormatted · Past due';
-        isUrgentDeadline = true;
-      }
-    } else if (project.perDayModules != null && project.perDayModules! > 0) {
-      countdownStr = 'Paced: ${project.perDayModules} modules/day';
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: TasksTheme.surface,
-        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-          onTap: () {
-            HapticFeedback.lightImpact();
-            if (project.isModuleBased) {
-              context.push('/tasks/project/${project.id}');
-            } else {
-              context.push('/projects/custom/${project.id}');
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top row: Subject Icon, Name (Tagless), and Progress %
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        meta?.icon ?? (project.isModuleBased ? Icons.auto_stories_outlined : Icons.folder_outlined),
-                        size: 18,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        project.displayName,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : AppTheme.inkForeground,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${(progress * 100).round()}%',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12,
-                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                    ),
-                  ],
-                ),
-
-                // Typographic Countdown Strip
-                if (countdownStr != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    countdownStr,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isUrgentDeadline ? FontWeight.w600 : FontWeight.w400,
-                      color: isUrgentDeadline
-                          ? const Color(0xFFF59E0B)
-                          : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-
-                const SizedBox(height: 10),
-
-                // Hairline Progress Bar
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 3.5,
-                    backgroundColor: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.05),
-                    color: accent,
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                // Clean Footer Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (activeTasks.isNotEmpty)
-                      ApplePressable(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          final firstTask = activeTasks.first;
-                          TaskTimerLauncher.launch(context, ref, firstTask);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.play_arrow_rounded, size: 13, color: accent),
-                              const SizedBox(width: 3),
-                              Text(
-                                'Focus',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: accent,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final pending = state.activeTasksForProject(project.id);
+    return ProjectOverviewCard(
+      project: project,
+      state: state,
+      onOpen: () => context.push(project.isModuleBased
+          ? '/tasks/project/${project.id}'
+          : '/projects/custom/${project.id}'),
+      onFocus: pending.isEmpty ? null : () => TaskTimerLauncher.launch(context, ref, pending.first),
     );
   }
 
@@ -728,12 +530,4 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     );
   }
 
-  static Color _hexToColor(String hex) {
-    try {
-      final clean = hex.replaceAll('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return const Color(0xFF3B82F6);
-    }
-  }
 }

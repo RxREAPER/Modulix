@@ -22,9 +22,8 @@ import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
-import 'package:intl/intl.dart';
-import '../../data/subjects_metadata.dart';
 import '../../models/task_project.dart';
+import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../providers/quick_start_provider.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
@@ -852,78 +851,15 @@ class HomeProjectsCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ApplePressable(
-                    pressedScale: 0.92,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      ProjectSetupCatalogueSheet.show(context);
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0284C7) : AppTheme.accentPrimary,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.add_rounded, size: 13, color: Colors.white),
-                          SizedBox(width: 3),
-                          Text(
-                            'New',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ApplePressable(
-                    pressedScale: 0.92,
-                    onTap: () => context.push('/projects'),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : AppTheme.parchmentSurface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.10)
-                              : AppTheme.borderLight,
-                          width: 0.75,
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'View projects',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.inkForeground,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 9.5,
-                            color: AppTheme.inkForeground,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'Create project',
+                onPressed: () => ProjectSetupCatalogueSheet.show(context),
+                icon: const Icon(Icons.add_circle_outline_rounded),
+                color: AppTheme.accentPrimary,
+              ),
+              TextButton(
+                onPressed: () => context.push('/projects'),
+                child: const Text('See all'),
               ),
             ],
           ),
@@ -995,165 +931,15 @@ class HomeProjectsCard extends ConsumerWidget {
     required TasksHubState? state,
     required bool isDark,
   }) {
-    final meta = project.subjectId != null ? subjectMeta(project.subjectId!) : null;
-    final accent = meta?.accent ?? _hexToColor(project.colorHex);
-
-    final activeTasks = state?.activeTasksForProject(project.id) ?? const [];
-    final completedTasks = state?.completedTasksForProject(project.id) ?? const [];
-    final totalTasks = activeTasks.length + completedTasks.length;
-    final progress = totalTasks > 0 ? completedTasks.length / totalTasks : 0.0;
-
-    // Typographic countdown
-    String? countdownStr;
-    if (project.deadline != null) {
-      final now = DateTime.now();
-      final diff = project.deadline!.difference(now);
-      final days = diff.inDays;
-      final targetFormatted = DateFormat('MMM d').format(project.deadline!);
-      if (days > 1) {
-        final paceStr = project.perDayModules != null && project.perDayModules! > 0
-            ? ' · ${project.perDayModules} modules/day'
-            : '';
-        countdownStr = 'Target: $targetFormatted · $days days remaining$paceStr';
-      } else if (days == 1) {
-        countdownStr = 'Target: $targetFormatted · 1 day remaining';
-      } else if (days == 0) {
-        countdownStr = 'Target: Today · Due in ${diff.inHours.clamp(0, 24)}h';
-      } else {
-        countdownStr = 'Target: $targetFormatted · Past due';
-      }
-    } else if (project.perDayModules != null && project.perDayModules! > 0) {
-      countdownStr = 'Paced: ${project.perDayModules} modules/day';
-    }
-
-    return ApplePressable(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        if (project.isModuleBased) {
-          context.push('/tasks/project/${project.id}');
-        } else {
-          context.push('/projects/custom/${project.id}');
-        }
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.65)
-              : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-            width: 0.75,
-          ),
-        ),
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title & Icon Row (Tagless, less distracting)
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: accent.withValues(alpha: 0.30),
-                      width: 0.75,
-                    ),
-                  ),
-                  child: Icon(
-                    project.isModuleBased ? Icons.menu_book_rounded : Icons.star_rounded,
-                    size: 16,
-                    color: accent,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    project.name,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${(progress * 100).toInt()}%',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: accent,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 11,
-                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                ),
-              ],
-            ),
-
-            // Typographic countdown
-            if (countdownStr != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                countdownStr,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-
-            // Hairline progress bar & percentage
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: progress.clamp(0.0, 1.0),
-                minHeight: 3.5,
-                backgroundColor: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.06),
-                valueColor: AlwaysStoppedAnimation<Color>(accent),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
-              style: TextStyle(
-                fontSize: 11,
-                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
+    if (state == null) return const SizedBox.shrink();
+    return ProjectOverviewCard(
+      project: project,
+      state: state,
+      compact: true,
+      onOpen: () => context.push(project.isModuleBased
+          ? '/tasks/project/${project.id}'
+          : '/projects/custom/${project.id}'),
     );
-  }
-
-  Color _hexToColor(String hex) {
-    final clean = hex.replaceAll('#', '');
-    if (clean.length == 6) {
-      return Color(int.parse('0xFF$clean'));
-    } else if (clean.length == 8) {
-      return Color(int.parse('0x$clean'));
-    }
-    return const Color(0xFF6366F1);
   }
 }
 

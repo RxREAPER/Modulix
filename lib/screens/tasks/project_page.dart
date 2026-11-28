@@ -548,9 +548,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
-                                            project.unitName != null && project.unitName!.isNotEmpty
-                                                ? '${project.subjectName ?? "Project"} · ${project.unitName!}'
-                                                : (project.subjectName ?? 'Project'),
+                                            project.subjectName ?? 'Personal project',
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
@@ -609,7 +607,26 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                     const SizedBox(height: 16),
 
                                     // Inset Metrics Strip
-                                    _buildMetricsStrip(project, meta, isDark),
+                                    _buildMetricsStrip(project),
+                                    if (activeTasks.isNotEmpty) ...[
+                                      const SizedBox(height: 16),
+                                      Text('NEXT UP',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.6,
+                                            color: AppTheme.mutedText,
+                                          )),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        activeTasks.first.title,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.inkForeground,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -752,7 +769,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  title,
+                  'Project',
                   style: AppTheme.headingStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
@@ -764,7 +781,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  project?.unitName ?? 'Project tasks',
+                  project?.subjectName ?? 'Study plan',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -1001,121 +1018,53 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     );
   }
 
-  Widget _buildMetricsStrip(TaskProject project, SubjectMeta meta, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+  Widget _buildMetricsStrip(TaskProject project) {
+    Widget detail(IconData icon, String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.06) : AppTheme.borderLight,
-          width: 0.8,
-        ),
+        color: AppTheme.parchmentSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: TasksTheme.border, width: 0.8),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildMetricItem(
-              label: project.isModuleBased ? 'DAILY PACE' : 'STUDY MODE',
-              value: project.isModuleBased
-                  ? '${project.perDayModules ?? 2} modules/day'
-                  : 'Self Study',
-              icon: Icons.speed_rounded,
-              accent: meta.accent,
-              isDark: isDark,
+          Icon(icon, size: 15, color: TasksTheme.textSecondary),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(text, style: TextStyle(fontSize: 12, color: TasksTheme.textPrimary)),
           ),
-          const SizedBox(height: 12),
-          _buildMetricItem(
-              label: 'DEADLINE',
-              value: project.deadline != null
-                  ? DateFormat('dd MMM yyyy').format(project.deadline!)
-                  : 'Open-ended',
-              icon: Icons.event_rounded,
-              accent: meta.accent,
-              isDark: isDark,
-          ),
-          if (_sessionsFuture != null) ...[
-            const SizedBox(height: 12),
-            FutureBuilder<List<TimeLog>>(
-                future: _sessionsFuture,
-                builder: (context, snapshot) {
-                  int totalSecs = 0;
-                  if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-                    for (final log in snapshot.data!) {
-                      if (project.unitName != null && project.unitName!.isNotEmpty) {
-                        if (log.chapterName.toLowerCase().contains(project.unitName!.toLowerCase())) {
-                          totalSecs += log.durationSecs;
-                        }
-                      } else {
-                        totalSecs += log.durationSecs;
-                      }
-                    }
-                  }
-                  final hours = totalSecs ~/ 3600;
-                  final mins = (totalSecs % 3600) ~/ 60;
-                  final timeStr = hours > 0
-                      ? '${hours}h ${mins}m'
-                      : (mins > 0 ? '${mins}m' : '0m');
-
-                  return _buildMetricItem(
-                    label: 'STUDY LOGS',
-                    value: timeStr,
-                    icon: Icons.timer_outlined,
-                    accent: meta.accent,
-                    isDark: isDark,
-                  );
-                },
-            ),
-          ],
         ],
       ),
     );
-  }
 
-  Widget _buildMetricItem({
-    required String label,
-    required String value,
-    required IconData icon,
-    required Color accent,
-    required bool isDark,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                icon,
-                size: 13,
-                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                  ),
-                ),
-              ),
-            ],
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        detail(Icons.speed_rounded, project.isModuleBased
+            ? '${project.perDayModules ?? 2} modules/day'
+            : 'Personal project'),
+        detail(Icons.event_outlined, project.deadline != null
+            ? 'Due ${DateFormat('dd MMM yyyy').format(project.deadline!)}'
+            : 'No deadline'),
+        if (_sessionsFuture != null)
+          FutureBuilder<List<TimeLog>>(
+            future: _sessionsFuture,
+            builder: (context, snapshot) {
+              var totalSecs = 0;
+              for (final log in snapshot.data ?? <TimeLog>[]) {
+                if (project.unitName == null || project.unitName!.isEmpty ||
+                    log.chapterName.toLowerCase().contains(project.unitName!.toLowerCase())) {
+                  totalSecs += log.durationSecs;
+                }
+              }
+              final hours = totalSecs ~/ 3600;
+              final minutes = (totalSecs % 3600) ~/ 60;
+              return detail(Icons.timer_outlined, hours > 0 ? '${hours}h ${minutes}m focused' : '${minutes}m focused');
+            },
           ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppTheme.inkForeground,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 

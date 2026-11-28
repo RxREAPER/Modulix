@@ -38,6 +38,7 @@ class _ProjectSetupCatalogueSheetState
     extends ConsumerState<ProjectSetupCatalogueSheet> {
   // Mode: null | 'module' | 'self_study'
   String? _selectedMode;
+  bool _isModeExpanded = true;
 
   // Selections
   Subject? _selectedSubject;
@@ -352,6 +353,19 @@ class _ProjectSetupCatalogueSheetState
                   children: [
                     // Mode Selection
                     _buildSectionHeader('HOW WOULD YOU LIKE TO STUDY?'),
+                    if (_selectedMode != null && !_isModeExpanded)
+                      _buildCollapsedSummary(
+                        icon: _selectedMode == 'module'
+                            ? Icons.view_timeline_outlined
+                            : Icons.auto_stories_outlined,
+                        iconColor: AppTheme.accentPrimary,
+                        title: _selectedMode == 'module'
+                            ? 'From library'
+                            : 'My own plan',
+                        onChange: () => setState(() => _isModeExpanded = true),
+                        isDark: isDark,
+                      )
+                    else
                     Row(
                       children: [
                         Expanded(
@@ -376,7 +390,7 @@ class _ProjectSetupCatalogueSheetState
                       ],
                     ),
 
-                    if (_selectedMode != null) ...[
+                    if (_selectedMode != null && !_isModeExpanded) ...[
                       const SizedBox(height: 24),
 
                       // Step 2: Subject Selection
@@ -624,7 +638,7 @@ class _ProjectSetupCatalogueSheetState
                         const SizedBox(height: 24),
                         // Initial tasks creation section (Point 7)
                         _buildSectionHeader(
-                          'TASKS IN THIS TRACK',
+                          'STARTING TASKS',
                           optionalBadge: _initialCustomTasks.isNotEmpty
                               ? '${_initialCustomTasks.length} added'
                               : 'Optional',
@@ -1020,13 +1034,17 @@ class _ProjectSetupCatalogueSheetState
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() {
+          if (_selectedMode == mode) {
+            _isModeExpanded = false;
+            return;
+          }
           _selectedMode = mode;
-          _selectedSubject = null;
-          _selectedUnit = null;
-          _isGeneralStudy = false;
-          _isSubjectCollapsed = false;
-          _isUnitCollapsed = false;
-          _initialCustomTasks.clear();
+          _isModeExpanded = false;
+          if (mode == 'module' && _isGeneralStudy) {
+            _isGeneralStudy = false;
+            _isSubjectCollapsed = false;
+            _isUnitCollapsed = false;
+          }
         });
       },
       child: AnimatedContainer(
@@ -1079,218 +1097,208 @@ class _ProjectSetupCatalogueSheetState
 
   Widget _buildSubjectSelector(List<Subject> subjects, bool isDark) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_selectedMode == 'self_study')
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _buildChoiceChip(
-              icon: Icons.menu_book_rounded,
-              iconColor: const Color(0xFF10B981),
-              label: 'General Study',
-              isSelected: _isGeneralStudy,
-              isDark: isDark,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _isGeneralStudy = true;
-                  _selectedSubject = null;
-                  _selectedUnit = null;
-                  _isSubjectCollapsed = true;
-                  _isUnitCollapsed = false;
-                });
-              },
-            ),
+        if (_selectedMode == 'self_study') ...[
+          _buildChoiceChip(
+            icon: Icons.menu_book_rounded,
+            iconColor: AppTheme.accentPrimary,
+            label: 'General study',
+            isSelected: _isGeneralStudy,
+            isDark: isDark,
+            onTap: () => setState(() {
+              _isGeneralStudy = true;
+              _selectedSubject = null;
+              _selectedUnit = null;
+              _isSubjectCollapsed = true;
+              _isUnitCollapsed = false;
+            }),
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: subjects.map((sub) {
-            final isSelected = !_isGeneralStudy && _selectedSubject?.id == sub.id;
-            final meta = subjectMeta(sub.id);
-            return _buildChoiceChip(
-              icon: meta.icon,
-              iconColor: meta.accent,
-              label: sub.displayName,
-              isSelected: isSelected,
-              isDark: isDark,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _isGeneralStudy = false;
-                  _selectedSubject = sub;
-                  _selectedUnit = null;
-                  _isSubjectCollapsed = true;
-                  _isUnitCollapsed = false;
-                });
-              },
-            );
-          }).toList(),
+          const SizedBox(height: 8),
+        ],
+        OutlinedButton.icon(
+          onPressed: subjects.isEmpty ? null : () => _chooseSubject(subjects),
+          icon: const Icon(Icons.search_rounded, size: 20),
+          label: Text(subjects.isEmpty ? 'Loading subjects…' : 'Choose a subject'),
         ),
       ],
     );
   }
 
-  Widget _buildUnitSelector(bool isDark) {
-    if (_isGeneralStudy) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.05) : AppTheme.parchmentSurface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-          ),
-        ),
-        child: Text(
-          'General Study covers non-curriculum topics, reading, and self-paced work.',
-          style: TextStyle(
-            fontSize: 13,
-            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-          ),
-        ),
-      );
-    }
-
-    final chapters = _selectedSubject?.chapters ?? [];
-    if (chapters.isEmpty) {
-      return Text(
-        'No units available for this subject',
-        style: TextStyle(
-          fontSize: 13,
-          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-        ),
-      );
-    }
-
-    // Module Mode: Actively show module count under each unit (Point 6)
-    if (_selectedMode == 'module') {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: chapters.map((ch) {
-          final isSelected = _selectedUnit?.name == ch.name;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: ApplePressable(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _selectedUnit = ch;
-                  _isUnitCollapsed = true;
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.accentPrimary.withValues(alpha: 0.08)
-                      : (isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.parchmentSurface),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppTheme.accentPrimary
-                        : (isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight),
-                    width: isSelected ? 1.4 : 0.8,
+  Future<void> _chooseSubject(List<Subject> subjects) async {
+    var query = '';
+    final chosen = await showModalBottomSheet<Subject>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final matches = subjects.where((subject) =>
+              subject.displayName.toLowerCase().contains(query.toLowerCase())).toList();
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(sheetContext).bottom),
+            decoration: BoxDecoration(
+              color: TasksTheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Choose a subject', style: TasksTheme.headlineMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (value) => setSheetState(() => query = value.trim()),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'Search subjects',
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected
-                              ? AppTheme.accentPrimary
-                              : (isDark ? Colors.white30 : Colors.black26),
-                          width: 1.5,
-                        ),
-                        color: isSelected ? AppTheme.accentPrimary : Colors.transparent,
-                      ),
-                      child: isSelected
-                          ? const Icon(Icons.check, size: 12, color: Colors.white)
-                          : null,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            ch.name,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                              color: isDark ? Colors.white : AppTheme.inkForeground,
-                            ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: matches.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24),
+                            child: Text('No subjects found.'),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: matches.length,
+                            itemBuilder: (context, index) {
+                              final subject = matches[index];
+                              final meta = subjectMeta(subject.id);
+                              return Material(
+                                color: Colors.transparent,
+                                child: ListTile(
+                                leading: Icon(meta.icon, color: meta.accent),
+                                title: Text(subject.displayName),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => Navigator.pop(sheetContext, subject),
+                                ),
+                              );
+                            },
                           ),
-                          const SizedBox(height: 2),
-                          // Actively showing module number & count under each unit (Point 6)
-                          Text(
-                            '${ch.videos.length} Video Modules',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: isSelected
-                                  ? AppTheme.accentPrimary
-                                  : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
-        }).toList(),
-      );
-    }
+        },
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() {
+      _isGeneralStudy = false;
+      _selectedSubject = chosen;
+      _selectedUnit = null;
+      _isSubjectCollapsed = true;
+      _isUnitCollapsed = false;
+    });
+  }
 
-    // Self Study Mode: Strictly NO module numbers anywhere (Point 7)
+  Widget _buildUnitSelector(bool isDark) {
+    if (_isGeneralStudy) {
+      return Text('You can add any topics to this project.',
+          style: TextStyle(color: AppTheme.mutedText, fontSize: 13));
+    }
+    final chapters = _selectedSubject?.chapters ?? [];
+    if (chapters.isEmpty) {
+      return Text('No units available for this subject',
+          style: TextStyle(color: AppTheme.mutedText, fontSize: 13));
+    }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _buildChoiceChip(
-            label: 'Skip Unit / Entire Subject',
-            isSelected: _selectedUnit == null,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() {
-                _selectedUnit = null;
-                _isUnitCollapsed = true;
-              });
-            },
+        OutlinedButton.icon(
+          onPressed: () => _chooseUnit(chapters),
+          icon: const Icon(Icons.search_rounded, size: 20),
+          label: const Text('Choose a unit'),
+        ),
+        if (_selectedMode == 'self_study')
+          TextButton(
+            onPressed: () => setState(() {
+              _selectedUnit = null;
+              _isUnitCollapsed = true;
+            }),
+            child: const Text('Use entire subject'),
           ),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: chapters.map((ch) {
-            final isSelected = _selectedUnit?.name == ch.name;
-            // Strictly unit name only, NO module number or count!
-            return _buildChoiceChip(
-              label: ch.name,
-              isSelected: isSelected,
-              isDark: isDark,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _selectedUnit = ch;
-                  _isUnitCollapsed = true;
-                });
-              },
-            );
-          }).toList(),
-        ),
       ],
     );
+  }
+
+  Future<void> _chooseUnit(List<Chapter> chapters) async {
+    var query = '';
+    final chosen = await showModalBottomSheet<Chapter>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final matches = chapters.where((chapter) =>
+              chapter.name.toLowerCase().contains(query.toLowerCase())).toList();
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(sheetContext).bottom),
+            decoration: BoxDecoration(
+              color: TasksTheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Choose a unit', style: TasksTheme.headlineMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (value) => setSheetState(() => query = value.trim()),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'Search units',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: matches.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24),
+                            child: Text('No units found.'),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: matches.length,
+                            itemBuilder: (context, index) {
+                              final chapter = matches[index];
+                              return Material(
+                                color: Colors.transparent,
+                                child: ListTile(
+                                title: Text(chapter.name),
+                                subtitle: _selectedMode == 'module'
+                                    ? Text('${chapter.videos.length} videos')
+                                    : null,
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                                onTap: () => Navigator.pop(sheetContext, chapter),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() {
+      _selectedUnit = chosen;
+      _isUnitCollapsed = true;
+    });
   }
 
   Widget _buildChoiceChip({
