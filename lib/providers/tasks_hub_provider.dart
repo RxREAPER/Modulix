@@ -269,13 +269,15 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     // Bidirectional sync with curriculum video and daily tasks if linked
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
+      final editionTag = existing.tags.where((tag) => tag.startsWith('modulix:edition:')).firstOrNull;
+      final editionId = editionTag?.substring('modulix:edition:'.length);
       try {
         if (willBeDone) {
-          await ref.read(appStateProvider.notifier).markVideoComplete(mId);
+          await ref.read(appStateProvider.notifier).markVideoComplete(mId, editionId: editionId);
           await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
           await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
         } else {
-          await ref.read(appStateProvider.notifier).markVideoIncomplete(mId);
+          await ref.read(appStateProvider.notifier).markVideoIncomplete(mId, editionId: editionId);
           await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_$mId');
           await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(mId);
         }
@@ -298,8 +300,10 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
 
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
+      final editionTag = existing.tags.where((tag) => tag.startsWith('modulix:edition:')).firstOrNull;
+      final editionId = editionTag?.substring('modulix:edition:'.length);
       try {
-        await ref.read(appStateProvider.notifier).markVideoComplete(mId);
+        await ref.read(appStateProvider.notifier).markVideoComplete(mId, editionId: editionId);
         await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
         await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
       } catch (_) {}
@@ -340,7 +344,14 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final projId = _generateId('proj');
     final now = DateTime.now();
     final today = MetricsService.studyDayDate(dayStartHour, now);
-    final pace = perDayModules > 0 ? perDayModules : 1;
+    final completedVideos = ref.read(appStateProvider).valueOrNull?.currentEdition.completedVideos ?? const {};
+    final editionId = ref.read(appStateProvider).valueOrNull?.activeEdition ?? 'marrow_8';
+    final remaining = videos.where((v) => !completedVideos.containsKey(v.id)).length;
+    final deadlineDay = deadline == null ? null : DateTime(deadline.year, deadline.month, deadline.day);
+    final days = deadlineDay == null ? 0 : deadlineDay.difference(today).inDays + 1;
+    final pace = days > 0 && remaining > 0
+        ? (remaining / days).ceil()
+        : (perDayModules > 0 ? perDayModules : 1);
 
     final project = TaskProject(
       id: projId,
@@ -357,11 +368,14 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
 
     // Build tasks scheduled across days
     final newTasks = <TaskItem>[];
+    var pendingIndex = 0;
     for (int i = 0; i < videos.length; i++) {
       final v = videos[i];
-      final dayOffset = i ~/ pace;
-      final taskDueDate = today.add(Duration(days: dayOffset));
       final int estMins = v.totalMinutes.round() > 0 ? v.totalMinutes.round() : 25;
+      final completion = completedVideos[v.id];
+      final completed = completedVideos.containsKey(v.id);
+      final completedAt = completion is String ? DateTime.tryParse(completion) : null;
+      final taskDueDate = completed ? null : today.add(Duration(days: pendingIndex++ ~/ pace));
 
       newTasks.add(
         TaskItem(
@@ -373,6 +387,9 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
           priority: TaskItemPriority.p3medium,
           estimatedMinutes: estMins,
           moduleId: v.id,
+          tags: ['modulix:edition:$editionId'],
+          isCompleted: completed,
+          completedAt: completed ? (completedAt ?? now) : null,
           createdAt: now,
           updatedAt: now,
         ),
@@ -472,6 +489,68 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       }
       rethrow;
     }
+  }
+
+  /// Mirrors curriculum completion into linked project tasks without calling
+  /// back into curriculum state. Untagged older tasks have no reliable edition
+  /// identity, so they are not changed when a curriculum video is toggled.
+  Future<void> syncVideoCompletion(Iterable<String> videoIds, String editionId, bool completed) async {
+    final current = state.value;
+    if (current == null) return;
+    final ids = videoIds.toSet();
+    final now = DateTime.now();
+    final updates = <String, TaskItem>{};
+    for (final task in current.tasks) {
+      if (task.moduleId == null || !ids.contains(task.moduleId) || task.isCompleted == completed) continue;
+      final editionTags = task.tags.where((tag) => tag.startsWith('modulix:edition:'));
+      if (!editionTags.contains('modulix:edition:$editionId')) continue;
+      updates[task.id] = task.copyWith(isCompleted: completed, completedAt: completed ? now : null, updatedAt: now);
+    }
+    if (updates.isEmpty) return;
+    final db = await DatabaseService.instance.database;
+    await db.transaction((txn) async {
+      for (final task in updates.values) {
+        await txn.update('task_items', task.toMap(), where: 'id = ?', whereArgs: [task.id]);
+      }
+    });
+    final latest = state.value;
+    if (latest != null) {
+      state = AsyncData(latest.copyWith(tasks: [for (final task in latest.tasks) updates[task.id] ?? task]));
+    }
+  }
+
+  /// Applies a new pace only when the user explicitly chooses to reschedule.
+  Future<void> updateProjectAndReschedule(TaskProject project) async {
+    final previous = state.value;
+    if (previous == null) return;
+    final today = MetricsService.studyDayDate(previous.dayStartHour);
+    final pace = math.max(1, project.perDayModules ?? 1);
+    final pending = previous.tasks.where((task) =>
+        task.projectId == project.id && !task.isCompleted && task.moduleId != null).toList()
+      ..sort((a, b) {
+        final byDate = (a.dueDate ?? a.createdAt).compareTo(b.dueDate ?? b.createdAt);
+        return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
+      });
+    final updates = <String, TaskItem>{};
+    for (var i = 0; i < pending.length; i++) {
+      updates[pending[i].id] = pending[i].copyWith(
+        dueDate: today.add(Duration(days: i ~/ pace)),
+        updatedAt: DateTime.now(),
+      );
+    }
+    final db = await DatabaseService.instance.database;
+    await db.transaction((txn) async {
+      await txn.update('task_projects', project.toMap(), where: 'id = ?', whereArgs: [project.id]);
+      for (final task in updates.values) {
+        await txn.update('task_items', task.toMap(), where: 'id = ?', whereArgs: [task.id]);
+      }
+    });
+    final latest = state.value;
+    if (latest == null) return;
+    state = AsyncData(latest.copyWith(
+      projects: [for (final p in latest.projects) if (p.id == project.id) project else p],
+      tasks: [for (final task in latest.tasks) updates[task.id] ?? task],
+    ));
   }
 
   Future<void> toggleArchiveProject(String projectId) async {

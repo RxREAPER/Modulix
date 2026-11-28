@@ -6,6 +6,7 @@ import 'package:modulix/models/task_item.dart';
 import 'package:modulix/models/task_project.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
+import 'package:modulix/screens/analytics/projects_analytics_page.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
 import 'package:modulix/widgets/tasks/tasks_quick_add_sheet.dart';
 
@@ -28,6 +29,29 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Project progress counts active project tasks and shows the subject', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime(2026, 1, 1);
+    final project = TaskProject(id: 'active', name: 'Renal', subjectName: 'Pathology', createdAt: now);
+    final archived = TaskProject(id: 'archived', name: 'Old', isArchived: true, createdAt: now);
+    final notifier = _MockTasksHubNotifier(TasksHubState(
+      projects: [project, archived],
+      tasks: [
+        TaskItem(id: 'done', title: 'Finished', projectId: 'active', isCompleted: true, createdAt: now, updatedAt: now),
+        TaskItem(id: 'pending', title: 'Next', projectId: 'active', createdAt: now, updatedAt: now),
+        TaskItem(id: 'old', title: 'Archived task', projectId: 'archived', createdAt: now, updatedAt: now),
+      ],
+    ));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      child: const MaterialApp(home: ProjectsAnalyticsPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('1 active · 1 of 2 tasks complete'), findsOneWidget);
+    expect(find.text('Pathology'), findsOneWidget);
+    expect(find.text('Old'), findsNothing);
+  });
 
   testWidgets('Editing a task preserves its existing details', (tester) async {
     SharedPreferences.setMockInitialValues({});

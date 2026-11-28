@@ -321,6 +321,9 @@ class AppState {
     return withEdition(activeEdition, updated);
   }
 
+  AppState updateEdition(String editionId, EditionState Function(EditionState) updater) =>
+      withEdition(editionId, updater(editions[editionId] ?? const EditionState()));
+
   Map<String, dynamic> toJson() => {
         'onboardingDone': onboardingDone,
         'doctorName': doctorName,

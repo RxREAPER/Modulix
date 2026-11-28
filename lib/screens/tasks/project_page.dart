@@ -6,10 +6,8 @@ import 'package:intl/intl.dart';
 import '../../data/subjects_metadata.dart';
 import '../../models/task_item.dart';
 import '../../models/task_project.dart';
-import '../../models/time_log.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../services/database_service.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
@@ -32,22 +30,7 @@ class ProjectPage extends ConsumerStatefulWidget {
 }
 
 class _ProjectPageState extends ConsumerState<ProjectPage> {
-  Future<List<TimeLog>>? _sessionsFuture;
   final Set<String> _animatingTaskIds = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSessions();
-  }
-
-  void _loadSessions() {
-    final state = ref.read(tasksHubProvider).valueOrNull;
-    final project = state?.projects.where((p) => p.id == widget.projectId).firstOrNull;
-    if (project != null && project.subjectId != null) {
-      _sessionsFuture = DatabaseService.instance.getTimeLogsForSubject(project.subjectId!);
-    }
-  }
 
   Future<void> _handleToggle(String taskId) async {
     setState(() => _animatingTaskIds.add(taskId));
@@ -77,6 +60,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     DateTime? deadline = project.deadline;
     int pace = project.perDayModules ?? 2;
     bool showNameError = false;
+    bool reschedule = false;
     final isDark = AppTheme.current.isDark;
 
     showModalBottomSheet(
@@ -363,6 +347,15 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       ],
                     ),
                   ),
+                  if (project.isModuleBased && pace != (project.perDayModules ?? 2))
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: reschedule,
+                      onChanged: (value) => setSheetState(() => reschedule = value ?? false),
+                      title: Text('Reschedule remaining modules', style: TasksTheme.bodySmall),
+                      subtitle: Text('Updates their dates using the new daily pace.', style: TasksTheme.bodySmall),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
                   const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
@@ -379,7 +372,12 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                           deadline: deadline,
                           perDayModules: pace,
                         );
-                        await ref.read(tasksHubProvider.notifier).updateProject(updated);
+                        final notifier = ref.read(tasksHubProvider.notifier);
+                        if (reschedule && project.isModuleBased && pace != (project.perDayModules ?? 2)) {
+                          await notifier.updateProjectAndReschedule(updated);
+                        } else {
+                          await notifier.updateProject(updated);
+                        }
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
                       child: Container(
@@ -1069,22 +1067,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
         detail(Icons.event_outlined, project.deadline != null
             ? 'Due ${DateFormat('dd MMM yyyy').format(project.deadline!)}'
             : 'No deadline'),
-        if (_sessionsFuture != null)
-          FutureBuilder<List<TimeLog>>(
-            future: _sessionsFuture,
-            builder: (context, snapshot) {
-              var totalSecs = 0;
-              for (final log in snapshot.data ?? <TimeLog>[]) {
-                if (project.unitName == null || project.unitName!.isEmpty ||
-                    log.chapterName.toLowerCase().contains(project.unitName!.toLowerCase())) {
-                  totalSecs += log.durationSecs;
-                }
-              }
-              final hours = totalSecs ~/ 3600;
-              final minutes = (totalSecs % 3600) ~/ 60;
-              return detail(Icons.timer_outlined, hours > 0 ? '${hours}h ${minutes}m focused' : '${minutes}m focused');
-            },
-          ),
+
       ],
     );
   }

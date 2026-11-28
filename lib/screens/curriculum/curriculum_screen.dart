@@ -7,7 +7,6 @@ import '../../providers/curriculum_sort_provider.dart';
 import '../../models/syllabus.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/curriculum/curriculum_search_bar.dart';
-import '../../widgets/curriculum/study_plan_banner.dart';
 import '../../widgets/curriculum/modern_subject_folder_card.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/apple_pressable.dart';
@@ -83,7 +82,6 @@ class CurriculumScreen extends ConsumerWidget {
           onRetry: () => ref.refresh(activeSyllabusProvider),
         ),
         data: (subjects) {
-          final plan = appState?.currentEdition.plan;
 
           // Prepare sorted subjects
           final sortedSubjects = List<Subject>.from(subjects);
@@ -121,8 +119,12 @@ class CurriculumScreen extends ConsumerWidget {
 
                     const SizedBox(height: 16),
 
-                    // 2. Animated Configure Study Plan Banner
-                    plan != null ? StudyPlanBanner(plan: plan) : const SizedBox.shrink(),
+                    // Library-based plans are created and managed as projects.
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/projects'),
+                      icon: const Icon(Icons.folder_outlined),
+                      label: const Text('Study projects'),
+                    ),
 
                     // In-Situ Feature Hint Box: 19 MBBS Subjects & Editions
                     const InSituHintPill(

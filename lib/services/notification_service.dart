@@ -615,7 +615,7 @@ class NotificationService {
       await scheduleDailyStudyReminder(
         time: TimeOfDay(hour: hour, minute: minute),
         doctorName: state.doctorName,
-        subjectName: state.currentEdition.plan.targetSubject,
+        subjectName: '',
       );
     } else {
       await _safeCancel(idStudyReminder);

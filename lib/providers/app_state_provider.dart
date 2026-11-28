@@ -10,6 +10,7 @@ import '../services/metrics_service.dart';
 import '../services/sync_service.dart';
 import '../theme/modulix_theme.dart';
 import '../theme/app_theme.dart';
+import 'tasks_hub_provider.dart';
 
 // ─── App State ───────────────────────────────────────────────────────────────
 
@@ -210,8 +211,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
   }
 
   // Video completion
-  Future<void> markVideoComplete(String videoId) async {
-    await _update((s) => s.updateCurrentEdition((e) {
+  Future<void> markVideoComplete(String videoId, {String? editionId}) async {
+    await _update((s) => s.updateEdition(editionId ?? s.activeEdition, (e) {
           final updated = Map<String, dynamic>.from(e.completedVideos);
           if (updated.containsKey(videoId)) return e;
           updated[videoId] = DateTime.now().toIso8601String();
@@ -223,6 +224,7 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
 
           return e.copyWith(completedVideos: updated, dailyHistory: history);
         }));
+    await _syncProjectVideos([videoId], true, editionId: editionId);
     // Smart streak suppression update
     if (state.value != null) {
       unawaited(NotificationService.instance.syncAllReminders(state.value!, hasStudiedToday: true));
@@ -234,8 +236,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     );
   }
 
-  Future<void> markVideoIncomplete(String videoId) async {
-    await _update((s) => s.updateCurrentEdition((e) {
+  Future<void> markVideoIncomplete(String videoId, {String? editionId}) async {
+    await _update((s) => s.updateEdition(editionId ?? s.activeEdition, (e) {
           final updated = Map<String, dynamic>.from(e.completedVideos);
           final wasCompleted = updated.remove(videoId) != null;
           // Decrement daily history
@@ -252,6 +254,7 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
           }
           return e.copyWith(completedVideos: updated);
         }));
+    await _syncProjectVideos([videoId], false, editionId: editionId);
   }
 
   // QBank completion
@@ -338,6 +341,7 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
             bulkCompletedChapters: chapters,
           );
         }));
+    await _syncProjectVideos(videoIds, true);
   }
 
   Future<void> unmarkVideosBulk(List<String> videoIds,
@@ -356,6 +360,14 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
             bulkCompletedChapters: chapters,
           );
         }));
+    await _syncProjectVideos(videoIds, false);
+  }
+
+  Future<void> _syncProjectVideos(Iterable<String> ids, bool completed, {String? editionId}) async {
+    final edition = editionId ?? state.valueOrNull?.activeEdition;
+    if (edition == null) return;
+    await ref.read(tasksHubProvider.future);
+    await ref.read(tasksHubProvider.notifier).syncVideoCompletion(ids, edition, completed);
   }
 
   // Bulk QBank completion

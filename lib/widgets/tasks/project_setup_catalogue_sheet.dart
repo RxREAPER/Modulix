@@ -71,8 +71,11 @@ class _ProjectSetupCatalogueSheetState
 
   String _formatDynamicGuide() {
     if (_selectedMode != 'module' || _selectedUnit == null) return '';
-    final totalModules = _selectedUnit!.videos.length;
-    if (totalModules == 0) return 'No video modules in this unit';
+    final videos = _selectedUnit!.videos;
+    if (videos.isEmpty) return 'No video modules in this unit';
+    final completed = ref.read(appStateProvider).valueOrNull?.currentEdition.completedVideos ?? const {};
+    final totalModules = videos.where((video) => !completed.containsKey(video.id)).length;
+    if (totalModules == 0) return 'All modules in this unit are complete';
 
     final dayStartHour =
         ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../models/task_item.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/daily_tasks_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../providers/syllabus_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/leaderboard_provider.dart';
@@ -21,7 +19,6 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
-import '../../widgets/analytics/progress_radial_gauge.dart';
 import '../../widgets/analytics/concentric_donut_indicator.dart';
 import '../../widgets/analytics/animated_trophy.dart';
 
@@ -67,7 +64,6 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final appStateAsync = ref.watch(appStateProvider);
-    final syllabusAsync = ref.watch(activeSyllabusProvider);
     final timeLogs = ref.watch(timeLogsProvider);
     final tasksHubState = ref.watch(tasksHubProvider).valueOrNull;
     final dailyTasksState = ref.watch(dailyTasksProvider);
@@ -75,7 +71,6 @@ class AnalyticsScreen extends ConsumerWidget {
     final dailyStanding = leaderboardState.userDailyStanding;
 
     final appState = appStateAsync.value;
-    final subjects = syllabusAsync.value ?? [];
 
     if (appStateAsync.isLoading) {
       return Scaffold(
@@ -105,55 +100,10 @@ class AnalyticsScreen extends ConsumerWidget {
     }
 
     final edition = appState.currentEdition;
-    final plan = edition.plan;
     final streak = MetricsService.computeStreak(
       edition.dailyHistory,
       dayStartHour: appState.dayStartHour,
     );
-
-    // ── 1. Study Plan Summary ──────────────────────────────────────────────
-    int planTotalVideos = 0;
-    int planCompletedVideos = 0;
-    String planSubjectName = plan.targetSubject;
-
-    for (final s in subjects) {
-      if (s.id == plan.targetSubject) {
-        planSubjectName = s.name;
-        for (final ch in s.chapters) {
-          if (plan.targetUnits.isNotEmpty &&
-              !plan.targetUnits.contains(ch.name)) {
-            continue;
-          }
-          planTotalVideos += ch.videos.length;
-          for (final v in ch.videos) {
-            if (edition.completedVideos.containsKey(v.id)) {
-              planCompletedVideos++;
-            }
-          }
-        }
-      }
-    }
-    final double planProgress =
-        planTotalVideos > 0 ? (planCompletedVideos / planTotalVideos) : 0.0;
-
-    final String planPacingStatus;
-    if (plan.isConfigured) {
-      final remaining = planTotalVideos - planCompletedVideos;
-      final eta = MetricsService.calculateETA(
-        remaining > 0 ? remaining : 0,
-        plan.videosPerDay ?? 4,
-        plan.targetDate,
-      );
-      if (eta.isOverdue) {
-        planPacingStatus = 'Overdue';
-      } else if (!eta.isOnTrack) {
-        planPacingStatus = 'Behind pace';
-      } else {
-        planPacingStatus = 'On track';
-      }
-    } else {
-      planPacingStatus = '';
-    }
 
     // ── 2. Focus Timer Summary (Today) ─────────────────────────────────────
     final effectiveTodayStart =
@@ -309,24 +259,9 @@ class AnalyticsScreen extends ConsumerWidget {
 
             const SizedBox(height: 22),
 
-            // ── ZONE 2: Module Planner & Focus Tasks Hub ───────────────────
-            // 1. Module Planner Hero Card (Reference Image 2 & 3 style)
-            _ModulePlannerHeroCard(
+            _ProjectsProgressCard(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsModuleHub),
-              subjectName: plan.isConfigured
-                  ? planSubjectName
-                  : 'No Plan Configured',
-              progress: plan.isConfigured ? planProgress : 0.0,
-              completedVideos: plan.isConfigured ? planCompletedVideos : 0,
-              totalVideos: plan.isConfigured ? planTotalVideos : 0,
-              dailyTarget: plan.isConfigured
-                  ? '${plan.videosPerDay ?? 0} vids'
-                  : '--',
-              deadline: plan.isConfigured
-                  ? DateFormat('d MMM').format(DateTime.tryParse(plan.targetDate) ?? DateTime.now())
-                  : '--',
-              isConfigured: plan.isConfigured,
-              pacingStatus: planPacingStatus,
+              state: tasksHubState,
               onTap: () => context.push('/analytics/plan-insights'),
             ),
 
@@ -459,7 +394,7 @@ class _AnalyticsColdStartBanner extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Start a focus timer or configure your study plan to track real-time study streaks, daily pace, and syllabus completion.',
+            'Start a focus session or create a project to track your progress.',
             style: TextStyle(
               fontSize: 13.0,
               fontWeight: FontWeight.w400,
@@ -680,244 +615,40 @@ class _HeroMomentumHeader extends StatelessWidget {
   }
 }
 
-// ── Zone 2: Module Planner Hero Card (Reference Image 2 & 3) ───────────────────
-class _ModulePlannerHeroCard extends StatelessWidget {
-  final String subjectName;
-  final double progress;
-  final int completedVideos;
-  final int totalVideos;
-  final String dailyTarget;
-  final String deadline;
-  final bool isConfigured;
-  final String pacingStatus;
+class _ProjectsProgressCard extends StatelessWidget {
+  const _ProjectsProgressCard({super.key, required this.state, required this.onTap});
+  final TasksHubState? state;
   final VoidCallback onTap;
-
-  const _ModulePlannerHeroCard({
-    super.key,
-    required this.subjectName,
-    required this.progress,
-    required this.completedVideos,
-    required this.totalVideos,
-    required this.dailyTarget,
-    required this.deadline,
-    required this.isConfigured,
-    this.pacingStatus = 'On track',
-    required this.onTap,
-  });
 
   @override
   Widget build(BuildContext context) {
-    final percent = (progress * 100).round();
-    return ApplePressable(
-      onTap: onTap,
-      pressedScale: 0.98,
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFF0284C7), // Sky 600
-              Color(0xFF2563EB), // Blue 600
-              Color(0xFF3730A3), // Indigo 800
+    final active = state?.activeProjects ?? [];
+    final ids = active.map((p) => p.id).toSet();
+    final tasks = state?.tasks.where((t) => ids.contains(t.projectId)).toList() ?? [];
+    final done = tasks.where((t) => t.isCompleted).length;
+    final progress = tasks.isEmpty ? 0.0 : done / tasks.length;
+    return Material(
+      color: AppTheme.cardBackground,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('Projects', style: AppTheme.headingStyle(fontSize: 22))),
+              Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
+            ]),
+            const SizedBox(height: 8),
+            Text(active.isEmpty ? 'Track your projects here' : '${active.length} active · $done of ${tasks.length} tasks complete',
+                style: TextStyle(color: AppTheme.mutedText, fontSize: 13)),
+            if (tasks.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 5, color: AppTheme.accentPrimary, backgroundColor: AppTheme.accentPrimary.withValues(alpha: 0.12))),
             ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.28),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Category Label + Target Count Pill
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.track_changes_rounded, size: 14, color: Colors.white),
-                      SizedBox(width: 5),
-                      Text(
-                        'Module Plan Progress',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    isConfigured ? '$completedVideos/$totalVideos Vids' : 'Setup',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Middle: Subject Name + Radial Progress Gauge
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        subjectName,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isConfigured
-                            ? '$percent% complete${pacingStatus.isNotEmpty ? ' · $pacingStatus' : ''}'
-                            : 'No plan active · Tap to configure target',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                ProgressRadialGauge(
-                  progress: progress,
-                  size: 52,
-                  strokeWidth: 5.0,
-                  progressColor: Colors.white,
-                  trackColor: Colors.white.withValues(alpha: 0.25),
-                  percentageStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    fontFamily: 'monospace',
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 18),
-            Container(
-              height: 1,
-              color: Colors.white.withValues(alpha: 0.18),
-            ),
-            const SizedBox(height: 14),
-
-            // Bottom stats & CTA
-            Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DAILY TARGET',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: Colors.white.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      dailyTarget,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 24),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DEADLINE',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: Colors.white.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      deadline,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.20),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Insights',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 10,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ]),
         ),
       ),
     );
@@ -1578,7 +1309,10 @@ class _SubjectMasteryHeroBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         '19-Subject Mastery',
@@ -1588,7 +1322,6 @@ class _SubjectMasteryHeroBanner extends StatelessWidget {
                           color: AppTheme.inkForeground,
                         ),
                       ),
-                      const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(

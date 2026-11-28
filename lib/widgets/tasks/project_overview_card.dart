@@ -69,6 +69,13 @@ class ProjectOverviewCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (project.subjectName?.trim().isNotEmpty == true) ...[
+                        Text(project.subjectName!.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TasksTheme.bodySmall),
+                        const SizedBox(height: 4),
+                      ],
                       Text(project.displayName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -78,7 +85,7 @@ class ProjectOverviewCard extends StatelessWidget {
                               height: 1.1)),
                       const SizedBox(height: 7),
                       Text(
-                        '${total == 0 ? 'No tasks yet' : '${completed.length} of $total done'}${project.deadline == null ? '' : ' · Due ${DateFormat('d MMM').format(project.deadline!)}'}',
+                        '${total == 0 ? 'No tasks yet' : '${completed.length} of $total done · ${(progress * 100).round()}%'}${project.deadline == null ? '' : ' · Due ${DateFormat('d MMM').format(project.deadline!)}'}',
                         style: TasksTheme.bodySmall,
                       ),
                       const SizedBox(height: 9),
@@ -93,10 +100,6 @@ class ProjectOverviewCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
-                Text('${(progress * 100).round()}%',
-                    style: TasksTheme.bodySmall
-                        .copyWith(color: color, fontWeight: FontWeight.w700)),
               ],
             ),
           ),

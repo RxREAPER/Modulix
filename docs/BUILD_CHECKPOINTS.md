@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-190]` — Project-based study planning and progress
+- **Category:** Projects / Progress / Timer
+- **Files:** Project, Tasks, Library and Progress screens and providers; timer picker; curriculum completion; guide, tour, notifications, project workflow tests, checkpoint ledger.
+- **Summary:** Replaced legacy planner entry points with Projects; added subject labels and project-based progress; linked project task selection to the timer; preserved existing video completion and deadline pacing for new library projects; added opt-in rescheduling and edition-aware completion synchronization. Previous plan data remains stored but is not imported. Removed a misleading subject-wide focus-time figure from project details.
+- **Verification:** Flutter analysis passed. Focused project workflow, project analytics and timer tests passed. The initial Projects progress overview was inspected on the connected phone; later schedule, edition synchronization and card refinements await hot reload after the phone disconnected.
+- **Status:** Partial device verification; pending hot reload and APK build.
+
 ### `[CKPT-189]` — Project setup typography and icons
 - **Category:** UI / UX
 - **Files:** Project setup sheet, project icon assets, asset manifest, About screen, checkpoint ledger.

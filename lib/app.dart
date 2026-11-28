@@ -10,15 +10,13 @@ import 'screens/home/home_screen.dart';
 import 'screens/curriculum/curriculum_screen.dart';
 import 'screens/curriculum/subject_screen.dart';
 import 'screens/curriculum/chapter_screen.dart';
-import 'screens/curriculum/module_tasks_screen.dart';
 import 'screens/curriculum/subject_analytics_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
-import 'screens/analytics/study_plan_analytics_page.dart';
+import 'screens/analytics/projects_analytics_page.dart';
 import 'screens/analytics/focus_timer_analytics_page.dart';
 import 'screens/analytics/daily_tasks_analytics_page.dart';
 import 'screens/analytics/subject_mastery_analytics_page.dart';
 import 'screens/analytics/leaderboard_screen.dart';
-import 'screens/plan/plan_screen.dart';
 import 'screens/auth/auth_screen.dart';
 import 'screens/planner/planner_screen.dart';
 import 'screens/daily_tasks/daily_tasks_screen.dart';
@@ -191,7 +189,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'plan-insights',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
-                      child: const StudyPlanAnalyticsPage(),
+                      child: const ProjectsAnalyticsPage(),
                     ),
                   ),
                   GoRoute(
@@ -425,22 +423,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: '/plan',
-        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-          state: state,
-          child: const PlanScreen(),
-        ),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: '/module-tasks',
-        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-          state: state,
-          child: const ModuleTasksScreen(),
-        ),
-      ),
+      GoRoute(path: '/plan', redirect: (_, __) => '/projects'),
+      GoRoute(path: '/module-tasks', redirect: (_, __) => '/projects'),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: '/daily-tasks',

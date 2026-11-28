@@ -268,7 +268,7 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Study Projects (${activeProjects.length})',
+                      'Projects (${activeProjects.length})',
                       style: AppTheme.headingStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -276,7 +276,7 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                       ),
                     ),
                     ApplePressable(
-                      onTap: () => context.push('/daily-tasks'),
+                      onTap: () => context.push('/projects'),
                       child: Text(
                         'Manage →',
                         style: TextStyle(
@@ -303,7 +303,7 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      'No study projects active · Set up a project in Daily tasks',
+                      'No active projects yet',
                       style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText),
                     ),
                   )

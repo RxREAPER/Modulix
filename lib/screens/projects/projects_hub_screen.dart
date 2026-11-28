@@ -7,6 +7,7 @@ import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
@@ -65,7 +66,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
               return Column(
                 children: [
-                  _buildHeader(context, totalActive, isDark),
+                  KeyedSubtree(key: TourTargetRegistry.keyFor(TourTargetId.moduleTasksScreenHeader), child: _buildHeader(context, totalActive, isDark)),
                   _buildFilterBar(moduleProjects.length, customProjects.length, archivedProjects.length, totalActive, isDark),
                   Expanded(
                     child: CustomScrollView(

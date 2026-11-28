@@ -98,12 +98,12 @@ const List<TourStepData> kTourSteps = [
   // ── STEP 3: MODULE BASED TASKS ───────────────────────────────────────────
   TourStepData(
     step: TourStep.moduleTasks,
-    title: 'Automated Module Tracker',
-    category: 'CURRICULUM QUEUE',
+    title: 'Study projects',
+    category: 'PROJECTS',
     description:
-        'Structured daily queue that organizes syllabus chapters into batches with automated pace progression.',
+        'Organize library units or personal study tasks into projects and track their progress.',
     bulletPoints: [],
-    route: '/module-tasks',
+    route: '/projects',
     targetIds: [TourTargetId.moduleTasksScreenHeader],
     preferTopCard: false,
   ),
@@ -127,7 +127,7 @@ const List<TourStepData> kTourSteps = [
     title: 'Analytics Performance Hubs',
     category: 'PERFORMANCE METRICS',
     description:
-        'Real-time study telemetry tracking module syllabus pace, deep-work focus hours, and daily completion rates.',
+        'See project progress, focus time, and task completion in one place.',
     bulletPoints: [],
     route: '/analytics',
     targetIds: [

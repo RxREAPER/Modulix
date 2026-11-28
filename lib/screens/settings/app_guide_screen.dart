@@ -139,20 +139,20 @@ class AppGuideScreen extends ConsumerWidget {
 
           // 3. Module Planner & Deadlines
           _GuideFeatureCard(
-            category: 'PACING ENGINE',
-            title: 'Module Planner & Deadlines',
+            category: 'PROJECTS',
+            title: 'Projects & Deadlines',
             icon: Icons.auto_graph_rounded,
             accentColor: const Color(0xFF7C3AED),
             bullets: const [
-              'Set high-stakes exam targets including NEET-PG, INI-CET, and University finals.',
-              'Dynamic daily module quotas with automatic recalibration if study days are missed.',
-              'Home desk suggested module queue advances in real time as items complete.',
-              'Accurate finish ETA projections preventing last-minute curriculum crunches.',
+              'Create projects from library units or your own tasks.',
+              'Set a daily pace and optional deadline for a library project.',
+              'Find scheduled project tasks in your task list.',
+              'Review active project completion in Progress.',
             ],
-            actionLabel: 'Open Module Planner',
+            actionLabel: 'Open projects',
             onActionPressed: () {
               HapticFeedback.lightImpact();
-              context.push('/plan');
+              context.push('/projects');
             },
           ),
           const SizedBox(height: 16),

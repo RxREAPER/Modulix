@@ -185,27 +185,27 @@ class LearnTheAppSheet extends StatelessWidget {
 
                 // ── 1. PACE ENGINE & STUDY PLAN ──────────────────────────────
                 _FeatureCard(
-                  title: 'Automated Module Tracker',
-                  tag: 'PACE ENGINE',
+                  title: 'Study projects',
+                  tag: 'PROJECTS',
                   icon: Icons.auto_graph_rounded,
                   color: const Color(0xFF4F46E5),
                   initiallyExpanded: true,
                   headline:
-                      'Dynamically calculates daily video quotas and shifts your finish ETA as you study.',
+                      'Organize a library unit or your own study tasks into a project.',
                   diagramWidget: const PaceEngineAnimationWidget(),
                   steps: const [
-                    'Set your exam deadline and target subject in "Configure Study Plan".',
-                    'Modulix automatically measures remaining videos and sets your daily target pace (e.g. 4.2 v/d).',
-                    'Your daily suggested video queue on Home advances as you mark videos complete.',
-                    'If life happens and you miss a day, Modulix alerts you with "Behind Pace" so you can recalibrate without guessing.',
+                    'Choose a library unit or start your own plan in Projects.',
+                    'Set a deadline or a daily module pace for a library project.',
+                    'Scheduled project tasks appear in your task lists.',
+                    'Open Progress to review completion across your active projects.',
                   ],
                   proTip:
                       'Pro Tip: Inside any chapter, tap "Bulk Mark Complete" to instantly check off lectures you previously watched offline on Marrow.',
-                  actionLabel: 'Configure Study Plan',
+                  actionLabel: 'Open projects',
                   actionIcon: Icons.calendar_month_rounded,
                   onAction: () {
                     Navigator.pop(context);
-                    context.push('/plan');
+                    context.push('/projects');
                   },
                 ),
                 const SizedBox(height: 14),

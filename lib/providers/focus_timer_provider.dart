@@ -503,6 +503,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
     state = state.copyWith(
       hasTarget: true,
+      boundTaskId: topicType == 'task' ? topicId : null,
+      clearBoundTask: topicType != 'task' || topicId == null,
       subjectId: subjectId,
       subjectName: subjectName,
       topicId: topicId,
@@ -903,7 +905,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       if (state.topicId != null && state.topicId!.isNotEmpty) {
         final tId = state.topicId!;
         final type = state.topicType;
-        if (type == 'video') {
+        if (type == 'video' && (state.boundTaskId == null || state.boundTaskId!.isEmpty)) {
           await _ref.read(appStateProvider.notifier).markVideoComplete(tId);
         } else if (type == 'qbank') {
           await _ref.read(appStateProvider.notifier).markQBankComplete(tId);
@@ -1217,7 +1219,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       if (s.topicId != null && s.topicId!.isNotEmpty) {
         final tId = s.topicId!;
         final type = s.topicType;
-        if (type == 'video') {
+        if (type == 'video' && (s.boundTaskId == null || s.boundTaskId!.isEmpty)) {
           _ref.read(appStateProvider.notifier).markVideoComplete(tId);
         } else if (type == 'qbank') {
           _ref.read(appStateProvider.notifier).markQBankComplete(tId);
