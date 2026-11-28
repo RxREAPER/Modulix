@@ -16,6 +16,7 @@ import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
+import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
@@ -75,6 +76,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     final titleController = TextEditingController(text: project.displayName);
     DateTime? deadline = project.deadline;
     int pace = project.perDayModules ?? 2;
+    bool showNameError = false;
     final isDark = AppTheme.current.isDark;
 
     showModalBottomSheet(
@@ -119,17 +121,22 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                       ),
                     ),
                   ),
-                  Text(
-                    'Edit project',
-                    style: AppTheme.headingStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppTheme.inkForeground,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Edit project', style: TasksTheme.headlineMedium)),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: titleController,
+                    onChanged: (_) {
+                      if (showNameError) setSheetState(() => showNameError = false);
+                    },
                     maxLength: 80,
                     buildCounter: (_, {required currentLength, required isFocused, required maxLength}) => null,
                     style: TextStyle(
@@ -139,6 +146,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     ),
                     decoration: InputDecoration(
                       labelText: 'Project name',
+                      errorText: showNameError ? 'Enter a project name' : null,
                       labelStyle: TextStyle(
                         color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                       ),
@@ -187,7 +195,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Daily Pace',
+                                'Daily pace',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -341,7 +349,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  deadline != null ? 'Change' : 'Set Date',
+                                  deadline != null ? 'Change' : 'Set date',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -362,7 +370,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     child: ApplePressable(
                       onTap: () async {
                         final newName = titleController.text.trim();
-                        if (newName.isEmpty) return;
+                        if (newName.isEmpty) {
+                          setSheetState(() => showNameError = true);
+                          return;
+                        }
                         final updated = project.copyWith(
                           name: newName,
                           deadline: deadline,
@@ -385,7 +396,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                         ),
                         alignment: Alignment.center,
                         child: const Text(
-                          'Save Changes',
+                          'Save changes',
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
@@ -551,7 +562,9 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                               width: 0.8,
                                             ),
                                           ),
-                                          child: Icon(meta.icon, size: 19, color: meta.accent),
+                                          child: project.subjectId == null || project.subjectId == 'general'
+                                              ? Icon(meta.icon, size: 19, color: meta.accent)
+                                              : Center(child: SubjectSketchIcon(subjectId: project.subjectId!, size: 22)),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(

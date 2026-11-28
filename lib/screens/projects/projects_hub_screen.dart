@@ -13,7 +13,6 @@ import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../widgets/tasks/project_overview_card.dart';
-import '../../widgets/timer/task_timer_launcher.dart';
 
 /// Unified Projects Hub housing Module Projects and Custom Projects
 /// with typographic countdowns, target pacing, roadmaps, and focus timer launchers.
@@ -80,7 +79,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         else ...[
                           // Module Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 1) && moduleProjects.isNotEmpty) ...[
-                            _buildSectionHeader('FROM YOUR LIBRARY (${moduleProjects.length})', 'Projects linked to your curriculum', isDark),
+                            _buildSectionHeader('FROM YOUR LIBRARY (${moduleProjects.length})', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -94,7 +93,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
                           // Custom Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 2) && customProjects.isNotEmpty) ...[
-                            _buildSectionHeader('YOUR OWN PLANS (${customProjects.length})', 'Your personal study projects', isDark),
+                            _buildSectionHeader('YOUR OWN PLANS (${customProjects.length})', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -108,7 +107,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
                           // Archived Projects Section
                           if (_selectedFilter == 3 && archivedProjects.isNotEmpty) ...[
-                            _buildSectionHeader('ARCHIVED PROJECTS (${archivedProjects.length})', 'Projects you’ve archived', isDark),
+                            _buildSectionHeader('ARCHIVED PROJECTS (${archivedProjects.length})', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -281,7 +280,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     );
   }
 
-  Widget _buildSectionHeader(String title, String subtitle, bool isDark) {
+  Widget _buildSectionHeader(String title, bool isDark) {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
@@ -291,21 +290,13 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Inter',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.6,
                 color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-              ),
-            ),
+
           ],
         ),
       ),
@@ -318,14 +309,12 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
     TaskProject project,
     TasksHubState state,
   ) {
-    final pending = state.activeTasksForProject(project.id);
     return ProjectOverviewCard(
       project: project,
       state: state,
       onOpen: () => context.push(project.isModuleBased
           ? '/tasks/project/${project.id}'
           : '/projects/custom/${project.id}'),
-      onFocus: pending.isEmpty ? null : () => TaskTimerLauncher.launch(context, ref, pending.first),
     );
   }
 

@@ -443,8 +443,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   Text(
                     task.title,
                     style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
+                            fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: task.isCompleted
                           ? (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8))
@@ -908,8 +907,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 Text(
                   task.title,
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
+                        fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                     decoration: TextDecoration.lineThrough,
                     color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),

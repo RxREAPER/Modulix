@@ -358,8 +358,7 @@ class CompletedTasksScreen extends ConsumerWidget {
                         Text(
                           task.title,
                           style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14,
+                                        fontSize: 14,
                             fontWeight: FontWeight.w500,
                             decoration: TextDecoration.lineThrough,
                             decorationColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),

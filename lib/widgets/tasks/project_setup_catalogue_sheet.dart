@@ -14,6 +14,7 @@ import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
+import '../curriculum/subject_sketch_icon.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
 /// or "Self Study" project with progressive disclosure steps.
@@ -94,6 +95,14 @@ class _ProjectSetupCatalogueSheetState
     }
   }
 
+  Widget _reviewDetail(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Expanded(child: Text(label, style: TasksTheme.bodySmall)),
+          Flexible(child: Text(value, textAlign: TextAlign.end, style: TasksTheme.bodySmall.copyWith(color: TasksTheme.textPrimary, fontWeight: FontWeight.w600))),
+        ]),
+      );
+
   Future<void> _handleConfirm() async {
     if (!_canConfirm()) return;
 
@@ -110,33 +119,49 @@ class _ProjectSetupCatalogueSheetState
                     : '$subjectName Study';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Review project', style: AppTheme.headingStyle(fontSize: 21)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_selectedMode == 'module' ? 'From library' : 'My own plan'),
-            const SizedBox(height: 12),
-            Text(reviewName),
-            if (_selectedDeadline != null) ...[
-              const SizedBox(height: 6),
-              Text('Deadline: ${DateFormat('dd MMM yyyy').format(_selectedDeadline!)}'),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: TasksTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TasksTheme.radiusCard)),
+        child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Review project', style: TasksTheme.headlineMedium),
+              const SizedBox(height: 16),
+              Text(reviewName, style: AppTheme.headingStyle(fontSize: 23, height: 1.1)),
+              const SizedBox(height: 10),
+              Text(
+                _selectedMode == 'module' ? 'From library' : 'My own plan',
+                style: TasksTheme.bodySmall,
+              ),
+              if (_selectedDeadline != null || _selectedMode == 'module' || _initialCustomTasks.isNotEmpty || (_selectedMode == 'self_study' && customName.isNotEmpty)) ...[
+                const SizedBox(height: 16),
+                Divider(color: TasksTheme.divider),
+                const SizedBox(height: 8),
+                if (_selectedMode == 'self_study' && customName.isNotEmpty)
+                  _reviewDetail('Subject', _isGeneralStudy ? 'General study' : subjectName),
+                if (_selectedMode == 'self_study' && customName.isNotEmpty && _selectedUnit != null)
+                  _reviewDetail('Unit', _selectedUnit!.name),
+                if (_selectedDeadline != null)
+                  _reviewDetail('Deadline', DateFormat('d MMM yyyy').format(_selectedDeadline!)),
+                if (_selectedMode == 'module' && _selectedDeadline == null)
+                  _reviewDetail('Daily pace', '$_perDayModules modules'),
+                if (_initialCustomTasks.isNotEmpty && _selectedMode == 'self_study')
+                  _reviewDetail('Tasks', '${_initialCustomTasks.length}'),
+              ],
+              const SizedBox(height: 18),
+              Row(children: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Back')),
+                const Spacer(),
+                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create project')),
+              ]),
             ],
-            if (_selectedMode == 'module' && _selectedDeadline == null) ...[
-              const SizedBox(height: 6),
-              Text('$_perDayModules modules per day'),
-            ],
-            if (_initialCustomTasks.isNotEmpty && _selectedMode == 'self_study') ...[
-              const SizedBox(height: 6),
-              Text('${_initialCustomTasks.length} starting tasks'),
-            ],
-          ],
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create project')),
-        ],
+        ),
       ),
     );
     if (confirmed != true || !mounted || _isCreating) return;
@@ -401,6 +426,7 @@ class _ProjectSetupCatalogueSheetState
                         alignment: Alignment.topCenter,
                         child: _isSubjectCollapsed && (_selectedSubject != null || _isGeneralStudy)
                             ? _buildCollapsedSummary(
+                                subjectId: _isGeneralStudy ? null : _selectedSubject!.id,
                                 icon: _isGeneralStudy
                                     ? Icons.menu_book_rounded
                                     : subjectMeta(_selectedSubject!.id).icon,
@@ -927,6 +953,7 @@ class _ProjectSetupCatalogueSheetState
 
   Widget _buildCollapsedSummary({
     required IconData icon,
+    String? subjectId,
     required Color iconColor,
     required String title,
     String? subtitle,
@@ -951,7 +978,7 @@ class _ProjectSetupCatalogueSheetState
               color: iconColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: iconColor, size: 20),
+            child: subjectId == null ? Icon(icon, color: iconColor, size: 20) : SubjectSketchIcon(subjectId: subjectId, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1169,11 +1196,10 @@ class _ProjectSetupCatalogueSheetState
                             itemCount: matches.length,
                             itemBuilder: (context, index) {
                               final subject = matches[index];
-                              final meta = subjectMeta(subject.id);
                               return Material(
                                 color: Colors.transparent,
                                 child: ListTile(
-                                leading: Icon(meta.icon, color: meta.accent),
+                                leading: SubjectSketchIcon(subjectId: subject.id, size: 24),
                                 title: Text(subject.displayName),
                                 trailing: const Icon(Icons.chevron_right_rounded),
                                 onTap: () => Navigator.pop(sheetContext, subject),

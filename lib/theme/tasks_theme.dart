@@ -112,6 +112,7 @@ class TasksTheme {
   // ─── Dynamic ThemeData fallback for legacy subtrees ──────────────
   static ThemeData get themeData => ThemeData(
         useMaterial3: true,
+        fontFamily: 'SF Pro Display',
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppTheme.accentPrimary,
           brightness: AppTheme.current.isDark ? Brightness.dark : Brightness.light,

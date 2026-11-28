@@ -842,20 +842,9 @@ class HomeProjectsCard extends ConsumerWidget {
                         letterSpacing: -0.2,
                       ),
                     ),
-                    Text(
-                      activeProjects.isEmpty
-                          ? 'Your study plans'
-                          : '${activeProjects.length} active',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.mutedText),
-                    ),
+
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Create project',
-                onPressed: () => ProjectSetupCatalogueSheet.show(context),
-                icon: const Icon(Icons.add_circle_outline_rounded),
-                color: AppTheme.accentPrimary,
               ),
               TextButton(
                 onPressed: () => context.push('/projects'),

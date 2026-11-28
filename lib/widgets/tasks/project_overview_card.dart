@@ -6,23 +6,21 @@ import '../../models/task_project.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
-import '../animations/apple_pressable.dart';
+import '../curriculum/subject_sketch_icon.dart';
 
-/// A shared project preview for the desk and the projects page.
+/// A quiet, tap-to-open project summary for the desk and projects page.
 class ProjectOverviewCard extends StatelessWidget {
   const ProjectOverviewCard({
     super.key,
     required this.project,
     required this.state,
     required this.onOpen,
-    this.onFocus,
     this.compact = false,
   });
 
   final TaskProject project;
   final TasksHubState state;
   final VoidCallback onOpen;
-  final VoidCallback? onFocus;
   final bool compact;
 
   @override
@@ -31,124 +29,74 @@ class ProjectOverviewCard extends StatelessWidget {
     final completed = state.completedTasksForProject(project.id);
     final total = pending.length + completed.length;
     final progress = total == 0 ? 0.0 : completed.length / total;
-    final meta = project.subjectId == null ? null : subjectMeta(project.subjectId!);
-    final hex = project.colorHex.replaceFirst('#', '');
-    final parsed = int.tryParse(hex, radix: 16);
-    final color = meta?.accent ??
-        (parsed == null || (hex.length != 6 && hex.length != 8)
-            ? AppTheme.accentPrimary
-            : Color(hex.length == 6 ? 0xFF000000 | parsed : parsed));
-    final isDark = AppTheme.current.isDark;
+    final subjectId = project.subjectId;
+    final color = subjectId == null || subjectId == 'general'
+        ? AppTheme.accentPrimary
+        : subjectMeta(subjectId).accent;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: compact ? 8 : 12),
+      padding: EdgeInsets.only(bottom: compact ? 0 : 12),
       child: Material(
-        color: compact ? AppTheme.parchmentSurface : TasksTheme.surface,
-        borderRadius: BorderRadius.circular(compact ? 16 : TasksTheme.radiusCard),
+        color: compact ? Colors.transparent : TasksTheme.surface,
+        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
         child: InkWell(
           onTap: onOpen,
-          borderRadius: BorderRadius.circular(compact ? 16 : TasksTheme.radiusCard),
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           child: Container(
-            padding: EdgeInsets.all(compact ? 14 : 18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(compact ? 16 : TasksTheme.radiusCard),
-              border: Border.all(color: TasksTheme.border, width: 0.8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: EdgeInsets.symmetric(
+                horizontal: compact ? 0 : 18, vertical: compact ? 12 : 18),
+            decoration: compact
+                ? null
+                : BoxDecoration(
+                    borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
+                    border: Border.all(color: TasksTheme.border, width: 0.8),
+                  ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: isDark ? 0.18 : 0.10),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(meta?.icon ?? Icons.folder_outlined, color: color, size: 19),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(project.displayName,
-                              style: TextStyle(fontSize: compact ? 14 : 16, fontWeight: FontWeight.w700, color: TasksTheme.textPrimary)),
-                          const SizedBox(height: 3),
-                          Text(
-                            project.isModuleBased ? 'Library project' : 'Personal project',
-                            style: TextStyle(fontSize: 11, color: TasksTheme.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.arrow_forward_ios_rounded, size: 14, color: TasksTheme.textSecondary),
-                  ],
+                SizedBox(
+                  width: compact ? 34 : 42,
+                  height: compact ? 34 : 42,
+                  child: Center(
+                      child: subjectId == null || subjectId == 'general'
+                          ? Icon(Icons.menu_book_rounded,
+                              color: color, size: 23)
+                          : SubjectSketchIcon(
+                              subjectId: subjectId, size: compact ? 28 : 34)),
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        total == 0
-                            ? 'Ready for your first task'
-                            : '${completed.length} of $total ${total == 1 ? 'task' : 'tasks'} done',
-                        style: TextStyle(fontSize: 12, color: TasksTheme.textSecondary),
-                      ),
-                    ),
-                    Text('${(progress * 100).round()}%',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 4,
-                    backgroundColor: color.withValues(alpha: 0.13),
-                    color: color,
-                  ),
-                ),
-                if (!compact && pending.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'Next: ${pending.first.title}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: TasksTheme.textPrimary),
-                  ),
-                ],
-                if (project.deadline != null || (onFocus != null && pending.isNotEmpty)) ...[
-                  const SizedBox(height: 12),
-                  Row(
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          project.deadline != null
-                              ? 'Due ${DateFormat('d MMM yyyy').format(project.deadline!)}'
-                              : 'No deadline',
+                      Text(project.displayName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: TasksTheme.textSecondary),
-                        ),
+                          style: AppTheme.headingStyle(
+                              fontSize: compact ? 18 : 21,
+                              fontWeight: FontWeight.w600,
+                              height: 1.1)),
+                      const SizedBox(height: 7),
+                      Text(
+                        '${total == 0 ? 'No tasks yet' : '${completed.length} of $total done'}${project.deadline == null ? '' : ' · Due ${DateFormat('d MMM').format(project.deadline!)}'}',
+                        style: TasksTheme.bodySmall,
                       ),
-                      if (onFocus != null && pending.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        ApplePressable(
-                          onTap: onFocus,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                            child: Text('Focus', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
-                          ),
-                        ),
-                      ],
+                      const SizedBox(height: 9),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 3,
+                            backgroundColor: color.withValues(alpha: 0.14),
+                            color: color),
+                      ),
                     ],
                   ),
-                ],
+                ),
+                const SizedBox(width: 14),
+                Text('${(progress * 100).round()}%',
+                    style: TasksTheme.bodySmall
+                        .copyWith(color: color, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
