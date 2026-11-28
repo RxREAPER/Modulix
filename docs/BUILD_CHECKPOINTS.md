@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-189]` — Project setup typography and icons
+- **Category:** UI / UX
+- **Files:** Project setup sheet, project icon assets, asset manifest, About screen, checkpoint ledger.
+- **Summary:** Used the selected Flaticon library, custom plan and deadline artwork, added creator credit, aligned selected labels with Modulix's editorial typography, and gave long unit names more space with a separate module count.
+- **Verification:** Hot reloaded and inspected the library setup, deadline icon and long unit title on the connected Oppo. Custom mode uses the same asset-based rendering path.
+- **Status:** Hot reloaded; pending APK build.
+
 ### `[CKPT-188]` — Review action and phone verification
 - **Category:** UI / UX
 - **Files:** `lib/widgets/tasks/project_setup_catalogue_sheet.dart`, checkpoint ledger.

@@ -210,6 +210,18 @@ class AboutScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
+          _sectionHeader(context, 'ICON CREDITS'),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => launchUrl(Uri.parse('https://www.flaticon.com/'), mode: LaunchMode.externalApplication),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+            child: Text(
+              'Project icons by mavadee, Muhammad Atif and Freepik from Flaticon.',
+              style: TextStyle(fontSize: 12, color: AppTheme.mutedText, height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 24),
+
           // ── Community & Share ──────────────────────────────────────────────
           _sectionHeader(context, 'COMMUNITY'),
           const SizedBox(height: 8),

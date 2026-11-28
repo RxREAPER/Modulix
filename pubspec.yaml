@@ -74,6 +74,7 @@ flutter:
     - assets/icons/brand/
     - assets/icons/navbar/
     - assets/icons/subjects/
+    - assets/icons/projects/
     - assets/audio/
     - assets/images/
     - assets/avatars/

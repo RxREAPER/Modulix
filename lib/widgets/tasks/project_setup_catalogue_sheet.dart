@@ -384,6 +384,7 @@ class _ProjectSetupCatalogueSheetState
                     _buildSectionHeader('HOW WOULD YOU LIKE TO STUDY?'),
                     if (_selectedMode != null && !_isModeExpanded)
                       _buildCollapsedSummary(
+                        iconAsset: _selectedMode == 'module' ? 'assets/icons/projects/library.png' : 'assets/icons/projects/custom.png',
                         icon: _selectedMode == 'module'
                             ? Icons.view_timeline_outlined
                             : Icons.auto_stories_outlined,
@@ -402,7 +403,7 @@ class _ProjectSetupCatalogueSheetState
                             mode: 'module',
                             title: 'From library',
                             subtitle: 'Plan a curriculum unit',
-                            icon: Icons.view_timeline_outlined,
+                            iconAsset: 'assets/icons/projects/library.png',
                             isDark: isDark,
                           ),
                         ),
@@ -412,7 +413,7 @@ class _ProjectSetupCatalogueSheetState
                             mode: 'self_study',
                             title: 'My own plan',
                             subtitle: 'Create your own tasks',
-                            icon: Icons.auto_stories_outlined,
+                            iconAsset: 'assets/icons/projects/custom.png',
                             isDark: isDark,
                           ),
                         ),
@@ -466,10 +467,10 @@ class _ProjectSetupCatalogueSheetState
                               ? _buildCollapsedSummary(
                                   icon: Icons.bookmark_outline_rounded,
                                   iconColor: AppTheme.accentPrimary,
+                                  subtitle: _selectedUnit != null && _selectedMode == 'module'
+                                      ? '${_selectedUnit!.videos.length} modules' : null,
                                   title: _selectedUnit != null
-                                      ? (_selectedMode == 'module'
-                                          ? '${_selectedUnit!.name} · ${_selectedUnit!.videos.length} Modules'
-                                          : _selectedUnit!.name)
+                                      ? _selectedUnit!.name
                                       : (_isGeneralStudy
                                           ? 'General Study Curriculum'
                                           : 'Entire Subject'),
@@ -595,11 +596,9 @@ class _ProjectSetupCatalogueSheetState
                           children: [
                             Row(
                               children: [
-                                Icon(
-                                  Icons.event_outlined,
-                                  size: 18,
-                                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                                ),
+                                Image.asset('assets/icons/projects/deadline.png',
+                                  width: 18, height: 18,
+                                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                                 const SizedBox(width: 8),
                                 Text(
                                   'Deadline',
@@ -924,9 +923,9 @@ class _ProjectSetupCatalogueSheetState
             title,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
+              color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
             ),
           ),
           if (optionalBadge != null) ...[
@@ -958,6 +957,7 @@ class _ProjectSetupCatalogueSheetState
   Widget _buildCollapsedSummary({
     required IconData icon,
     String? subjectId,
+    String? iconAsset,
     required Color iconColor,
     required String title,
     String? subtitle,
@@ -982,7 +982,9 @@ class _ProjectSetupCatalogueSheetState
               color: iconColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: subjectId == null ? Icon(icon, color: iconColor, size: 20) : SubjectSketchIcon(subjectId: subjectId, size: 20),
+            child: iconAsset != null
+                ? Image.asset(iconAsset, width: 20, height: 20, color: iconColor)
+                : subjectId == null ? Icon(icon, color: iconColor, size: 20) : SubjectSketchIcon(subjectId: subjectId, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -992,11 +994,11 @@ class _ProjectSetupCatalogueSheetState
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                  style: AppTheme.headingStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                     color: isDark ? Colors.white : AppTheme.inkForeground,
-                    letterSpacing: -0.2,
+                    height: 1.1,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -1037,12 +1039,6 @@ class _ProjectSetupCatalogueSheetState
                       color: AppTheme.accentPrimary,
                     ),
                   ),
-                  const SizedBox(width: 3),
-                  Icon(
-                    Icons.unfold_more_rounded,
-                    size: 13,
-                    color: AppTheme.accentPrimary,
-                  ),
                 ],
               ),
             ),
@@ -1056,7 +1052,7 @@ class _ProjectSetupCatalogueSheetState
     required String mode,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required String iconAsset,
     required bool isDark,
   }) {
     final isSelected = _selectedMode == mode;
@@ -1096,9 +1092,10 @@ class _ProjectSetupCatalogueSheetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              icon,
-              size: 22,
+            Image.asset(
+              iconAsset,
+              width: 22,
+              height: 22,
               color: isSelected ? AppTheme.accentPrimary : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
             ),
             const SizedBox(height: 10),
@@ -1441,11 +1438,9 @@ class _ProjectSetupCatalogueSheetState
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.event_outlined,
-                  size: 18,
-                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                ),
+                Image.asset('assets/icons/projects/deadline.png',
+                  width: 18, height: 18,
+                  color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                 const SizedBox(width: 8),
                 Text(
                   'Deadline',
