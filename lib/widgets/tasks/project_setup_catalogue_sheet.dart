@@ -94,8 +94,54 @@ class _ProjectSetupCatalogueSheetState
   }
 
   Future<void> _handleConfirm() async {
-    if (_isCreating) return;
+    if (!_canConfirm()) return;
 
+    final customName = _customTitleController.text.trim();
+    final subjectName = _selectedSubject?.displayName ?? 'General study';
+    final reviewName = _selectedMode == 'module'
+        ? '$subjectName · ${_selectedUnit!.name}'
+        : customName.isNotEmpty
+            ? customName
+            : _isGeneralStudy
+                ? 'General Study'
+                : _selectedUnit != null
+                    ? '$subjectName · ${_selectedUnit!.name}'
+                    : '$subjectName Study';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Review project', style: AppTheme.headingStyle(fontSize: 21)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_selectedMode == 'module' ? 'From library' : 'My own plan'),
+            const SizedBox(height: 12),
+            Text(reviewName),
+            if (_selectedDeadline != null) ...[
+              const SizedBox(height: 6),
+              Text('Deadline: ${DateFormat('dd MMM yyyy').format(_selectedDeadline!)}'),
+            ],
+            if (_selectedMode == 'module' && _selectedDeadline == null) ...[
+              const SizedBox(height: 6),
+              Text('$_perDayModules modules per day'),
+            ],
+            if (_initialCustomTasks.isNotEmpty && _selectedMode == 'self_study') ...[
+              const SizedBox(height: 6),
+              Text('${_initialCustomTasks.length} starting tasks'),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create project')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _isCreating) return;
+
+    String? createdProjectId;
+    try {
     if (_selectedMode == 'module') {
       if (_selectedSubject == null || _selectedUnit == null) return;
       setState(() => _isCreating = true);
@@ -110,6 +156,7 @@ class _ProjectSetupCatalogueSheetState
         deadline: _selectedDeadline,
         perDayModules: _perDayModules,
       );
+      createdProjectId = project.id;
 
       if (mounted) {
         final router = GoRouter.of(context);
@@ -142,6 +189,7 @@ class _ProjectSetupCatalogueSheetState
         unitName: unitName,
         deadline: _selectedDeadline,
       );
+      createdProjectId = project.id;
 
       // Create initial tasks if any were added
       if (_initialCustomTasks.isNotEmpty) {
@@ -166,6 +214,24 @@ class _ProjectSetupCatalogueSheetState
         final router = GoRouter.of(context);
         Navigator.of(context).pop();
         router.push('/tasks/project/${project.id}');
+      }
+    }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _isCreating = false);
+        if (createdProjectId != null) {
+          final router = GoRouter.of(context);
+          final messenger = ScaffoldMessenger.of(context);
+          Navigator.of(context).pop();
+          router.push('/tasks/project/$createdProjectId');
+          messenger.showSnackBar(
+            const SnackBar(content: Text('Project created, but some tasks could not be added.')),
+          );
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t create the project. Please try again.')),
+        );
       }
     }
   }
@@ -284,14 +350,14 @@ class _ProjectSetupCatalogueSheetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Mode Selection
-                    _buildSectionHeader('PROJECT MODE'),
+                    _buildSectionHeader('HOW WOULD YOU LIKE TO STUDY?'),
                     Row(
                       children: [
                         Expanded(
                           child: _buildModeCard(
                             mode: 'module',
-                            title: 'Module based',
-                            subtitle: 'Syllabus video modules',
+                            title: 'From library',
+                            subtitle: 'Plan a curriculum unit',
                             icon: Icons.view_timeline_outlined,
                             isDark: isDark,
                           ),
@@ -300,8 +366,8 @@ class _ProjectSetupCatalogueSheetState
                         Expanded(
                           child: _buildModeCard(
                             mode: 'self_study',
-                            title: 'Self Study',
-                            subtitle: 'Custom tasks & target dates',
+                            title: 'My own plan',
+                            subtitle: 'Create your own tasks',
                             icon: Icons.auto_stories_outlined,
                             isDark: isDark,
                           ),
@@ -342,7 +408,7 @@ class _ProjectSetupCatalogueSheetState
                       if (_selectedSubject != null || _isGeneralStudy) ...[
                         const SizedBox(height: 24),
                         _buildSectionHeader(
-                          'UNIT & MODULES',
+                          'CHOOSE A UNIT',
                           optionalBadge: _selectedMode == 'self_study' ? 'Optional' : null,
                         ),
                         AnimatedSize(
@@ -375,7 +441,7 @@ class _ProjectSetupCatalogueSheetState
                       // Step 4: Deadline & Pace for Module Based
                       if (_selectedMode == 'module' && _selectedUnit != null) ...[
                         const SizedBox(height: 24),
-                        _buildSectionHeader('SCHEDULE & PACING'),
+                        _buildSectionHeader('YOUR SCHEDULE'),
                         _buildModulePaceControls(isDark),
 
                         // Dynamic Guide Text (Stationery Pacing Box)
@@ -416,7 +482,7 @@ class _ProjectSetupCatalogueSheetState
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'STUDY PACING TRAJECTORY',
+                                      'YOUR STUDY PACE',
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
@@ -446,7 +512,7 @@ class _ProjectSetupCatalogueSheetState
                       if (_selectedMode == 'self_study' &&
                           (_selectedSubject != null || _isGeneralStudy)) ...[
                         const SizedBox(height: 24),
-                        _buildSectionHeader('DETAILS & SCHEDULE'),
+                        _buildSectionHeader('PROJECT DETAILS'),
                         TextField(
                           controller: _customTitleController,
                           maxLength: 80,

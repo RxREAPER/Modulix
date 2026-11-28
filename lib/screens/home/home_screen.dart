@@ -8,6 +8,8 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
+import '../../services/metrics_service.dart';
 import '../../widgets/study_desk_clock.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
@@ -189,6 +191,7 @@ class HomeTasksCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final tasksState = ref.watch(tasksHubProvider).valueOrNull;
+    final today = MetricsService.studyDayDate(tasksState?.dayStartHour ?? 5);
     final timerState = ref.watch(focusTimerProvider);
     final isDark = AppTheme.current.isDark;
 
@@ -218,7 +221,7 @@ class HomeTasksCard extends ConsumerWidget {
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (_) => const TasksQuickAddSheet(),
+            builder: (_) => TasksQuickAddSheet(initialDueDate: today),
           );
         };
         tutorialComplete = () {
@@ -266,8 +269,8 @@ class HomeTasksCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        color: TasksTheme.surface,
+        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
         border: Border.all(
           color: isDark
               ? Colors.white.withValues(alpha: 0.08)
@@ -326,6 +329,13 @@ class HomeTasksCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Add task',
+                onPressed: () => TasksQuickAddSheet.show(context, initialDueDate: today),
+                icon: const Icon(Icons.add_circle_outline_rounded),
+                color: AppTheme.accentPrimary,
+                visualDensity: VisualDensity.compact,
+              ),
               ApplePressable(
                 pressedScale: 0.92,
                 onTap: () => context.push('/tasks'),
@@ -375,7 +385,7 @@ class HomeTasksCard extends ConsumerWidget {
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (_) => const TasksQuickAddSheet(),
+                builder: (_) => TasksQuickAddSheet(initialDueDate: today),
               ),
               child: Container(
                 key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
@@ -658,7 +668,10 @@ class HomeTasksCard extends ConsumerWidget {
 
           // Task title & estimate
           Expanded(
-            child: Column(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => TasksQuickAddSheet.show(context, task: task),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -698,6 +711,7 @@ class HomeTasksCard extends ConsumerWidget {
                   ),
                 ],
               ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -791,8 +805,8 @@ class HomeProjectsCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        color: TasksTheme.surface,
+        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
         border: Border.all(
           color: isDark
               ? Colors.white.withValues(alpha: 0.08)
@@ -816,13 +830,26 @@ class HomeProjectsCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                'Projects',
-                style: AppTheme.headingStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.inkForeground,
-                  letterSpacing: -0.2,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Projects',
+                      style: AppTheme.headingStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.inkForeground,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    Text(
+                      activeProjects.isEmpty
+                          ? 'Your study plans'
+                          : '${activeProjects.length} active',
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.mutedText),
+                    ),
+                  ],
                 ),
               ),
               Row(

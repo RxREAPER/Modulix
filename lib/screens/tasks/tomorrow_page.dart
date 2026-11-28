@@ -447,6 +447,7 @@ class _TomorrowPageState extends ConsumerState<TomorrowPage> {
           projectTitle: projectTitle,
           onToggle: onToggle,
           onPlay: onPlay,
+          onTap: () => TasksQuickAddSheet.show(context, task: task),
         ),
       ),
     );

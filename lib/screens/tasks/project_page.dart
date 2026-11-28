@@ -556,7 +556,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                               fontWeight: FontWeight.w600,
                                               color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
                                             ),
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                       ],
@@ -624,7 +623,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                             )
                           else ...[
                             if (activeTasks.isNotEmpty) ...[
-                              _buildSectionHeader('TARGETS (${activeTasks.length})', isDark),
+                              _buildSectionHeader('TO DO (${activeTasks.length})', isDark),
                               SliverPadding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16),
                                 sliver: SliverList(
@@ -1013,10 +1012,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           width: 0.8,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: _buildMetricItem(
+          _buildMetricItem(
               label: project.isModuleBased ? 'DAILY PACE' : 'STUDY MODE',
               value: project.isModuleBased
                   ? '${project.perDayModules ?? 2} modules/day'
@@ -1024,15 +1023,9 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
               icon: Icons.speed_rounded,
               accent: meta.accent,
               isDark: isDark,
-            ),
           ),
-          Container(
-            width: 0.8,
-            height: 28,
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-          ),
-          Expanded(
-            child: _buildMetricItem(
+          const SizedBox(height: 12),
+          _buildMetricItem(
               label: 'DEADLINE',
               value: project.deadline != null
                   ? DateFormat('dd MMM yyyy').format(project.deadline!)
@@ -1040,16 +1033,10 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
               icon: Icons.event_rounded,
               accent: meta.accent,
               isDark: isDark,
-            ),
           ),
           if (_sessionsFuture != null) ...[
-            Container(
-              width: 0.8,
-              height: 28,
-              color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
-            ),
-            Expanded(
-              child: FutureBuilder<List<TimeLog>>(
+            const SizedBox(height: 12),
+            FutureBuilder<List<TimeLog>>(
                 future: _sessionsFuture,
                 builder: (context, snapshot) {
                   int totalSecs = 0;
@@ -1078,7 +1065,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     isDark: isDark,
                   );
                 },
-              ),
             ),
           ],
         ],
@@ -1115,7 +1101,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     letterSpacing: 0.5,
                     color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -1128,8 +1113,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : AppTheme.inkForeground,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -1194,6 +1177,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           projectTitle: projectTitle,
           onToggle: onToggle,
           onPlay: onPlay,
+          onTap: () => TasksQuickAddSheet.show(context, task: task),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/task_item.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/errors/app_error_state_view.dart';
@@ -29,7 +30,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
   int _selectedTab = 0;
 
   DateTime _targetDueDateForSelectedTab() {
-    final now = DateTime.now();
+    final now = MetricsService.studyDayDate(
+      ref.read(tasksHubProvider).valueOrNull?.dayStartHour ?? 5,
+    );
     switch (_selectedTab) {
       case 1:
         return now.add(const Duration(days: 1));
@@ -380,10 +383,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF1E293B)
-              : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(18),
+          color: TasksTheme.surface,
+          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(
             color: isOverdue
                 ? const Color(0xFFEF4444).withValues(alpha: 0.35)
@@ -432,7 +433,10 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
 
             // Title & meta details
             Expanded(
-              child: Column(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => TasksQuickAddSheet.show(context, task: task),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -510,6 +514,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                     ],
                   ),
                 ],
+                ),
               ),
             ),
             const SizedBox(width: 8),

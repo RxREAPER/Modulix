@@ -19,17 +19,20 @@ import '../feedback/modulix_toast.dart';
 class TasksQuickAddSheet extends ConsumerStatefulWidget {
   final DateTime? initialDueDate;
   final String? initialProjectId;
+  final TaskItem? task;
 
   const TasksQuickAddSheet({
     super.key,
     this.initialDueDate,
     this.initialProjectId,
+    this.task,
   });
 
   static Future<void> show(
     BuildContext context, {
     DateTime? initialDueDate,
     String? initialProjectId,
+    TaskItem? task,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -38,6 +41,7 @@ class TasksQuickAddSheet extends ConsumerStatefulWidget {
       builder: (_) => TasksQuickAddSheet(
         initialDueDate: initialDueDate,
         initialProjectId: initialProjectId,
+        task: task,
       ),
     );
   }
@@ -58,8 +62,10 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
   @override
   void initState() {
     super.initState();
-    _dueDate = widget.initialDueDate;
-    _projectId = widget.initialProjectId;
+    _controller.text = widget.task?.title ?? '';
+    _dueDate = widget.task?.dueDate ?? widget.initialDueDate;
+    _projectId = widget.task?.projectId ?? widget.initialProjectId;
+    _priority = widget.task?.priority ?? TaskItemPriority.p4low;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
     });
@@ -78,20 +84,30 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
     setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
     final notifier = ref.read(tasksHubProvider.notifier);
-    final task = TasksHubNotifier.buildNewTask(
+    final task = widget.task?.copyWith(
+      title: title,
+      dueDate: _dueDate,
+      projectId: _projectId,
+      priority: _priority,
+      updatedAt: DateTime.now(),
+    ) ?? TasksHubNotifier.buildNewTask(
       title: title,
       dueDate: _dueDate,
       projectId: _projectId,
       priority: _priority,
     );
     try {
-      await notifier.addTask(task);
+      if (widget.task == null) {
+        await notifier.addTask(task);
+      } else {
+        await notifier.updateTask(task);
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
         ModulixToast.show(
           context,
-          title: 'Couldn’t add task',
+          title: 'Couldn’t save task',
           message: 'Your draft is still here. Try again.',
         );
       }
@@ -156,7 +172,7 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'New task',
+                    widget.task == null ? 'New task' : 'Edit task',
                         style: AppTheme.headingStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -340,18 +356,18 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                                 ]
                               : null,
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.add_task_rounded,
                               size: 18,
                               color: Colors.white,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'Add task',
-                              style: TextStyle(
+                              widget.task == null ? 'Add task' : 'Save changes',
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,

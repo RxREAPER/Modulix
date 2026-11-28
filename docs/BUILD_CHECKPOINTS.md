@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-183]` — Tasks and Projects flow improvements
+- **Category:** UI / UX
+- **Files:** Home, Tasks, Projects and project detail screens; Today, Tomorrow and This Week subpages; task and project creation sheets; Projects widget tests; checkpoint ledger.
+- **Summary:** Added task editing through the shared composer, defaulted Home task creation to the current study day, refined the Home cards and project labels, added a project review step, and made project details readable without truncating the metrics. Corrected the empty-active-project state when archived projects exist.
+- **Verification:** `flutter analyze --no-pub` found no issues and 6 targeted tests passed. Device check pending because no device was connected.
+- **Status:** Pending APK Build.
+
 ### `[CKPT-182]` — Tasks and Projects navigation first pass
 - **Category:** UI / UX
 - **Files:** Tasks and Projects hub screens, task quick-add sheet, Projects widget tests, checkpoint ledger.

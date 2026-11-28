@@ -73,7 +73,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                     child: CustomScrollView(
                       physics: const BouncingScrollPhysics(),
                       slivers: [
-                        if (totalActive == 0 && archivedProjects.isEmpty)
+                        if (totalActive == 0 && _selectedFilter == 0)
                           SliverFillRemaining(
                             hasScrollBody: false,
                             child: _buildEmptyState(isDark),
@@ -81,7 +81,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                         else ...[
                           // Module Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 1) && moduleProjects.isNotEmpty) ...[
-                            _buildSectionHeader('MODULE PROJECTS (${moduleProjects.length})', 'Projects linked to the library', isDark),
+                            _buildSectionHeader('FROM YOUR LIBRARY (${moduleProjects.length})', 'Projects linked to your curriculum', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -95,7 +95,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
                           // Custom Projects Section
                           if ((_selectedFilter == 0 || _selectedFilter == 2) && customProjects.isNotEmpty) ...[
-                            _buildSectionHeader('CUSTOM PROJECTS (${customProjects.length})', 'Self-directed milestones and sprints', isDark),
+                            _buildSectionHeader('YOUR OWN PLANS (${customProjects.length})', 'Your personal study projects', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
@@ -109,7 +109,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
 
                           // Archived Projects Section
                           if (_selectedFilter == 3 && archivedProjects.isNotEmpty) ...[
-                            _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Projects you’ve archived', isDark),
+                            _buildSectionHeader('ARCHIVED PROJECTS (${archivedProjects.length})', 'Projects you’ve archived', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(

@@ -448,6 +448,7 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
           projectTitle: projectTitle,
           onToggle: onToggle,
           onPlay: onPlay,
+          onTap: () => TasksQuickAddSheet.show(context, task: task),
         ),
       ),
     );

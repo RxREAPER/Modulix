@@ -17,13 +17,53 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
   Future<TasksHubState> build() async => _initial;
 
   final addedTasks = <TaskItem>[];
+  final updatedTasks = <TaskItem>[];
 
   @override
   Future<void> addTask(TaskItem task) async => addedTasks.add(task);
+
+  @override
+  Future<void> updateTask(TaskItem task) async => updatedTasks.add(task);
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Editing a task preserves its existing details', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime(2026, 1, 1);
+    final original = TaskItem(
+      id: 'existing',
+      title: 'Old title',
+      note: 'Keep this note',
+      estimatedMinutes: 45,
+      moduleId: 'module-1',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final notifier = _MockTasksHubNotifier(TasksHubState(tasks: [original]));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      child: MaterialApp(home: Builder(builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => TasksQuickAddSheet.show(context, task: original),
+          child: const Text('Edit'),
+        ),
+      ))),
+    ));
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'New title');
+    await tester.pump();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    final updated = notifier.updatedTasks.single;
+    expect(updated.title, 'New title');
+    expect(updated.id, original.id);
+    expect(updated.note, original.note);
+    expect(updated.estimatedMinutes, original.estimatedMinutes);
+    expect(updated.moduleId, original.moduleId);
+  });
 
   testWidgets('Quick add keeps scheduling controls visible and requires a title', (tester) async {
     SharedPreferences.setMockInitialValues({});
