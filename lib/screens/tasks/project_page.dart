@@ -103,6 +103,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottom),
             child: SafeArea(
               top: false,
+              child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,11 +305,17 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                         ),
                         ApplePressable(
                           onTap: () async {
+                            final now = DateTime.now();
+                            final today = DateTime(now.year, now.month, now.day);
+                            final lastDate = today.add(const Duration(days: 365));
+                            final initialDate = deadline == null || deadline!.isBefore(today)
+                                ? today.add(const Duration(days: 7))
+                                : deadline!.isAfter(lastDate) ? lastDate : deadline!;
                             final picked = await showDatePicker(
                               context: ctx,
-                              initialDate: deadline ?? DateTime.now().add(const Duration(days: 7)),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                              initialDate: initialDate,
+                              firstDate: today,
+                              lastDate: lastDate,
                             );
                             if (picked != null) {
                               setSheetState(() => deadline = picked);
@@ -389,6 +396,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           );

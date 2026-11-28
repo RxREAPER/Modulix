@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-186]` — Project editor resilience
+- **Category:** UI / UX
+- **Files:** `lib/screens/tasks/project_page.dart`, checkpoint ledger.
+- **Summary:** Made the project editor scrollable for constrained screens and keyboard space, and kept the date picker's initial date within its supported range for overdue or distant deadlines.
+- **Verification:** `flutter analyze --no-pub` found no issues. Flutter attach is waiting for the phone's debug service; device verification remains pending.
+- **Status:** Pending hot reload and APK build.
+
 ### `[CKPT-185]` — Project cards and setup redesign
 - **Category:** UI / UX
 - **Files:** Home and Projects screens, project detail, project setup sheet, new shared project preview, project setup picker tests, checkpoint ledger.
