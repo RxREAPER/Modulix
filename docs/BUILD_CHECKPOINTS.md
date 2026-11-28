@@ -4,19 +4,26 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-188]` — Review action and phone verification
+- **Category:** UI / UX
+- **Files:** `lib/widgets/tasks/project_setup_catalogue_sheet.dart`, checkpoint ledger.
+- **Summary:** Applied the active accent color to the project review confirmation button.
+- **Verification:** Hot reloaded on the connected Oppo; Home and Projects cards, subject artwork, project review, detail, and edit sheet inspected on device. Review and edit were dismissed without saving.
+- **Status:** Hot reloaded; pending APK build.
+
 ### `[CKPT-187]` — Project presentation and typography
 - **Category:** UI / UX
 - **Files:** Home, Projects and Tasks screens; project setup and overview widgets; Tasks theme; checkpoint ledger.
 - **Summary:** Simplified Home and Projects previews, reused curriculum subject artwork, aligned Tasks typography with the app theme, refined project review, and added a close action and name validation to project editing.
-- **Verification:** `flutter analyze --no-pub` found no issues; the focused Projects and setup picker tests passed (6 tests). Flutter attach is waiting for the phone's debug service, so live verification remains pending.
-- **Status:** Pending hot reload and APK build.
+- **Verification:** `flutter analyze --no-pub` found no issues; the focused Projects and setup picker tests passed (6 tests). Home and Projects cards, subject artwork, review and edit sheets inspected on the connected Oppo after a debug restart.
+- **Status:** Device verified; pending APK build.
 
 ### `[CKPT-186]` — Project editor resilience
 - **Category:** UI / UX
 - **Files:** `lib/screens/tasks/project_page.dart`, checkpoint ledger.
 - **Summary:** Made the project editor scrollable for constrained screens and keyboard space, and kept the date picker's initial date within its supported range for overdue or distant deadlines.
-- **Verification:** `flutter analyze --no-pub` found no issues. Flutter attach is waiting for the phone's debug service; device verification remains pending.
-- **Status:** Pending hot reload and APK build.
+- **Verification:** `flutter analyze --no-pub` found no issues. The project edit sheet was inspected on the connected Oppo after a debug restart; overdue-date and constrained-screen cases were not separately exercised.
+- **Status:** Device layout verified; pending APK build.
 
 ### `[CKPT-185]` — Project cards and setup redesign
 - **Category:** UI / UX

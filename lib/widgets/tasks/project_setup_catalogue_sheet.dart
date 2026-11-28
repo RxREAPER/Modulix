@@ -156,7 +156,11 @@ class _ProjectSetupCatalogueSheetState
               Row(children: [
                 TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Back')),
                 const Spacer(),
-                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create project')),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppTheme.accentPrimary, foregroundColor: Colors.white),
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Create project'),
+                ),
               ]),
             ],
           ),
