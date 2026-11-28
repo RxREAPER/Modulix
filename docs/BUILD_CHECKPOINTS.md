@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-184]` — Fit project setup to its content
+- **Category:** UI / UX
+- **Files:** `lib/widgets/tasks/project_setup_catalogue_sheet.dart`, checkpoint ledger.
+- **Summary:** The initial project choice sheet now fits its content and expands as selections reveal further options.
+- **Verification:** `flutter analyze --no-pub` found no issues. Hot reloaded and checked both the initial and expanded sheet on the Oppo CPH2691.
+- **Status:** Hot reloaded, pending APK build.
+
 ### `[CKPT-183]` — Tasks and Projects flow improvements
 - **Category:** UI / UX
 - **Files:** Home, Tasks, Projects and project detail screens; Today, Tomorrow and This Week subpages; task and project creation sheets; Projects widget tests; checkpoint ledger.

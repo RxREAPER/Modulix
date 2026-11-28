@@ -342,7 +342,8 @@ class _ProjectSetupCatalogueSheetState
             ),
 
             // Scrollable Content
-            Expanded(
+            Flexible(
+              fit: FlexFit.loose,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
