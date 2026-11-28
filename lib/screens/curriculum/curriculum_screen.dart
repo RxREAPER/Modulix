@@ -117,15 +117,6 @@ class CurriculumScreen extends ConsumerWidget {
                     // 1. Live Search Bar
                     CurriculumSearchBar(subjects: subjects),
 
-                    const SizedBox(height: 16),
-
-                    // Library-based plans are created and managed as projects.
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/projects'),
-                      icon: const Icon(Icons.folder_outlined),
-                      label: const Text('Study projects'),
-                    ),
-
                     // In-Situ Feature Hint Box: 19 MBBS Subjects & Editions
                     const InSituHintPill(
                       prefKey: 'hint_curriculum_catalog_seen',

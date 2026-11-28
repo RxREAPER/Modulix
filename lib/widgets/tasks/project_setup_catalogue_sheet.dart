@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../animations/apple_pressable.dart';
 import '../curriculum/subject_sketch_icon.dart';
+import 'project_setup_icon.dart';
 
 /// Modal catalogue allowing users to create either a "Module based"
 /// or "Self Study" project with progressive disclosure steps.
@@ -387,7 +388,7 @@ class _ProjectSetupCatalogueSheetState
                     _buildSectionHeader('HOW WOULD YOU LIKE TO STUDY?'),
                     if (_selectedMode != null && !_isModeExpanded)
                       _buildCollapsedSummary(
-                        iconAsset: _selectedMode == 'module' ? 'assets/icons/projects/library.png' : 'assets/icons/projects/custom.png',
+                        iconAsset: _selectedMode == 'module' ? 'library' : 'custom',
                         icon: _selectedMode == 'module'
                             ? Icons.view_timeline_outlined
                             : Icons.auto_stories_outlined,
@@ -406,7 +407,7 @@ class _ProjectSetupCatalogueSheetState
                             mode: 'module',
                             title: 'From library',
                             subtitle: 'Plan a curriculum unit',
-                            iconAsset: 'assets/icons/projects/library.png',
+                            iconAsset: 'library',
                             isDark: isDark,
                           ),
                         ),
@@ -416,7 +417,7 @@ class _ProjectSetupCatalogueSheetState
                             mode: 'self_study',
                             title: 'My own plan',
                             subtitle: 'Create your own tasks',
-                            iconAsset: 'assets/icons/projects/custom.png',
+                            iconAsset: 'custom',
                             isDark: isDark,
                           ),
                         ),
@@ -594,13 +595,16 @@ class _ProjectSetupCatalogueSheetState
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset('assets/icons/projects/deadline.png',
-                                  width: 18, height: 18,
+                                ProjectSetupIcon(name: 'deadline', size: 18,
                                   color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                                 const SizedBox(width: 8),
                                 Text(
@@ -922,13 +926,15 @@ class _ProjectSetupCatalogueSheetState
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-              color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+          Flexible(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+              ),
             ),
           ),
           if (optionalBadge != null) ...[
@@ -986,7 +992,7 @@ class _ProjectSetupCatalogueSheetState
               borderRadius: BorderRadius.circular(10),
             ),
             child: iconAsset != null
-                ? Image.asset(iconAsset, width: 20, height: 20, color: iconColor)
+                ? ProjectSetupIcon(name: iconAsset, size: 20, color: iconColor)
                 : subjectId == null ? Icon(icon, color: iconColor, size: 20) : SubjectSketchIcon(subjectId: subjectId, size: 20),
           ),
           const SizedBox(width: 12),
@@ -1095,10 +1101,9 @@ class _ProjectSetupCatalogueSheetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Image.asset(
-              iconAsset,
-              width: 22,
-              height: 22,
+            ProjectSetupIcon(
+              name: iconAsset,
+              size: 22,
               color: isSelected ? AppTheme.accentPrimary : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
             ),
             const SizedBox(height: 10),
@@ -1161,20 +1166,23 @@ class _ProjectSetupCatalogueSheetState
     final chosen = await showModalBottomSheet<Subject>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           final matches = subjects.where((subject) =>
               subject.displayName.toLowerCase().contains(query.toLowerCase())).toList();
-          return Container(
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+            child: Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75),
-            padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(sheetContext).bottom),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
             decoration: BoxDecoration(
               color: TasksTheme.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: SafeArea(
-              top: false,
+              top: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1214,6 +1222,7 @@ class _ProjectSetupCatalogueSheetState
                   ),
                 ],
               ),
+            ),
             ),
           );
         },
@@ -1264,20 +1273,23 @@ class _ProjectSetupCatalogueSheetState
     final chosen = await showModalBottomSheet<Chapter>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           final matches = chapters.where((chapter) =>
               chapter.name.toLowerCase().contains(query.toLowerCase())).toList();
-          return Container(
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+            child: Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75),
-            padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(sheetContext).bottom),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
             decoration: BoxDecoration(
               color: TasksTheme.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: SafeArea(
-              top: false,
+              top: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1319,6 +1331,7 @@ class _ProjectSetupCatalogueSheetState
                   ),
                 ],
               ),
+            ),
             ),
           );
         },
@@ -1390,8 +1403,11 @@ class _ProjectSetupCatalogueSheetState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Daily modules stepper
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             Text(
               'Per day video modules',
@@ -1402,6 +1418,7 @@ class _ProjectSetupCatalogueSheetState
               ),
             ),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline_rounded, size: 22),
@@ -1436,13 +1453,16 @@ class _ProjectSetupCatalogueSheetState
         const SizedBox(height: 10),
 
         // Inline completion target
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('assets/icons/projects/deadline.png',
-                  width: 18, height: 18,
+                ProjectSetupIcon(name: 'deadline', size: 18,
                   color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
                 const SizedBox(width: 8),
                 Text(

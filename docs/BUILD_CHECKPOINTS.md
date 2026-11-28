@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-191]` — Project review and creation rendering
+- **Category:** Progress / Projects / UI
+- **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.
+- **Summary:** Replaced linked project previews with completion, overdue and deadline review metrics and a seven-study-day chart including archived history. Refined Projects and Tasks cards and removed the Library shortcut. Fixed missing project assets in older debug installs and responsive overflow and keyboard safe-area issues in project creation and its search sheets.
+- **Verification:** Focused analytics and project setup tests passed, including archived history, missing-asset fallback and small-screen keyboard layout. Project review, Progress cards, creation and subject search were checked on the connected Oppo using hot restart/reload.
+- **Status:** Hot reloaded; pending APK build.
+
 ### `[CKPT-190]` — Project-based study planning and progress
 - **Category:** Projects / Progress / Timer
 - **Files:** Project, Tasks, Library and Progress screens and providers; timer picker; curriculum completion; guide, tour, notifications, project workflow tests, checkpoint ledger.

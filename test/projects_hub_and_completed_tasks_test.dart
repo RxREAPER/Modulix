@@ -48,7 +48,8 @@ void main() {
       child: const MaterialApp(home: ProjectsAnalyticsPage()),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('1 active · 1 of 2 tasks complete'), findsOneWidget);
+    expect(find.text('1 active project · 1 archived'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
     expect(find.text('Pathology'), findsOneWidget);
     expect(find.text('Old'), findsNothing);
   });

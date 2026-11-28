@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/task_item.dart';
+import '../../models/project_analytics.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/daily_tasks_provider.dart';
@@ -173,8 +174,6 @@ class AnalyticsScreen extends ConsumerWidget {
     final double tasksProgress =
         totalTasks > 0 ? (doneTasks / totalTasks) : 0.0;
 
-    final activeProjects = tasksHubState?.activeProjects ?? const [];
-
     // ── 4. Focus Peak Subject ──────────────────────────────────────────────
     final Map<String, int> focusSubjectSeconds = {};
     for (final log in timeLogs) {
@@ -270,13 +269,11 @@ class AnalyticsScreen extends ConsumerWidget {
             // 2. Today's Focus Tasks Section (Reference Image 1 soft pastel pills)
             _TodayFocusTasksSection(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsTasksHub),
-              todayTasks: todayTasks,
-              todayCompleted: todayCompleted,
               tasksProgress: tasksProgress,
               totalTasks: totalTasks,
               doneTasks: doneTasks,
               pendingTasks: pendingTasks,
-              activeProjectsCount: activeProjects.length,
+              overdueCount: tasksHubState?.overdueTasks.length ?? 0,
               onOpenDailyTasks: () => context.push('/analytics/tasks-analytics'),
             ),
 
@@ -622,201 +619,88 @@ class _ProjectsProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = state?.activeProjects ?? [];
-    final ids = active.map((p) => p.id).toSet();
-    final tasks = state?.tasks.where((t) => ids.contains(t.projectId)).toList() ?? [];
-    final done = tasks.where((t) => t.isCompleted).length;
-    final progress = tasks.isEmpty ? 0.0 : done / tasks.length;
-    return Material(
-      color: AppTheme.cardBackground,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text('Projects', style: AppTheme.headingStyle(fontSize: 22))),
-              Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
-            ]),
-            const SizedBox(height: 8),
-            Text(active.isEmpty ? 'Track your projects here' : '${active.length} active · $done of ${tasks.length} tasks complete',
-                style: TextStyle(color: AppTheme.mutedText, fontSize: 13)),
-            if (tasks.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 5, color: AppTheme.accentPrimary, backgroundColor: AppTheme.accentPrimary.withValues(alpha: 0.12))),
-            ],
-          ]),
-        ),
-      ),
+    final review = state == null ? null : ProjectAnalytics.fromState(state!);
+    final total = review?.total ?? 0;
+    final done = review?.completed ?? 0;
+    final detail = review == null
+        ? 'Loading projects…'
+        : review.projects.isEmpty
+            ? 'No active projects yet'
+            : '${review.projects.length} active · $done of $total tasks complete';
+    final supporting = review == null
+        ? null
+        : review.projects.isEmpty
+            ? (review.archivedCount == 0 ? null : '${review.completedLastSevenDays} completed in 7 days · ${review.archivedCount} archived')
+            : '${review.completedLastSevenDays} completed in 7 days · ${review.overdue} overdue';
+    return _ProgressInsightCard(
+      title: 'Projects', detail: detail, supporting: supporting,
+      progress: total == 0 ? null : done / total, onTap: onTap,
     );
   }
 }
 
-// ── Zone 2: Task Velocity Section (Editorial Unboxed: No Card, No Tags, Less Text) ──
-class _TodayFocusTasksSection extends ConsumerWidget {
-  final List<dynamic> todayTasks;
-  final List<dynamic> todayCompleted;
+class _TodayFocusTasksSection extends StatelessWidget {
   final double tasksProgress;
   final int totalTasks;
   final int doneTasks;
   final int pendingTasks;
-  final int activeProjectsCount;
+  final int overdueCount;
   final VoidCallback onOpenDailyTasks;
 
   const _TodayFocusTasksSection({
     super.key,
-    required this.todayTasks,
-    required this.todayCompleted,
-    required this.tasksProgress,
-    required this.totalTasks,
-    required this.doneTasks,
+    required this.tasksProgress, required this.totalTasks, required this.doneTasks,
     required this.pendingTasks,
-    required this.activeProjectsCount,
-    required this.onOpenDailyTasks,
+    required this.overdueCount, required this.onOpenDailyTasks,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = AppTheme.current.isDark;
-    final int velocityPercent =
-        totalTasks > 0 ? ((doneTasks / totalTasks) * 100).round() : 0;
+  Widget build(BuildContext context) => _ProgressInsightCard(
+    title: 'Tasks',
+    detail: totalTasks == 0 ? 'No tasks scheduled today' : '$doneTasks of $totalTasks scheduled tasks complete',
+    supporting: overdueCount == 0 ? (pendingTasks > 0 ? '$pendingTasks remaining today' : null) : '$overdueCount overdue${pendingTasks > 0 ? ' · $pendingTasks remaining today' : ''}',
+    progress: totalTasks == 0 ? null : tasksProgress,
+    onTap: onOpenDailyTasks,
+  );
+}
 
-    final int displayTotal = totalTasks;
-    final int displayDone = doneTasks;
-    final int displayPending = pendingTasks;
+class _ProgressInsightCard extends StatelessWidget {
+  const _ProgressInsightCard({required this.title, required this.detail, required this.supporting, required this.progress, required this.onTap});
+  final String title;
+  final String detail;
+  final String? supporting;
+  final double? progress;
+  final VoidCallback onTap;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1E293B)
-            : AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.05),
-          width: 0.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
-          ),
-        ],
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppTheme.cardBackground,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: AppTheme.headingStyle(fontSize: 21))),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
+          ]),
+          const SizedBox(height: 8),
+          Text(detail, style: TextStyle(color: AppTheme.inkForeground, fontSize: 13, fontWeight: FontWeight.w600)),
+          if (supporting != null) ...[
+            const SizedBox(height: 4),
+            Text(supporting!, style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
+          ],
+          if (progress != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress!.clamp(0.0, 1.0), minHeight: 4, color: AppTheme.accentPrimary, backgroundColor: AppTheme.accentPrimary.withValues(alpha: 0.12))),
+          ],
+        ]),
       ),
-      child: ApplePressable(
-            onTap: onOpenDailyTasks,
-            pressedScale: 0.99,
-            borderRadius: BorderRadius.circular(22),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Row 1: Clean Editorial Header with Navigation
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        'Task analytics',
-                        style: AppTheme.headingStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.inkForeground,
-                        ),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            displayTotal > 0
-                                ? '$displayDone of $displayTotal completed'
-                                : 'No tasks scheduled',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.mutedText,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 11,
-                            color: AppTheme.mutedText,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Row 2: Sleek Minimal Velocity Track
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: Container(
-                      height: 5.0,
-                      width: double.infinity,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.06),
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: (velocityPercent / 100.0).clamp(0.0, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppTheme.accentEmerald,
-                                AppTheme.primaryBlue,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Row 3: Minimal Single-Line Pace Summary
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        displayPending == 0 && displayTotal > 0
-                            ? 'All targets complete'
-                            : '$velocityPercent% daily velocity',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: displayPending == 0 && displayTotal > 0
-                              ? AppTheme.accentEmerald
-                              : AppTheme.mutedText,
-                        ),
-                      ),
-                      if (displayPending > 0)
-                        Text(
-                          '$displayPending remaining',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.mutedText,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-  }
+    ),
+  );
 }
 
 // ── Focus & Deep Work Quick Stats Card ───────────────────────────────────────
