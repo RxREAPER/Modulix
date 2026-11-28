@@ -108,7 +108,7 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
                           ],
 
                           // Archived Projects Section
-                          if ((_selectedFilter == 0 || _selectedFilter == 3) && archivedProjects.isNotEmpty) ...[
+                          if (_selectedFilter == 3 && archivedProjects.isNotEmpty) ...[
                             _buildSectionHeader('COMPLETED PROJECTS (${archivedProjects.length})', 'Projects you’ve archived', isDark),
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -265,102 +265,19 @@ class _ProjectsHubScreenState extends ConsumerState<ProjectsHubScreen> {
   }
 
   Widget _buildFilterBar(int moduleCount, int customCount, int archivedCount, int totalActive, bool isDark) {
-    final filters = [
-      {'label': 'All', 'count': totalActive},
-      {'label': 'Curriculum', 'count': moduleCount},
-      {'label': 'Self Study', 'count': customCount},
-      {'label': 'Archived', 'count': archivedCount},
-    ];
-
+    final showingArchived = _selectedFilter == 3;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.6)
-              : AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : AppTheme.borderLight,
-            width: 0.8,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Row(
+        children: [
+          Text(showingArchived ? 'Archived' : 'Your projects', style: TasksTheme.headlineMedium),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: () => setState(() => _selectedFilter = showingArchived ? 0 : 3),
+            icon: Icon(showingArchived ? Icons.folder_outlined : Icons.archive_outlined, size: 18),
+            label: Text(showingArchived ? 'Active' : 'Archived ($archivedCount)'),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(filters.length, (index) {
-            final isSelected = _selectedFilter == index;
-            final item = filters[index];
-            final label = item['label'] as String;
-            final count = item['count'] as int;
-
-            return Expanded(
-              child: ApplePressable(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedFilter = index);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 7.5),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? (isDark
-                            ? const Color(0xFF1E293B)
-                            : AppTheme.parchmentSurface)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    border: isSelected
-                        ? Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : AppTheme.borderLight,
-                            width: 0.8,
-                          )
-                        : null,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.5,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected
-                                ? (isDark ? Colors.white : AppTheme.inkForeground)
-                                : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                          ),
-                      ),
-                      Text(
-                          '($count)',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected
-                                ? (isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary)
-                                : (isDark ? const Color(0xFF64748B) : AppTheme.mutedText),
-                          ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
+        ],
       ),
     );
   }

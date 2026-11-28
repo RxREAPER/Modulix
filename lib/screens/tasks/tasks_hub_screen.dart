@@ -28,17 +28,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
   // 0: Today, 1: Tomorrow, 2: This Week, 3: 7-Day Log
   int _selectedTab = 0;
 
-  final TextEditingController _quickAddController = TextEditingController();
-  final FocusNode _quickAddFocus = FocusNode();
-  bool _isSubmitting = false;
-
-  @override
-  void dispose() {
-    _quickAddController.dispose();
-    _quickAddFocus.dispose();
-    super.dispose();
-  }
-
   DateTime _targetDueDateForSelectedTab() {
     final now = DateTime.now();
     switch (_selectedTab) {
@@ -62,33 +51,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
         initialDueDate: _targetDueDateForSelectedTab(),
       ),
     );
-  }
-
-  Future<void> _handleQuickAdd() async {
-    final text = _quickAddController.text.trim();
-    if (text.isEmpty || _isSubmitting) return;
-
-    setState(() => _isSubmitting = true);
-    HapticFeedback.mediumImpact();
-
-    try {
-      final now = DateTime.now();
-      final newTask = TaskItem(
-        id: 'task_${now.microsecondsSinceEpoch}',
-        title: text,
-        dueDate: _targetDueDateForSelectedTab(),
-        createdAt: now,
-        updatedAt: now,
-      );
-
-      await ref.read(tasksHubProvider.notifier).addTask(newTask);
-      _quickAddController.clear();
-      _quickAddFocus.unfocus();
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
-    }
   }
 
   @override
@@ -131,7 +93,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                         ? _build7DayLogTab(state, isDark)
                         : _buildHorizonTasksTab(state, isDark),
                   ),
-                  if (_selectedTab != 3) _buildQuickAddComposer(isDark),
                 ],
               );
             },
@@ -249,136 +210,35 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
   }
 
   Widget _buildHorizonPillBar(TasksHubState state, bool isDark) {
-    final tabs = [
-      {'label': 'Today', 'count': state.todayTasks.length},
-      {'label': 'Tomorrow', 'count': state.tomorrowTasks.length},
-      {'label': 'This Week', 'count': state.thisWeekTasks.length},
-      {'label': 'Completed', 'count': state.completedPast7Days.length},
-    ];
-
+    const labels = ['Today', 'Tomorrow', 'This week', 'Completed'];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF0F172A).withValues(alpha: 0.6)
-              : AppTheme.cardWhite.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : AppTheme.borderLight,
-            width: 0.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(tabs.length, (index) {
-            final isSelected = _selectedTab == index;
-            final item = tabs[index];
-            final label = item['label'] as String;
-            final count = item['count'] as int;
-
-            return Expanded(
-              child: ApplePressable(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedTab = index);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? (isDark
-                            ? const Color(0xFF1E293B)
-                            : AppTheme.parchmentSurface)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    border: isSelected
-                        ? Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : AppTheme.borderLight,
-                            width: 0.8,
-                          )
-                        : null,
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                color: isSelected
-                                    ? (isDark ? Colors.white : AppTheme.inkForeground)
-                                    : (isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText),
-                              ),
-                            ),
-                        if (count > 0) ...[
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? (index == 3
-                                      ? const Color(0xFF10B981).withValues(alpha: 0.2)
-                                      : AppTheme.accentPrimary.withValues(alpha: 0.18))
-                                  : (isDark
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : Colors.black.withValues(alpha: 0.06)),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: isSelected
-                                    ? (index == 3
-                                        ? const Color(0xFF10B981)
-                                        : AppTheme.accentPrimary)
-                                    : (isDark
-                                        ? const Color(0xFF94A3B8)
-                                        : AppTheme.mutedText),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      child: Row(
+        children: [
+          PopupMenuButton<int>(
+            tooltip: 'Choose task view',
+            initialValue: _selectedTab,
+            onSelected: (value) => setState(() => _selectedTab = value),
+            itemBuilder: (context) => [
+              for (var index = 0; index < 3; index++)
+                PopupMenuItem(value: index, child: Text(labels[index])),
+            ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(labels[_selectedTab], style: TasksTheme.headlineMedium),
+                const SizedBox(width: 6),
+                Icon(Icons.keyboard_arrow_down_rounded, color: TasksTheme.textSecondary),
+              ],
             ),
           ),
-        );
-          }),
-        ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: () => setState(() => _selectedTab = _selectedTab == 3 ? 0 : 3),
+            icon: Icon(_selectedTab == 3 ? Icons.today_outlined : Icons.check_circle_outline, size: 18),
+            label: Text(_selectedTab == 3 ? 'Today' : 'Completed (${state.completedPast7Days.length})'),
+          ),
+        ],
       ),
     );
   }
@@ -679,137 +539,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildQuickAddComposer(bool isDark) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        14,
-        20,
-        MediaQuery.of(context).viewInsets.bottom > 0
-            ? MediaQuery.of(context).viewInsets.bottom + 12
-            : MediaQuery.paddingOf(context).bottom + 14,
-      ),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1E293B).withValues(alpha: 0.98)
-            : AppTheme.cardWhite.withValues(alpha: 0.98),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : AppTheme.borderLight,
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A).withValues(alpha: 0.55)
-                        : AppTheme.parchmentSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : AppTheme.borderLight,
-                      width: 0.8,
-                    ),
-                  ),
-                  child: TextField(
-                    controller: _quickAddController,
-                    focusNode: _quickAddFocus,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _handleQuickAdd(),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: isDark ? Colors.white : AppTheme.inkForeground,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: _selectedTab == 0
-                          ? 'Add a task'
-                          : _selectedTab == 1
-                              ? 'Plan for Tomorrow: e.g. Pharmacology ANS...'
-                              : 'This Week target: e.g. Microbiology Bacteriology...',
-                      hintStyle: TextStyle(
-                        fontSize: 13,
-                        fontStyle: FontStyle.italic,
-                        color: isDark ? const Color(0xFF64748B) : AppTheme.mutedText,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ApplePressable(
-                onTap: _handleQuickAdd,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentPrimary,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.accentPrimary.withValues(alpha: 0.28),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.add_rounded,
-                              color: AppTheme.onAccent,
-                              size: 17,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Add task',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.onAccent,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-182]` — Tasks and Projects navigation first pass
+- **Category:** UI / UX
+- **Files:** Tasks and Projects hub screens, task quick-add sheet, Projects widget tests, checkpoint ledger.
+- **Summary:** Replaced the segmented task and project filter boxes with a task-view selector and archive action. Removed the duplicate inline task composer and moved optional task scheduling details behind an expandable section.
+- **Verification:** `flutter analyze --no-pub` found no issues; 13 targeted tests passed. Device verification and the remaining overhaul are pending.
+- **Status:** Pending APK Build.
+
 ### `[CKPT-181]` — Prefer hot reload for small edits
 - **Category:** Developer workflow
 - **Files:** `AGENTS.md`, checkpoint ledger.

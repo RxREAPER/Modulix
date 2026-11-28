@@ -48,6 +48,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New task'), findsOneWidget);
+    await tester.tap(find.text('Schedule and details'));
+    await tester.pumpAndSettle();
     expect(find.text('Pick Date').hitTestable(), findsOneWidget);
     expect(find.text('Priority').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Add task'));
@@ -202,9 +204,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Projects'), findsOneWidget);
-      expect(find.text('All'), findsOneWidget);
-      expect(find.text('Curriculum'), findsOneWidget);
-      expect(find.text('Self Study'), findsOneWidget);
+      expect(find.text('Your projects'), findsOneWidget);
+      expect(find.text('Archived (0)'), findsOneWidget);
       expect(find.text('Internal Medicine Sprint'), findsOneWidget);
       expect(find.text('Anatomy Curriculum Track'), findsOneWidget);
       // Tagless design: no badge tags

@@ -277,10 +277,21 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                   ),
                 ),
 
-                // Accessory Row (Date chips, Priority, Project) - strictly NO timer/duration chips
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Wrap(
+                ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+                  childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Text(
+                    'Schedule and details',
+                    style: TextStyle(
+                      color: AppTheme.mutedText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  children: [
+                    Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
@@ -296,7 +307,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                       if (projects.isNotEmpty)
                         _buildProjectChip(projects, isDark),
                     ],
-                  ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 16),
