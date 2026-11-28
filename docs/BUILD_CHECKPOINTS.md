@@ -8,8 +8,8 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Category:** UI / UX
 - **Files:** Home and Projects screens, project detail, project setup sheet, new shared project preview, project setup picker tests, checkpoint ledger.
 - **Summary:** Unified project previews across Home and Projects with readable progress and next actions. Replaced the subject and unit chip walls with searchable pickers, preserved setup choices when revisiting the mode, and simplified the project detail summary.
-- **Verification:** `flutter analyze --no-pub` found no issues. Seven focused Home/Projects tests and the searchable picker test passed. Shared cards, subject search, and setup were inspected on the Oppo after hot reload. Final detail refinements await a reconnected Flutter debug service.
-- **Status:** Hot reload partially verified; pending APK build.
+- **Verification:** `flutter analyze --no-pub` found no issues. Seven focused Home/Projects tests and the searchable picker test passed. Shared cards, subject search, setup, completed and active project details, and the task editor were inspected on the connected Oppo after hot reload. The editor was closed without saving.
+- **Status:** Hot reload verified; pending APK build.
 
 ### `[CKPT-184]` — Fit project setup to its content
 - **Category:** UI / UX
