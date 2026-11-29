@@ -39,6 +39,20 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Verification:** Live schema, indexes, nullable column, owner USING/WITH CHECK policy, row-level security and effective role privileges verified. Migration history contains all three changes. Security advisors show the same two pre-existing warnings ([focus-session SECURITY DEFINER RPC](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [disabled leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)), with no new warnings from these changes. No user rows were inserted, changed or deleted.
 - **Status:** Cloud schema deployed. App rollout flags and phone/two-device verification pending the next debug session; no APK build performed.
 
+### `[CKPT-197]` — Activate backend rollout on connected debug device
+- **Category:** Device verification
+- **Files:** Optimization notes and checkpoint ledger.
+- **Summary:** Attached installed Oppo debug app with both project focus and tasks cloud flags enabled; hot restarted without an initial APK reinstall. Verified SQLite v7, all six tracking triggers and existing dirty records.
+- **Verification:** Debug VM confirmed both rollout flags true, database version 7 and six triggers. One hot-restart baseline: local storage ~320 ms, first frame ~1.36 s. App is signed out; sync idle. Native Google sign-in failed with ApiException 10; live cloud upload pending authentication. Initial final APK attempt was cancelled before producing a new artifact; the old artifact remains unchanged.
+- **Status:** Local verification complete; matching installed debug build and authenticated sync verification pending.
+
+### `[CKPT-198]` — Google sign-in browser fallback
+- **Category:** Authentication
+- **Files:** Auth service, Auth screen, focused Google fallback test, checkpoint ledger.
+- **Summary:** Confirmed native Google ApiException 10 on the connected phone. Installed APK SHA-1 is DB:56:47:D8:41:2D:4B:01:1A:54:A6:D5:2E:F6:0F:3D:E9:AD:BF:74, differing from the older debug registration documented in CKPT-121; Google Cloud registration itself was not accessible for verification. Use Supabase browser OAuth only for this native setup error; cancellation and unrelated errors do not fall back. Auth UI waits for an actual session before reporting success.
+- **Verification:** Hot reloaded to phone; eight focused authentication tests and Flutter analysis passed. Browser flow reaches Google but returns to localhost:3000, indicating the app callback is not accepted by the current Supabase Auth redirect configuration. User asked to allow modulix://login-callback in Dashboard. Database connector lacks Auth config editing; CLI confirmed no authenticated management access.
+- **Status:** Live sign-in/cloud verification blocked on redirect allowlist update; matching debug build in progress.
+
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
 - **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.

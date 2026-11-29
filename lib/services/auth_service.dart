@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
@@ -42,7 +43,8 @@ class AuthService {
   Future<bool> initialize() async {
     if (_initialized) return true;
     if (!SupabaseConfig.isConfigured) {
-      debugPrint('[AuthService] Supabase credentials not configured. Running in local/offline mode.');
+      debugPrint(
+          '[AuthService] Supabase credentials not configured. Running in local/offline mode.');
       return false;
     }
 
@@ -90,7 +92,8 @@ class AuthService {
   }) async {
     final c = client;
     if (c == null) {
-      throw const AuthException('Cloud sync is not configured. Please check connection settings.');
+      throw const AuthException(
+          'Cloud sync is not configured. Please check connection settings.');
     }
 
     final data = <String, dynamic>{};
@@ -112,7 +115,8 @@ class AuthService {
   }) async {
     final c = client;
     if (c == null) {
-      throw const AuthException('Cloud sync is not configured. Please check connection settings.');
+      throw const AuthException(
+          'Cloud sync is not configured. Please check connection settings.');
     }
 
     return await c.auth.signInWithPassword(
@@ -125,7 +129,8 @@ class AuthService {
   Future<void> signInWithOtp({required String email}) async {
     final c = client;
     if (c == null) {
-      throw const AuthException('Cloud sync is not configured. Please check connection settings.');
+      throw const AuthException(
+          'Cloud sync is not configured. Please check connection settings.');
     }
 
     await c.auth.signInWithOtp(
@@ -141,7 +146,8 @@ class AuthService {
   }) async {
     final c = client;
     if (c == null) {
-      throw const AuthException('Cloud sync is not configured. Please check connection settings.');
+      throw const AuthException(
+          'Cloud sync is not configured. Please check connection settings.');
     }
 
     return await c.auth.verifyOTP(
@@ -152,10 +158,11 @@ class AuthService {
   }
 
   /// Sign in using Google Sign-In on Android/iOS
-  Future<AuthResponse> signInWithGoogle() async {
+  Future<AuthResponse?> signInWithGoogle() async {
     final c = client;
     if (c == null) {
-      throw const AuthException('Cloud sync is not configured. Please check connection settings.');
+      throw const AuthException(
+          'Cloud sync is not configured. Please check connection settings.');
     }
 
     final webClientId = SupabaseConfig.googleWebClientId;
@@ -164,7 +171,23 @@ class AuthService {
       scopes: ['email', 'profile'],
     );
 
-    final googleUser = await googleSignIn.signIn();
+    GoogleSignInAccount? googleUser;
+    try {
+      googleUser = await googleSignIn.signIn();
+    } on PlatformException catch (error) {
+      if (!shouldUseBrowserForGoogleError(error)) rethrow;
+      final opened = await c.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'modulix://login-callback',
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        throw const AuthException(
+            'Could not open Google sign-in in your browser.');
+      }
+      // The auth-state listener handles success after the app callback arrives.
+      return null;
+    }
     if (googleUser == null) {
       throw const AuthException('Google Sign-In canceled by user.');
     }
@@ -185,6 +208,11 @@ class AuthService {
   }
 
   /// Send password reset email
+  static bool shouldUseBrowserForGoogleError(PlatformException error) =>
+      error.code == 'sign_in_failed' &&
+      RegExp(r'(ApiException:\s*10\b|DEVELOPER_ERROR)', caseSensitive: false)
+          .hasMatch(error.message ?? '');
+
   Future<void> resetPassword(String email) async {
     final c = client;
     if (c == null) {
