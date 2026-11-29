@@ -12,6 +12,18 @@ final timeLogsProvider =
   return TimeLogsNotifier(ref);
 });
 
+final projectFocusTotalsProvider =
+    FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  ref.watch(timeLogsProvider);
+  final db = await DatabaseService.instance.database;
+  final rows = await db.rawQuery(
+      'SELECT project_id, SUM(duration_secs) AS seconds FROM time_logs WHERE project_id IS NOT NULL GROUP BY project_id');
+  return {
+    for (final row in rows)
+      row['project_id'].toString(): (row['seconds'] as num?)?.toInt() ?? 0
+  };
+});
+
 class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   final Ref? _ref;
   Future<void>? _loadFuture;
@@ -30,11 +42,9 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
 
   Future<void> logTime(TimeLog entry) async {
     await _loadFuture;
-    final updated = [...state, entry];
-    state = updated;
+    await DatabaseService.instance.insertTimeLog(entry);
+    state = [...state.where((log) => log.id != entry.id), entry];
     try {
-      await DatabaseService.instance.insertTimeLog(entry);
-
       // If user is authenticated, post focus session to Supabase profiles via record_focus_session RPC
       final auth = AuthService.instance;
       if (auth.isAuthenticated && auth.client != null) {
@@ -46,7 +56,8 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
               'p_session_secs': entry.durationSecs,
               'p_session_id': entry.id,
             }).catchError((e) {
-              debugPrint('[TimeLogsNotifier] record_focus_session RPC error: $e');
+              debugPrint(
+                  '[TimeLogsNotifier] record_focus_session RPC error: $e');
               return null;
             }),
           );
@@ -123,7 +134,9 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   int totalSecsForType(String subjectId, String type) {
     int total = 0;
     for (final l in state) {
-      if (l.subjectId == subjectId && l.topicType == type) total += l.durationSecs;
+      if (l.subjectId == subjectId && l.topicType == type) {
+        total += l.durationSecs;
+      }
     }
     return total;
   }

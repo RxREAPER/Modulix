@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_state.dart';
+import 'backend_metrics.dart';
 
 const _kAppStateKey = 'modulix_app_state';
 const _kLegacyAppStateKey = 'flowmd_flutter_app_state';
@@ -16,6 +18,9 @@ class StorageService {
   final SharedPreferences? _prefs;
   final Map<String, dynamic> _fallbackMemory = {};
   Future<void> _saveQueue = Future.value();
+  String? _pendingJson;
+  final List<Completer<void>> _waiters = [];
+  bool _saving = false;
 
   StorageService._(this._prefs);
 
@@ -40,20 +45,52 @@ class StorageService {
   }
 
   Future<void> save(AppState state) {
-    final json = jsonEncode(state.toJson());
-    final write = _saveQueue.then((_) => _writeState(json));
-    // A failed write must not prevent later state from being saved.
-    _saveQueue = write.catchError((Object _) {});
-    return write;
+    _pendingJson = jsonEncode(state.toJson());
+    final waiter = Completer<void>();
+    _waiters.add(waiter);
+    if (!_saving) {
+      _saving = true;
+      _saveQueue = _drainSaves();
+    }
+    return waiter.future;
+  }
+
+  Future<void> _drainSaves() async {
+    try {
+      while (_pendingJson != null) {
+        final json = _pendingJson!;
+        _pendingJson = null;
+        final waiters = List<Completer<void>>.of(_waiters);
+        _waiters.clear();
+        try {
+          await _writeState(json);
+          for (final waiter in waiters) {
+            waiter.complete();
+          }
+        } catch (error, stack) {
+          for (final waiter in waiters) {
+            waiter.completeError(error, stack);
+          }
+        }
+      }
+    } finally {
+      _saving = false;
+    }
   }
 
   Future<void> _writeState(String json) async {
+    final watch = Stopwatch()..start();
+    BackendMetrics.add('state_write_count');
+    BackendMetrics.add('state_write_bytes', utf8.encode(json).length);
     final prefs = _prefs;
     if (prefs != null) {
-      await prefs.setString(_kAppStateKey, json);
+      if (!await prefs.setString(_kAppStateKey, json)) {
+        throw StateError('Could not persist app state');
+      }
     } else {
       _fallbackMemory[_kAppStateKey] = json;
     }
+    BackendMetrics.add('state_write_microseconds', watch.elapsedMicroseconds);
   }
 
   Future<void> clear() async {
@@ -64,6 +101,8 @@ class StorageService {
     }
     _fallbackMemory.remove(_kAppStateKey);
   }
+
+  Future<void> flush() => _saveQueue;
 
   Map<String, int> getRecentSubjectTimestamps() {
     final raw = _prefs?.getString(_kRecentSubjectsKey) ??

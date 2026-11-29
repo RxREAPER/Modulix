@@ -12,8 +12,10 @@ class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  Future<void>? _initializing;
 
   /// Global callback dispatched when user taps any system notification
   static void Function(String? payload)? onNotificationClick;
@@ -32,7 +34,13 @@ class NotificationService {
   static const String channelFocusTimer = 'flowmd_focus_timer_v2';
   static const String channelFocusTimerLive = 'flowmd_focus_timer_live_v2';
 
-  Future<void> init() async {
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    return _initializing ??=
+        _initialize().whenComplete(() => _initializing = null);
+  }
+
+  Future<void> _initialize() async {
     if (_initialized) return;
 
     try {
@@ -49,7 +57,8 @@ class NotificationService {
       debugPrint('[NotificationService] Timezone init error: $e');
     }
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -70,7 +79,8 @@ class NotificationService {
       await _plugin.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
-          debugPrint('[NotificationService] Notification clicked: ${response.payload}');
+          debugPrint(
+              '[NotificationService] Notification clicked: ${response.payload}');
           onNotificationClick?.call(response.payload);
         },
       );
@@ -82,10 +92,13 @@ class NotificationService {
         if (androidImpl != null) {
           // Remove legacy v1/v2 channels so system resets to new max priority and sound
           try {
-            await androidImpl.deleteNotificationChannel('flowmd_study_reminders');
-            await androidImpl.deleteNotificationChannel('flowmd_streak_reminders');
+            await androidImpl
+                .deleteNotificationChannel('flowmd_study_reminders');
+            await androidImpl
+                .deleteNotificationChannel('flowmd_streak_reminders');
             await androidImpl.deleteNotificationChannel('flowmd_module_tasks');
-            await androidImpl.deleteNotificationChannel('flowmd_module_tasks_v2');
+            await androidImpl
+                .deleteNotificationChannel('flowmd_module_tasks_v2');
             await androidImpl.deleteNotificationChannel('flowmd_focus_timer');
           } catch (_) {}
 
@@ -93,7 +106,8 @@ class NotificationService {
             const AndroidNotificationChannel(
               channelStudyReminders,
               'Daily Study Reminders',
-              description: 'Reminders to start your scheduled NEET-PG study blocks',
+              description:
+                  'Reminders to start your scheduled NEET-PG study blocks',
               importance: Importance.max,
               playSound: true,
               enableVibration: true,
@@ -103,7 +117,8 @@ class NotificationService {
             const AndroidNotificationChannel(
               channelStreakReminders,
               'Streak at Risk Alerts',
-              description: 'Evening warnings when your study streak is about to reset',
+              description:
+                  'Evening warnings when your study streak is about to reset',
               importance: Importance.max,
               playSound: true,
               enableVibration: true,
@@ -113,7 +128,8 @@ class NotificationService {
             const AndroidNotificationChannel(
               channelFocusTimer,
               'Focus Timer & Breaks',
-              description: 'High-priority alerts when focus sessions and breaks finish',
+              description:
+                  'High-priority alerts when focus sessions and breaks finish',
               importance: Importance.max,
               playSound: true,
               enableVibration: true,
@@ -123,7 +139,8 @@ class NotificationService {
             const AndroidNotificationChannel(
               channelFocusTimerLive,
               'Live Focus & Break Timer',
-              description: 'Real-time countdown and stopwatch in notification shade while studying',
+              description:
+                  'Real-time countdown and stopwatch in notification shade while studying',
               importance: Importance.low,
               playSound: false,
               enableVibration: false,
@@ -146,7 +163,8 @@ class NotificationService {
       if (Platform.isAndroid) {
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
-        final granted = await androidImpl?.requestNotificationsPermission() ?? false;
+        final granted =
+            await androidImpl?.requestNotificationsPermission() ?? false;
         try {
           await androidImpl?.requestExactAlarmsPermission();
         } catch (_) {}
@@ -155,10 +173,11 @@ class NotificationService {
         final iosImpl = _plugin.resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>();
         final granted = await iosImpl?.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        ) ?? false;
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            false;
         return granted;
       }
     } catch (e) {
@@ -204,9 +223,11 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: matchDateTimeComponents,
       );
-      debugPrint('[NotificationService] Scheduled notification $id (exact) for $scheduledDate');
+      debugPrint(
+          '[NotificationService] Scheduled notification $id (exact) for $scheduledDate');
     } catch (e) {
-      debugPrint('[NotificationService] Exact schedule failed for $id, falling back to inexact: $e');
+      debugPrint(
+          '[NotificationService] Exact schedule failed for $id, falling back to inexact: $e');
       try {
         await _plugin.zonedSchedule(
           id,
@@ -219,9 +240,11 @@ class NotificationService {
               UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: matchDateTimeComponents,
         );
-        debugPrint('[NotificationService] Scheduled notification $id (inexact fallback) for $scheduledDate');
+        debugPrint(
+            '[NotificationService] Scheduled notification $id (inexact fallback) for $scheduledDate');
       } catch (fallbackError) {
-        debugPrint('[NotificationService] Inexact schedule failed for $id: $fallbackError');
+        debugPrint(
+            '[NotificationService] Inexact schedule failed for $id: $fallbackError');
       }
     }
   }
@@ -247,13 +270,15 @@ class NotificationService {
     try {
       final scheduledDate = _nextInstanceOfTime(time.hour, time.minute);
       final docTitle = doctorName.isEmpty ? 'Doctor' : doctorName;
-      final subjectTxt = subjectName.isNotEmpty ? subjectName : 'today\'s curriculum';
+      final subjectTxt =
+          subjectName.isNotEmpty ? subjectName : 'today\'s curriculum';
 
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           channelStudyReminders,
           'Daily Study Reminders',
-          channelDescription: 'Reminders to start your scheduled NEET-PG study blocks',
+          channelDescription:
+              'Reminders to start your scheduled NEET-PG study blocks',
           importance: Importance.max,
           priority: Priority.high,
           playSound: true,
@@ -270,7 +295,8 @@ class NotificationService {
       await _safeZonedSchedule(
         id: idStudyReminder,
         title: 'Time to Study, $docTitle',
-        body: 'Your daily targets for $subjectTxt are waiting. Let\'s make today count!',
+        body:
+            'Your daily targets for $subjectTxt are waiting. Let\'s make today count!',
         scheduledDate: scheduledDate,
         details: details,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -288,13 +314,15 @@ class NotificationService {
     if (!_initialized) await init();
     try {
       final scheduledDate = _nextInstanceOfTime(time.hour, time.minute);
-      final streakTxt = currentStreak > 0 ? '$currentStreak-day streak' : 'study momentum';
+      final streakTxt =
+          currentStreak > 0 ? '$currentStreak-day streak' : 'study momentum';
 
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           channelStreakReminders,
           'Streak at Risk Alerts',
-          channelDescription: 'Evening warnings when your study streak is about to reset',
+          channelDescription:
+              'Evening warnings when your study streak is about to reset',
           importance: Importance.max,
           priority: Priority.high,
           playSound: true,
@@ -311,7 +339,8 @@ class NotificationService {
       await _safeZonedSchedule(
         id: idStreakReminder,
         title: 'Don\'t break your $streakTxt!',
-        body: 'You haven\'t logged study progress today. Complete a topic before midnight to keep your flame burning!',
+        body:
+            'You haven\'t logged study progress today. Complete a topic before midnight to keep your flame burning!',
         scheduledDate: scheduledDate,
         details: details,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -320,8 +349,6 @@ class NotificationService {
       debugPrint('[NotificationService] scheduleStreakReminder error: $e');
     }
   }
-
-
 
   /// Shows or updates the ongoing live real-time chronometer notification
   Future<void> showRealtimeTimerNotification({
@@ -334,13 +361,18 @@ class NotificationService {
   }) async {
     if (!_initialized) await init();
     try {
-      final effectiveTitle = title.trim().isNotEmpty ? title.trim() : (isBreak ? 'Recharge Break' : 'Focus Session');
-      final effectiveSub = subtitle.trim().isNotEmpty ? subtitle.trim() : (isBreak ? 'Taking a short rest' : 'Study block active');
+      final effectiveTitle = title.trim().isNotEmpty
+          ? title.trim()
+          : (isBreak ? 'Recharge Break' : 'Focus Session');
+      final effectiveSub = subtitle.trim().isNotEmpty
+          ? subtitle.trim()
+          : (isBreak ? 'Taking a short rest' : 'Study block active');
 
       final androidDetails = AndroidNotificationDetails(
         channelFocusTimerLive,
         'Live Focus & Break Timer',
-        channelDescription: 'Real-time countdown and stopwatch in notification shade while studying',
+        channelDescription:
+            'Real-time countdown and stopwatch in notification shade while studying',
         importance: Importance.low,
         priority: Priority.low,
         playSound: false,
@@ -352,7 +384,8 @@ class NotificationService {
         usesChronometer: true,
         chronometerCountDown: isCountdown,
         when: whenMillis,
-        color: color ?? (isBreak ? const Color(0xFF10B981) : const Color(0xFF3B82F6)),
+        color: color ??
+            (isBreak ? const Color(0xFF10B981) : const Color(0xFF3B82F6)),
         category: AndroidNotificationCategory.stopwatch,
         icon: '@mipmap/ic_launcher',
         subText: isBreak ? 'Break' : 'Focusing',
@@ -375,7 +408,8 @@ class NotificationService {
         payload: '/timer',
       );
     } catch (e) {
-      debugPrint('[NotificationService] showRealtimeTimerNotification error: $e');
+      debugPrint(
+          '[NotificationService] showRealtimeTimerNotification error: $e');
     }
   }
 
@@ -384,7 +418,8 @@ class NotificationService {
     required String topicTitle,
     required int minutes,
   }) async {
-    final targetMs = DateTime.now().millisecondsSinceEpoch + (minutes > 0 ? minutes : 25) * 60 * 1000;
+    final targetMs = DateTime.now().millisecondsSinceEpoch +
+        (minutes > 0 ? minutes : 25) * 60 * 1000;
     await showRealtimeTimerNotification(
       title: topicTitle.isNotEmpty ? topicTitle : 'Focus Session',
       subtitle: minutes > 0 ? '$minutes min session' : 'Active session',
@@ -398,7 +433,8 @@ class NotificationService {
   Future<void> showBreakStarted({
     required int minutes,
   }) async {
-    final targetMs = DateTime.now().millisecondsSinceEpoch + (minutes > 0 ? minutes : 5) * 60 * 1000;
+    final targetMs = DateTime.now().millisecondsSinceEpoch +
+        (minutes > 0 ? minutes : 5) * 60 * 1000;
     await showRealtimeTimerNotification(
       title: 'Recharge Break',
       subtitle: minutes > 0 ? '$minutes min break' : '5 min break',
@@ -414,7 +450,8 @@ class NotificationService {
   }) async {
     if (!_initialized) await init();
     try {
-      final title = topicTitle.trim().isNotEmpty ? topicTitle.trim() : 'Study Session';
+      final title =
+          topicTitle.trim().isNotEmpty ? topicTitle.trim() : 'Study Session';
       await _plugin.show(
         idFocusTimerEnd,
         'Focus Session Complete!',
@@ -423,7 +460,8 @@ class NotificationService {
           android: AndroidNotificationDetails(
             channelFocusTimer,
             'Focus Timer & Breaks',
-            channelDescription: 'High-priority alerts when focus sessions and breaks finish',
+            channelDescription:
+                'High-priority alerts when focus sessions and breaks finish',
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,
@@ -448,7 +486,8 @@ class NotificationService {
   }) async {
     if (!_initialized) await init();
     try {
-      final title = topicTitle.trim().isNotEmpty ? topicTitle.trim() : 'Study Session';
+      final title =
+          topicTitle.trim().isNotEmpty ? topicTitle.trim() : 'Study Session';
       await _plugin.show(
         idFocusTimerEnd,
         'Break Finished!',
@@ -457,7 +496,8 @@ class NotificationService {
           android: AndroidNotificationDetails(
             channelFocusTimer,
             'Focus Timer & Breaks',
-            channelDescription: 'High-priority alerts when focus sessions and breaks finish',
+            channelDescription:
+                'High-priority alerts when focus sessions and breaks finish',
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,
@@ -503,7 +543,8 @@ class NotificationService {
         android: AndroidNotificationDetails(
           channelFocusTimer,
           'Focus Timer & Breaks',
-          channelDescription: 'High-priority alerts when focus sessions and breaks finish',
+          channelDescription:
+              'High-priority alerts when focus sessions and breaks finish',
           importance: Importance.max,
           priority: Priority.high,
           playSound: true,
@@ -554,7 +595,8 @@ class NotificationService {
           android: AndroidNotificationDetails(
             channelFocusTimer,
             'Focus Timer & Breaks',
-            channelDescription: 'High-priority alerts when focus sessions and breaks finish',
+            channelDescription:
+                'High-priority alerts when focus sessions and breaks finish',
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,
@@ -604,7 +646,8 @@ class NotificationService {
 
   /// Synchronize all scheduled reminders based on user AppState.
   /// Features Smart Streak Suppression: if progress is logged today, streak warnings are cancelled.
-  Future<void> syncAllReminders(AppState state, {bool? hasStudiedToday, int remainingModules = 0}) async {
+  Future<void> syncAllReminders(AppState state,
+      {bool? hasStudiedToday, int remainingModules = 0}) async {
     if (!_initialized) await init();
 
     // 1. Daily Study Reminder (Fixed 08:30 AM morning kickoff)
@@ -623,7 +666,8 @@ class NotificationService {
 
     // 2. Streak Protection Alert (Fixed 20:30 PM evening streak guard)
     // Smart Suppression: If user has already completed topics today, suppress alert
-    final studied = hasStudiedToday ?? NotificationService.hasStudiedToday(state);
+    final studied =
+        hasStudiedToday ?? NotificationService.hasStudiedToday(state);
     if (state.streakReminderEnabled && !studied) {
       final parts = state.streakReminderTime.split(':');
       final hour = int.tryParse(parts.first) ?? 20;

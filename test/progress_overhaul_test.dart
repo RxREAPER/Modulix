@@ -269,14 +269,14 @@ void main() {
       expect(find.text('STUDY STREAK'), findsOneWidget);
 
       // Zone 2: Module Planner
-      expect(find.text('Module Plan Progress'), findsOneWidget);
-      expect(find.textContaining('50% complete'), findsOneWidget);
+      expect(find.text('Projects'), findsOneWidget);
+      expect(find.text('Module Plan Progress'), findsNothing);
 
       // Focus & Pomodoro Log
       expect(find.text('Focus & Pomodoro Log'), findsOneWidget);
 
       // Daily Tasks (Renamed to Task analytics)
-      expect(find.text('Task analytics'), findsOneWidget);
+      expect(find.text('Tasks'), findsOneWidget);
 
       // Subject Mastery is eliminated per user instruction
       expect(find.text('Subject Mastery'), findsNothing);

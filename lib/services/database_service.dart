@@ -12,7 +12,7 @@ import '../models/time_log.dart';
 
 const String _kDbName = 'modulix.db';
 const String _kLegacyDbName = 'flowmd.db';
-const int _kDbVersion = 6;
+const int _kDbVersion = 7;
 const String _kLegacyTimeLogsKey = 'flowmd_time_logs_v1';
 const String _kMetaLegacyMigrated = 'migrated_legacy_time_logs';
 
@@ -130,6 +130,7 @@ class DatabaseService {
         ''');
         await _createTasksTables(db);
         await _createOutboxTable(db);
+        await _createTaskSyncTracking(db);
         await db.execute(
             'CREATE INDEX idx_time_logs_project_timestamp ON time_logs(project_id, timestamp)');
       },
@@ -183,6 +184,7 @@ class DatabaseService {
         if (oldVersion < 5) {
           await _createOutboxTable(db);
         }
+        if (oldVersion < 7) await _createTaskSyncTracking(db);
       },
     );
 
@@ -190,12 +192,35 @@ class DatabaseService {
     await _migrateLegacyPreferences(db);
     // No dispatcher survives a process restart. Retry interrupted requests;
     // upserts and deletes are idempotent and preserve their retry budget.
-    await db.rawUpdate("UPDATE sync_outbox SET status = 'pending' WHERE status = 'in_flight'");
+    await db.rawUpdate(
+        "UPDATE sync_outbox SET status = 'pending' WHERE status = 'in_flight'");
 
     return db;
   }
 
   /// Creates the Tasks Hub tables (task_items + task_projects).
+  static Future<void> _createTaskSyncTracking(Database db) async {
+    await db.execute(
+        'CREATE TABLE task_sync_dirty (kind TEXT NOT NULL, id TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 1, allow_restore INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind,id))');
+    for (final entry
+        in {'project': 'task_projects', 'task': 'task_items'}.entries) {
+      for (final operation in ['INSERT', 'UPDATE', 'DELETE']) {
+        final row = operation == 'DELETE' ? 'OLD' : 'NEW';
+        final deleted = operation == 'DELETE' ? 1 : 0;
+        await db.execute(
+            '''CREATE TRIGGER track_${entry.value}_${operation.toLowerCase()}
+          AFTER $operation ON ${entry.value}
+          WHEN NOT EXISTS (SELECT 1 FROM metadata WHERE key = 'task_sync_applying' AND value = '1')
+          BEGIN
+            INSERT INTO task_sync_dirty(kind,id,deleted,revision) VALUES('${entry.key}', $row.id, $deleted, 1)
+            ON CONFLICT(kind,id) DO UPDATE SET deleted=$deleted, revision=revision+1;
+          END''');
+      }
+      await db.execute(
+          "INSERT INTO task_sync_dirty(kind,id) SELECT '${entry.key}',id FROM ${entry.value}");
+    }
+  }
+
   /// Called both in onCreate (fresh install) and onUpgrade v2→v3.
   static Future<void> _createTasksTables(Database db) async {
     await db.execute('''
@@ -466,6 +491,7 @@ class DatabaseService {
       try {
         await txn.delete('sync_outbox');
       } catch (_) {}
+      await txn.delete('task_sync_dirty');
     });
   }
 

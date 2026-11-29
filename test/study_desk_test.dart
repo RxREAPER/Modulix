@@ -326,8 +326,8 @@ void main() {
     expect(find.text('days 🏆'), findsNothing);
 
     // Verify renamed Hub Cards
-    expect(find.text('Module Plan Progress'), findsOneWidget);
-    expect(find.text('Task analytics'), findsOneWidget);
+    expect(find.text('Projects'), findsOneWidget);
+    expect(find.text('Tasks'), findsOneWidget);
   });
 
   testWidgets('FocusTimerAnalyticsSheet renders interactive animated fl_chart BarChart with legend', (tester) async {

@@ -43,11 +43,14 @@ void main() {
       inMemoryDatabasePath,
       version: 5,
       onCreate: (db, version) async {
+        await db.execute(
+            'CREATE TABLE task_sync_dirty(kind TEXT NOT NULL, id TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 1, allow_restore INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind,id))');
         await db.execute('''
           CREATE TABLE time_logs (
             id TEXT PRIMARY KEY,
             subject_id TEXT NOT NULL,
             topic_id TEXT,
+            project_id TEXT,
             topic_type TEXT NOT NULL,
             topic_title TEXT NOT NULL,
             chapter_name TEXT NOT NULL,
@@ -118,8 +121,10 @@ void main() {
     DatabaseService.instance.setTestDatabase(null);
   });
 
-  group('Cluster 6: Outbox Queue Lifecycle & Dead-Letter Queue (DLQ) Hardening', () {
-    test('Enqueue mutation creates a pending outbox record with retry_count 0', () async {
+  group('Cluster 6: Outbox Queue Lifecycle & Dead-Letter Queue (DLQ) Hardening',
+      () {
+    test('Enqueue mutation creates a pending outbox record with retry_count 0',
+        () async {
       final db = DatabaseService.instance;
 
       await db.enqueueOutboxMutation(
@@ -145,13 +150,18 @@ void main() {
       expect(hasPendingOther, isFalse);
     });
 
-    test('In-flight state transition masks records from pending queries but preserves table lock', () async {
+    test(
+        'In-flight state transition masks records from pending queries but preserves table lock',
+        () async {
       final db = DatabaseService.instance;
 
       await db.enqueueOutboxMutation(
         tableName: 'study_editions',
         operation: 'upsert',
-        payload: {'edition_id': 'marrow_8', 'completed_videos': ['vid_1']},
+        payload: {
+          'edition_id': 'marrow_8',
+          'completed_videos': ['vid_1']
+        },
       );
 
       final pending = await db.getPendingOutboxMutations();
@@ -168,7 +178,9 @@ void main() {
       expect(hasPending, isTrue);
     });
 
-    test('Transient failures increment retry_count and transition back to pending until threshold', () async {
+    test(
+        'Transient failures increment retry_count and transition back to pending until threshold',
+        () async {
       final db = DatabaseService.instance;
 
       await db.enqueueOutboxMutation(
@@ -191,7 +203,9 @@ void main() {
       }
     });
 
-    test('Poison pills exceeding 5 retries automatically transition to DLQ (status = failed)', () async {
+    test(
+        'Poison pills exceeding 5 retries automatically transition to DLQ (status = failed)',
+        () async {
       final db = DatabaseService.instance;
 
       await db.enqueueOutboxMutation(
@@ -216,14 +230,17 @@ void main() {
       expect(count, equals(0));
 
       // Inspect direct table row to verify status is 'failed' and retry_count is 5
-      final rawRows = await testDb.query('sync_outbox', where: 'id = ?', whereArgs: [id]);
+      final rawRows =
+          await testDb.query('sync_outbox', where: 'id = ?', whereArgs: [id]);
       expect(rawRows.first['status'], equals('failed'));
       expect(rawRows.first['retry_count'], equals(5));
-      expect(rawRows.first['last_error'], contains('Fatal schema rejection error 4'));
+      expect(rawRows.first['last_error'],
+          contains('Fatal schema rejection error 4'));
 
       // Purge DLQ removes the failed mutation
       await db.purgeCompletedOutbox();
-      final rowsAfterPurge = await testDb.query('sync_outbox', where: 'id = ?', whereArgs: [id]);
+      final rowsAfterPurge =
+          await testDb.query('sync_outbox', where: 'id = ?', whereArgs: [id]);
       expect(rowsAfterPurge, isEmpty);
     });
 
@@ -247,13 +264,17 @@ void main() {
   });
 
   group('Cluster 6: Single-Active-Device Lock & Standby Protection', () {
-    test('Default device lock states and ValueNotifiers initialize in active state', () {
+    test(
+        'Default device lock states and ValueNotifiers initialize in active state',
+        () {
       final sync = SyncService.instance;
       expect(sync.isCurrentDeviceActive, isTrue);
       expect(sync.isCurrentDeviceActiveNotifier.value, isTrue);
     });
 
-    test('Setting device to standby pauses push schedules and sets SyncStatus.pausedStandby', () {
+    test(
+        'Setting device to standby pauses push schedules and sets SyncStatus.pausedStandby',
+        () {
       final sync = SyncService.instance;
       final container = ProviderContainer();
       final ref = TestWidgetRef(container);
@@ -279,7 +300,9 @@ void main() {
   });
 
   group('Cluster 6: Cross-Account Storage Purge & Data Sovereignty', () {
-    test('resetAllDatabases atomically purges all time logs, tasks, projects, and outbox', () async {
+    test(
+        'resetAllDatabases atomically purges all time logs, tasks, projects, and outbox',
+        () async {
       final db = DatabaseService.instance;
 
       // Seed dummy records
@@ -330,9 +353,12 @@ void main() {
       expect(await testDb.query('sync_outbox'), isEmpty);
     });
 
-    test('StorageService clear removes active app state from persistent preferences', () async {
+    test(
+        'StorageService clear removes active app state from persistent preferences',
+        () async {
       final storage = await StorageService.init();
-      const testState = AppState(doctorName: 'Dr. John Doe', onboardingDone: true);
+      const testState =
+          AppState(doctorName: 'Dr. John Doe', onboardingDone: true);
 
       await storage.save(testState);
       expect(storage.load().doctorName, equals('Dr. John Doe'));
@@ -344,7 +370,9 @@ void main() {
   });
 
   group('Cluster 6: Authoritative JSON Backup & Schema Validation', () {
-    test('createBackupPayload includes all required keys, identifiers, and tasks hub data', () async {
+    test(
+        'createBackupPayload includes all required keys, identifiers, and tasks hub data',
+        () async {
       final container = ProviderContainer();
       final ref = TestWidgetRef(container);
 
@@ -364,12 +392,14 @@ void main() {
         'updated_at': DateTime.now().toIso8601String(),
       });
 
-      final jsonPayload = await BackupService.createBackupPayload(ref, formatted: false);
+      final jsonPayload =
+          await BackupService.createBackupPayload(ref, formatted: false);
       expect(jsonPayload, isNotEmpty);
 
       final decoded = jsonDecode(jsonPayload) as Map<String, dynamic>;
       expect(decoded['app_identifier'], equals('Modulix'));
-      expect(decoded['schema_version'], equals(BackupService.currentSchemaVersion));
+      expect(decoded['schema_version'],
+          equals(BackupService.currentSchemaVersion));
       expect(decoded['exported_at'], isNotNull);
       expect(decoded['app_state'], isNotNull);
       expect(decoded['time_logs'], isList);
@@ -386,7 +416,9 @@ void main() {
       expect(items.first['title'], equals('Interpret 50 ECGs'));
     });
 
-    test('restoreFromPayload rejects payloads with future/unsupported schema versions', () async {
+    test(
+        'restoreFromPayload rejects payloads with future/unsupported schema versions',
+        () async {
       final container = ProviderContainer();
       final ref = TestWidgetRef(container);
 
@@ -397,11 +429,14 @@ void main() {
         'app_state': AppState.empty.toJson(),
       });
 
-      final success = await BackupService.restoreFromPayload(ref, futurePayload);
+      final success =
+          await BackupService.restoreFromPayload(ref, futurePayload);
       expect(success, isFalse);
     });
 
-    test('restoreFromPayload atomically restores projects and items into SQLite', () async {
+    test(
+        'restoreFromPayload atomically restores projects and items into SQLite',
+        () async {
       final container = ProviderContainer();
       final ref = TestWidgetRef(container);
 
@@ -409,7 +444,9 @@ void main() {
         'schema_version': 1,
         'app_identifier': 'Modulix',
         'exported_at': DateTime.now().toIso8601String(),
-        'app_state': const AppState(doctorName: 'Dr. Restored', activeEdition: 'marrow_8').toJson(),
+        'app_state': const AppState(
+                doctorName: 'Dr. Restored', activeEdition: 'marrow_8')
+            .toJson(),
         'time_logs': [],
         'daily_tasks': {'tasks': [], 'completed_ids': [], 'date_history': {}},
         'tasks_hub': {
@@ -450,19 +487,25 @@ void main() {
 
       final restoredItems = await testDb.query('task_items');
       expect(restoredItems.length, equals(1));
-      expect(restoredItems.first['title'], equals('Antimicrobials Chapter 1-5'));
+      expect(
+          restoredItems.first['title'], equals('Antimicrobials Chapter 1-5'));
     });
   });
 
-  group('Cluster 6: Ecosystem Invariants & Strict No In-App Downloads Policy', () {
-    test('AppMetadata websiteUrl points to official Cloudflare Pages landing page', () {
+  group('Cluster 6: Ecosystem Invariants & Strict No In-App Downloads Policy',
+      () {
+    test(
+        'AppMetadata websiteUrl points to official Cloudflare Pages landing page',
+        () {
       expect(AppMetadata.websiteUrl, equals('https://modulix.pages.dev'));
       expect(AppMetadata.appName, equals('Modulix'));
       expect(AppMetadata.supportEmail, equals('modulix.support@gmail.com'));
       expect(AppMetadata.privacyEmail, equals('modulix.support@gmail.com'));
     });
 
-    test('AboutScreen consumes AppMetadata.websiteUrl and AppMetadata.fullVersionString', () {
+    test(
+        'AboutScreen consumes AppMetadata.websiteUrl and AppMetadata.fullVersionString',
+        () {
       expect(AboutScreen.websiteUrl, equals(AppMetadata.websiteUrl));
       expect(AboutScreen.appVersion, equals(AppMetadata.fullVersionString));
     });

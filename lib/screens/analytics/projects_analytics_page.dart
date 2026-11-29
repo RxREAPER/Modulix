@@ -17,7 +17,7 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final projects = ref.watch(tasksHubProvider);
-    final logs = ref.watch(timeLogsProvider);
+    final totals = ref.watch(projectFocusTotalsProvider);
     return Scaffold(
       backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
@@ -42,7 +42,11 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                   style: TasksTheme.bodySmall),
               const SizedBox(height: 20),
               Text(
-                '${(logs.where((log) => log.projectId != null).fold<int>(0, (sum, log) => sum + log.durationSecs) / 3600).toStringAsFixed(1)} hours of project focus',
+                totals.when(
+                    data: (values) =>
+                        '${(values.values.fold<int>(0, (sum, value) => sum + value) / 3600).toStringAsFixed(1)} hours of project focus',
+                    loading: () => 'Loading focus time…',
+                    error: (_, __) => 'Focus time unavailable'),
                 style: TasksTheme.bodyMedium,
               ),
               Text('Recorded from linked project tasks',
@@ -86,7 +90,11 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                       children: [
                         _ProjectReviewRow(review: project),
                         Text(
-                          '${(logs.where((log) => log.projectId == project.project.id).fold<int>(0, (sum, log) => sum + log.durationSecs) / 60).round()} min recorded focus',
+                          totals.when(
+                              data: (values) =>
+                                  '${((values[project.project.id] ?? 0) / 60).round()} min recorded focus',
+                              loading: () => 'Loading focus time…',
+                              error: (_, __) => 'Focus time unavailable'),
                           style: TasksTheme.bodySmall,
                         ),
                         const SizedBox(height: 16),

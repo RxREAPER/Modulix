@@ -1078,8 +1078,13 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _syncWithWallClock();
+      _ticker?.cancel();
+      if (this.state.isRunning) {
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
+      _ticker?.cancel();
       _persistSessionAnchor();
     }
   }

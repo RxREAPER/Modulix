@@ -37,7 +37,8 @@ void main() {
       expect(syncService.lastSyncedAt, isNull);
     });
 
-    test('syncFull returns false and stays idle when unauthenticated', () async {
+    test('syncFull returns false and stays idle when unauthenticated',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -46,7 +47,9 @@ void main() {
       expect(syncService.status, equals(SyncStatus.idle));
     });
 
-    test('schedulePush does not throw and does not trigger sync when unauthenticated', () async {
+    test(
+        'schedulePush does not throw and does not trigger sync when unauthenticated',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -87,15 +90,18 @@ void main() {
       final remoteHistory = {'2026-10-13': 7, '2026-10-14': 1};
 
       // Merge videos
-      final mergedVideos = Map<String, dynamic>.from(localVideos)..addAll(remoteVideos);
+      final mergedVideos = Map<String, dynamic>.from(localVideos)
+        ..addAll(remoteVideos);
       expect(mergedVideos.keys.toSet(), equals({'vid_1', 'vid_2', 'vid_3'}));
 
       // Merge qbanks
-      final mergedQBanks = Map<String, dynamic>.from(localQBanks)..addAll(remoteQBanks);
+      final mergedQBanks = Map<String, dynamic>.from(localQBanks)
+        ..addAll(remoteQBanks);
       expect(mergedQBanks.keys.toSet(), equals({'qb_1', 'qb_2'}));
 
       // Merge notes
-      final mergedNotes = Map<String, dynamic>.from(localNotes)..addAll(remoteNotes);
+      final mergedNotes = Map<String, dynamic>.from(localNotes)
+        ..addAll(remoteNotes);
       expect(mergedNotes.keys.toSet(), equals({'note_1', 'note_2'}));
 
       // Merge bulk chapters
@@ -131,7 +137,8 @@ void main() {
         taskMap.putIfAbsent(t.id, () => t);
       }
 
-      final mergedCompleted = Set<String>.from(localCompleted)..addAll(remoteCompleted);
+      final mergedCompleted = Set<String>.from(localCompleted)
+        ..addAll(remoteCompleted);
 
       expect(taskMap.length, equals(3));
       expect(taskMap.containsKey('task_1'), isTrue);
@@ -140,7 +147,9 @@ void main() {
       expect(mergedCompleted, equals({'task_1', 'task_2'}));
     });
 
-    test('Queue batch video IDs bidirectional merge preserves order and appends remote items', () {
+    test(
+        'Queue batch video IDs bidirectional merge preserves order and appends remote items',
+        () {
       final localQueue = ['vid_101', 'vid_102'];
       final remoteQueue = ['vid_102', 'vid_103', 'vid_104'];
 
@@ -182,11 +191,14 @@ void main() {
         inMemoryDatabasePath,
         version: 5,
         onCreate: (db, version) async {
+          await db.execute(
+              'CREATE TABLE task_sync_dirty(kind TEXT NOT NULL, id TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 1, allow_restore INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind,id))');
           await db.execute('''
             CREATE TABLE time_logs (
               id TEXT PRIMARY KEY,
               subject_id TEXT NOT NULL,
               topic_id TEXT,
+            project_id TEXT,
               topic_type TEXT NOT NULL,
               topic_title TEXT NOT NULL,
               chapter_name TEXT NOT NULL,
@@ -254,7 +266,8 @@ void main() {
       DatabaseService.instance.setTestDatabase(null);
     });
 
-    test('enqueueOutboxMutation persists an offline mutation in SQLite', () async {
+    test('enqueueOutboxMutation persists an offline mutation in SQLite',
+        () async {
       final dbService = DatabaseService.instance;
       expect(await dbService.getPendingOutboxCount(), equals(0));
 
@@ -316,7 +329,9 @@ void main() {
       expect(await dbService.getPendingOutboxCount(), equals(1));
     });
 
-    test('Outbox state transitions: in_flight, failure retry, and completion purge', () async {
+    test(
+        'Outbox state transitions: in_flight, failure retry, and completion purge',
+        () async {
       final dbService = DatabaseService.instance;
 
       await dbService.enqueueOutboxMutation(
@@ -345,7 +360,8 @@ void main() {
       expect(await dbService.getPendingOutboxCount(), equals(0));
     });
 
-    test('SyncService combines pending time logs and pending outbox mutations', () async {
+    test('SyncService combines pending time logs and pending outbox mutations',
+        () async {
       final dbService = DatabaseService.instance;
 
       await dbService.enqueueOutboxMutation(
@@ -373,7 +389,9 @@ void main() {
         const AppState(activeEdition: 'marrow_8'),
       );
       syncService.enqueueDailyTasksMutation(
-        tasksJson: [{'id': 'task_1', 'title': 'Revise Anatomy'}],
+        tasksJson: [
+          {'id': 'task_1', 'title': 'Revise Anatomy'}
+        ],
         completedIds: ['task_1'],
         deletedIds: [],
         dateHistory: {},
@@ -387,7 +405,9 @@ void main() {
       expect(tables, contains('daily_tasks'));
     });
 
-    test('SyncService enqueues profile mutations durably with theme and edition', () async {
+    test(
+        'SyncService enqueues profile mutations durably with theme and edition',
+        () async {
       final dbService = DatabaseService.instance;
       final syncService = SyncService.instance;
 
@@ -400,8 +420,10 @@ void main() {
       );
 
       final pending = await dbService.getPendingOutboxMutations();
-      final profileMutation = pending.firstWhere((m) => m['table_name'] == 'profiles');
-      final payload = jsonDecode(profileMutation['payload'] as String) as Map<String, dynamic>;
+      final profileMutation =
+          pending.firstWhere((m) => m['table_name'] == 'profiles');
+      final payload = jsonDecode(profileMutation['payload'] as String)
+          as Map<String, dynamic>;
       expect(payload['doctor_name'], equals('Dr House'));
       expect(payload['active_edition'], equals('marrow_6_5'));
       expect(payload['palette_preset_id'], equals('obsidian'));
@@ -414,10 +436,13 @@ void main() {
       const timestamp = '2026-10-29T00:30:00.000Z';
       await prefs.setString('modulix_last_editions_synced_at_v1', timestamp);
 
-      expect(prefs.getString('modulix_last_editions_synced_at_v1'), equals(timestamp));
+      expect(prefs.getString('modulix_last_editions_synced_at_v1'),
+          equals(timestamp));
     });
 
-    test('Outbox poison pill transitions to failed after 5 retries and is omitted from pending', () async {
+    test(
+        'Outbox poison pill transitions to failed after 5 retries and is omitted from pending',
+        () async {
       final dbService = DatabaseService.instance;
       await dbService.enqueueOutboxMutation(
         tableName: 'study_editions',
@@ -441,12 +466,15 @@ void main() {
       expect(pending.any((m) => m['id'] == id), isFalse);
 
       final db = await dbService.database;
-      final row = (await db.query('sync_outbox', where: 'id = ?', whereArgs: [id])).first;
+      final row =
+          (await db.query('sync_outbox', where: 'id = ?', whereArgs: [id]))
+              .first;
       expect(row['status'], equals('failed'));
       expect(row['retry_count'], equals(5));
     });
 
-    test('clearOutbox and resetAllDatabases purge SQLite state cleanly', () async {
+    test('clearOutbox and resetAllDatabases purge SQLite state cleanly',
+        () async {
       final dbService = DatabaseService.instance;
       await dbService.enqueueOutboxMutation(
         tableName: 'study_editions',
@@ -463,7 +491,8 @@ void main() {
       expect(await dbService.getAllTimeLogs(), isEmpty);
     });
 
-    test('enqueueStateMutation persists dirtied editions in SharedPreferences', () async {
+    test('enqueueStateMutation persists dirtied editions in SharedPreferences',
+        () async {
       final syncService = SyncService.instance;
       final prefs = await SharedPreferences.getInstance();
 
@@ -476,7 +505,9 @@ void main() {
       expect(savedDirtied, contains('marrow_8'));
     });
 
-    test('TimeLogsNotifier clearAll sets cleared timestamp and enqueues DELETE mutation', () async {
+    test(
+        'TimeLogsNotifier clearAll sets cleared timestamp and enqueues DELETE mutation',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final prefs = await SharedPreferences.getInstance();
@@ -489,16 +520,23 @@ void main() {
       expect(container.read(timeLogsProvider), isEmpty);
     });
 
-    test('BackupService createBackupPayload includes tasks_hub structure', () async {
+    test('BackupService createBackupPayload includes tasks_hub structure',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      final payloadStr = await BackupService.createBackupPayload(container, formatted: false);
+      final payloadStr =
+          await BackupService.createBackupPayload(container, formatted: false);
       final payload = jsonDecode(payloadStr) as Map<String, dynamic>;
 
       expect(payload.containsKey('tasks_hub'), isTrue);
-      expect((payload['tasks_hub'] as Map<String, dynamic>).containsKey('projects'), isTrue);
-      expect((payload['tasks_hub'] as Map<String, dynamic>).containsKey('items'), isTrue);
+      expect(
+          (payload['tasks_hub'] as Map<String, dynamic>)
+              .containsKey('projects'),
+          isTrue);
+      expect(
+          (payload['tasks_hub'] as Map<String, dynamic>).containsKey('items'),
+          isTrue);
     });
 
     test('getDeviceId generates and persists a stable device UUID', () async {
@@ -519,10 +557,12 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('modulix_device_name_v1', 'Custom iPhone');
-      expect(await SyncService.instance.getDeviceName(), equals('Custom iPhone'));
+      expect(
+          await SyncService.instance.getDeviceName(), equals('Custom iPhone'));
     });
 
-    test('Single active device notifiers and providers reflect state changes', () {
+    test('Single active device notifiers and providers reflect state changes',
+        () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -535,7 +575,8 @@ void main() {
 
       expect(container.read(isCurrentDeviceActiveProvider), isFalse);
       expect(container.read(activeDeviceNameProvider), equals('Galaxy S24'));
-      expect(container.read(syncStatusProvider), equals(SyncStatus.pausedStandby));
+      expect(
+          container.read(syncStatusProvider), equals(SyncStatus.pausedStandby));
 
       // Reset
       SyncService.instance.isCurrentDeviceActiveNotifier.value = true;
@@ -543,7 +584,9 @@ void main() {
       SyncService.instance.statusNotifier.value = SyncStatus.idle;
     });
 
-    test('claimActiveDevice returns false and does not throw when unauthenticated', () async {
+    test(
+        'claimActiveDevice returns false and does not throw when unauthenticated',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -551,7 +594,9 @@ void main() {
       expect(result, isFalse);
     });
 
-    test('Clean state adoption directly adopts remote completions without zombie resurrection', () {
+    test(
+        'Clean state adoption directly adopts remote completions without zombie resurrection',
+        () {
       Map<String, dynamic> resolveAdoptedCompletions({
         required Map<String, dynamic> local,
         required Map<String, dynamic> remote,
@@ -570,7 +615,9 @@ void main() {
       // Steady-state single active device scenario:
       // Local cache had a video completed, but user uncompleted it on the active cloud writer
       final localVideos = {'vid_1': true, 'vid_2': true};
-      final remoteVideos = {'vid_1': true}; // vid_2 was unchecked on active device
+      final remoteVideos = {
+        'vid_1': true
+      }; // vid_2 was unchecked on active device
 
       final mergedVideos = resolveAdoptedCompletions(
         local: localVideos,
@@ -583,7 +630,8 @@ void main() {
       expect(mergedVideos.containsKey('vid_1'), isTrue);
     });
 
-    test('Account switch detection: different user ID purges local databases', () async {
+    test('Account switch detection: different user ID purges local databases',
+        () async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('modulix_last_authenticated_user_id', 'user_alpha');
 
@@ -605,7 +653,8 @@ void main() {
       await prefs.setString('modulix_last_authenticated_user_id', newUserId);
 
       expect(await dbService.getPendingOutboxCount(), equals(0));
-      expect(prefs.getString('modulix_last_authenticated_user_id'), equals('user_beta'));
+      expect(prefs.getString('modulix_last_authenticated_user_id'),
+          equals('user_beta'));
     });
   });
 }

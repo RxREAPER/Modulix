@@ -180,7 +180,7 @@ void main() {
   });
 
   group('AnalyticsScreen targetUnits Filtering Tests', () {
-    testWidgets('progress respects targetUnits when active', (tester) async {
+    testWidgets('progress shows Projects instead of the legacy module plan', (tester) async {
       // Plan targets Anatomy with only 'Upper Limb' (2 videos total)
       final stateWithTargetUnits = AppState(
         activeEdition: 'marrow_8',
@@ -213,10 +213,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Upper Limb has 2 videos, 1 completed -> 50%
-      // Without targetUnits, total would be 3 videos -> 33%
-      expect(find.textContaining('50%'), findsWidgets);
-      expect(find.textContaining('33%'), findsNothing);
+      expect(find.text('Projects'), findsOneWidget);
+      expect(find.text('Module Plan Progress'), findsNothing);
     });
   });
 

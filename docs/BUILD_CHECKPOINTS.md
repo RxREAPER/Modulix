@@ -25,6 +25,13 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Verification:** Twelve focused cloud resilience and backup tests passed; analysis pending. Hosted schema inspected read-only and confirmed no Projects/Tasks tables or sync implementation.
 - **Status:** Pending APK build; cloud migration not deployed or validated against a local Postgres instance.
 
+### `[CKPT-195]` — Projects cloud sync and backend optimization
+- **Category:** Backend / Data / Analytics
+- **Files:** Task sync service; SQLite v7 dirty triggers; cloud schema draft; backup and restore journal; startup; task, timer and analytics providers; debug metrics; focused tests and updated test schema fixtures; optimization notes.
+- **Summary:** Implement task/project sync behind a rollout flag with durable revisions, tombstones, paginated pulls and active-device gating. Add paginated focus-history pulls and one-time project attribution backfill. Coalesce ordered saves, expose debug startup/save/sync measurements, aggregate project focus in SQL, and dispose unused analytics queries. Add durable interrupted-restore recovery before startup and exclude concurrent restores/sync. Suspend timer UI ticks in background, share notification initialization, debounce status counts and bound sync retries.
+- **Verification:** Local PostgreSQL-compatible migration checks passed ownership isolation and tombstone scenarios. Broad run: 511 passed, 13 failed against obsolete Progress expectations and old test database fixtures; these were corrected. Subsequent 49-test regression and 56-test backend runs passed, including cloud round trip/deletion precedence, restore journal and save coalescing. Flutter analysis passed. Synthetic SQLite project/date query measured ~34 ms scan vs ~1 ms indexed across 100,000 logs, identical totals. The full suite was not repeated after corrections.
+- **Status:** Pending APK build; cloud schema prepared but not deployed. Phone verification, true device startup/network/battery baselines and live two-device round trip pending device availability.
+
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
 - **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.

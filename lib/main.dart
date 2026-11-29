@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'services/storage_service.dart';
 import 'services/notification_service.dart';
 import 'services/database_service.dart';
+import 'services/restore_journal.dart';
+import 'services/backend_metrics.dart';
 import 'services/analytics_service.dart';
 import 'services/crash_reporting_service.dart';
 import 'services/auth_service.dart';
@@ -13,6 +15,7 @@ import 'widgets/errors/modulix_error_scaffold.dart';
 import 'app.dart';
 
 void main() async {
+  final startupWatch = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Install Doctor Crash Shield to replace default grey/red error screens
@@ -22,7 +25,8 @@ void main() async {
 
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    CrashReportingService.instance.recordError(details.exception, details.stack);
+    CrashReportingService.instance
+        .recordError(details.exception, details.stack);
   };
 
   PlatformDispatcher.instance.onError = (error, stack) {
@@ -41,6 +45,9 @@ void main() async {
     StorageService.init(),
     DatabaseService.instance.database,
   ]);
+  await RestoreJournal.recoverIfNeeded();
+  BackendMetrics.add(
+      'startup_storage_microseconds', startupWatch.elapsedMicroseconds);
 
   // Launch background services concurrently without stalling the first frame
   unawaited(_initBackgroundServices());
@@ -50,6 +57,10 @@ void main() async {
       child: ModulixApp(),
     ),
   );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    BackendMetrics.add(
+        'startup_first_frame_microseconds', startupWatch.elapsedMicroseconds);
+  });
 }
 
 Future<void> _initBackgroundServices() async {

@@ -17,6 +17,9 @@ import 'database_service.dart';
 import 'metrics_service.dart';
 import 'network_resilience_service.dart';
 import 'storage_service.dart';
+import 'task_sync_service.dart';
+import 'backend_metrics.dart';
+import '../providers/tasks_hub_provider.dart';
 
 import 'dart:io' show Platform;
 
@@ -72,6 +75,9 @@ class SyncService {
             }));
           }
         } else if (data.event == AuthChangeEvent.signedOut) {
+          _retryTimer?.cancel();
+          _debounceTimer?.cancel();
+          _retryAttempt = 0;
           stopRealtimeSync();
           _lastLocalProfileMutationMs = 0;
           _lastLocalDailyTasksMutationMs = 0;
@@ -121,7 +127,26 @@ class SyncService {
 
   DateTime? lastSyncedAt;
   Timer? _debounceTimer;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
+  void _scheduleRetry(dynamic ref) {
+    if (_retryAttempt >= 3 || !isCurrentDeviceActive) return;
+    final userId = AuthService.instance.currentUserId;
+    if (userId == null) return;
+    _retryTimer?.cancel();
+    _retryTimer = Timer(
+        NetworkResilienceService.instance.calculateBackoff(++_retryAttempt),
+        () {
+      if (AuthService.instance.currentUserId == userId &&
+          isCurrentDeviceActive) {
+        syncFull(ref);
+      }
+    });
+  }
+
   bool _isSyncing = false;
+  bool get isBusy => _isSyncing;
+  bool restoreInProgress = false;
   int _lastLocalProfileMutationMs = 0;
   int _lastLocalDailyTasksMutationMs = 0;
   int _lastLocalEditionMutationMs = 0;
@@ -181,7 +206,15 @@ class SyncService {
           .getPendingTimeLogsCount(lastSyncMillis);
       final pendingOutbox =
           await DatabaseService.instance.getPendingOutboxCount();
-      pendingSyncCountNotifier.value = pendingLogs + pendingOutbox;
+      var pendingTasks = 0;
+      if (const bool.fromEnvironment('TASKS_CLOUD_SYNC_ENABLED')) {
+        final db = await DatabaseService.instance.database;
+        final rows =
+            await db.rawQuery('SELECT COUNT(*) AS count FROM task_sync_dirty');
+        pendingTasks = (rows.single['count'] as num?)?.toInt() ?? 0;
+      }
+      pendingSyncCountNotifier.value =
+          pendingLogs + pendingOutbox + pendingTasks;
     } catch (_) {
       pendingSyncCountNotifier.value = 0;
     }
@@ -330,12 +363,17 @@ class SyncService {
       return false;
     }
 
-    if (_isSyncing) return false;
+    if (_isSyncing || restoreInProgress) return false;
     _isSyncing = true;
+    final syncWatch = Stopwatch()..start();
+    final syncStartedAt = DateTime.now();
+    BackendMetrics.add('sync_attempts');
     try {
-      final isOnline = await NetworkResilienceService.instance.checkConnectivity();
+      final isOnline =
+          await NetworkResilienceService.instance.checkConnectivity();
       if (!isOnline) {
         statusNotifier.value = SyncStatus.offline;
+        _scheduleRetry(ref);
         return false;
       }
       statusNotifier.value = SyncStatus.syncing;
@@ -393,6 +431,10 @@ class SyncService {
       // ── 0. FLUSH DURABLE SQLITE OUTBOX MUTATIONS (LINEAR-STYLE) ─────────
       // Safe to flush because this device is verified active writer
       await _flushOutbox(client, userId);
+      if (const bool.fromEnvironment('TASKS_CLOUD_SYNC_ENABLED')) {
+        await TaskSyncService.synchronize(client, userId);
+        ref.invalidate(tasksHubProvider);
+      }
 
       AppState workingState;
       try {
@@ -683,7 +725,13 @@ class SyncService {
       }
 
       // ── 3. SYNC TIME LOGS (FOCUS SESSIONS) ─────────────────────────────────
-      final lastSyncMillis = prefs.getInt('modulix_last_synced_at_v1') ?? 0;
+      final backfillKey = 'modulix_project_focus_backfill_$userId';
+      final backfillFocus =
+          const bool.fromEnvironment('PROJECT_FOCUS_CLOUD_ENABLED') &&
+              !(prefs.getBool(backfillKey) ?? false);
+      final lastSyncMillis = forceFull || backfillFocus
+          ? 0
+          : (prefs.getInt('modulix_last_synced_at_v1') ?? 0);
 
       // Incremental SQLite query: only load candidate local logs created since last sync window
       final fetchSinceMs = lastSyncMillis > 0
@@ -694,19 +742,23 @@ class SyncService {
           ? await DatabaseService.instance.getTimeLogsSince(fetchSinceMs)
           : await DatabaseService.instance.getAllTimeLogs();
 
-      var remoteLogsQuery =
-          client.from('time_logs').select().eq('user_id', userId);
-      if (lastSyncMillis > 0) {
-        // Incremental sync: pull only records within or newer than last sync window
-        final fetchSinceIso = DateTime.fromMillisecondsSinceEpoch(fetchSinceMs)
-            .toUtc()
-            .toIso8601String();
-        remoteLogsQuery = remoteLogsQuery
-            .or('timestamp.gt.$fetchSinceMs,created_at.gt.$fetchSinceIso');
+      final remoteRows = <Map<String, dynamic>>[];
+      String? logCursor;
+      while (true) {
+        var query = client.from('time_logs').select().eq('user_id', userId);
+        if (lastSyncMillis > 0) {
+          final since = DateTime.fromMillisecondsSinceEpoch(fetchSinceMs)
+              .toUtc()
+              .toIso8601String();
+          query = query.or('timestamp.gt.$fetchSinceMs,created_at.gt.$since');
+        }
+        if (logCursor != null) query = query.gt('id', logCursor);
+        final page = await query.order('id').limit(500);
+        BackendMetrics.add('focus_sync_requests');
+        remoteRows.addAll(page);
+        if (page.length < 500) break;
+        logCursor = page.last['id'] as String;
       }
-      final remoteLogsRes = await remoteLogsQuery;
-
-      final List<dynamic> remoteRows = (remoteLogsRes as List<dynamic>?) ?? [];
       final remoteRowIds = remoteRows
           .map((r) => r['id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
@@ -742,8 +794,11 @@ class SyncService {
 
       // Upload local sessions not yet in the cloud
       final remoteIdsSet = remoteRowIds.toSet();
-      final missingRemote =
-          candidateLogs.where((l) => !remoteIdsSet.contains(l.id)).toList();
+      final missingRemote = candidateLogs
+          .where((l) =>
+              !remoteIdsSet.contains(l.id) ||
+              (backfillFocus && l.projectId != null))
+          .toList();
 
       if (missingRemote.isNotEmpty) {
         final payload = missingRemote
@@ -769,9 +824,15 @@ class SyncService {
           final end =
               (i + chunkSize < payload.length) ? i + chunkSize : payload.length;
           final chunk = payload.sublist(i, end);
+          BackendMetrics.add('focus_sync_requests');
+          if (kDebugMode) {
+            BackendMetrics.add('focus_sync_upload_bytes', utf8.encode(jsonEncode(chunk)).length);
+          }
           await client.from('time_logs').upsert(chunk);
         }
       }
+
+      if (backfillFocus) await prefs.setBool(backfillKey, true);
 
       // Aggregate and sync leaderboard stats to profile via native SQLite engine
       try {
@@ -985,11 +1046,16 @@ class SyncService {
       lastSyncedAt = DateTime.now();
       lastSyncedAtNotifier.value = lastSyncedAt;
       await prefs.setInt(
-          'modulix_last_synced_at_v1', lastSyncedAt!.millisecondsSinceEpoch);
+          'modulix_last_synced_at_v1', syncStartedAt.millisecondsSinceEpoch);
       await prefs.setString('modulix_last_editions_synced_at_v1',
-          lastSyncedAt!.toUtc().toIso8601String());
+          syncStartedAt.toUtc().toIso8601String());
       await refreshPendingCount();
       statusNotifier.value = SyncStatus.synced;
+      _retryAttempt = 0;
+      _retryTimer?.cancel();
+      if (pendingSyncCountNotifier.value > 0) {
+        _scheduleRetry(ref);
+      }
       debugPrint('[SyncService] Cloud synchronization completed successfully.');
 
       // Maintain active Realtime cross-device channel
@@ -999,9 +1065,11 @@ class SyncService {
     } catch (e) {
       debugPrint('[SyncService] Sync error: $e');
       statusNotifier.value = SyncStatus.error;
+      _scheduleRetry(ref);
       return false;
     } finally {
       _isSyncing = false;
+      BackendMetrics.add('sync_microseconds', syncWatch.elapsedMicroseconds);
     }
   }
 

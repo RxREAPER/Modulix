@@ -199,6 +199,7 @@ void main() {
               id TEXT PRIMARY KEY,
               subject_id TEXT NOT NULL,
               topic_id TEXT,
+            project_id TEXT,
               topic_type TEXT NOT NULL,
               topic_title TEXT NOT NULL,
               chapter_name TEXT NOT NULL,

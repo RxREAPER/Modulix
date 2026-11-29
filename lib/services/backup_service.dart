@@ -22,13 +22,16 @@ import 'storage_service.dart';
 import 'sync_service.dart';
 import 'analytics_service.dart';
 import 'metrics_service.dart';
+import 'restore_journal.dart';
 import '../widgets/feedback/modulix_toast.dart';
 
 class BackupService {
+  static bool _restoring = false;
   static const int currentSchemaVersion = 1;
 
   /// Creates a complete JSON backup string representing all student data
-  static Future<String> createBackupPayload(dynamic ref, {bool formatted = true}) async {
+  static Future<String> createBackupPayload(dynamic ref,
+      {bool formatted = true}) async {
     final appStateVal = ref.read(appStateProvider);
     final appState = (appStateVal is AsyncValue<AppState>)
         ? (appStateVal.valueOrNull ?? AppState.empty)
@@ -72,7 +75,8 @@ class BackupService {
   }
 
   /// Exports backup to a temporary file and opens the system Share sheet
-  static Future<bool> exportAndShare(BuildContext context, WidgetRef ref) async {
+  static Future<bool> exportAndShare(
+      BuildContext context, WidgetRef ref) async {
     try {
       final jsonStr = await createBackupPayload(ref);
       final tempDir = await getTemporaryDirectory();
@@ -85,19 +89,23 @@ class BackupService {
       if (!context.mounted) return false;
 
       final box = context.findRenderObject() as RenderBox?;
-      final origin = box != null
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
+      final origin =
+          box != null ? box.localToGlobal(Offset.zero) & box.size : null;
 
       final result = await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/json', name: 'modulix_backup_$dateSlug.json')],
+        [
+          XFile(file.path,
+              mimeType: 'application/json',
+              name: 'modulix_backup_$dateSlug.json')
+        ],
         subject: 'Modulix Study Backup ($dateSlug)',
         text: 'Modulix study progress and focus time backup archive.',
         sharePositionOrigin: origin,
       );
 
       AnalyticsService.instance.logBackupExported();
-      return result.status == ShareResultStatus.success || result.status == ShareResultStatus.dismissed;
+      return result.status == ShareResultStatus.success ||
+          result.status == ShareResultStatus.dismissed;
     } catch (e) {
       debugPrint('[BackupService] Export error: $e');
       return false;
@@ -105,12 +113,18 @@ class BackupService {
   }
 
   /// Restores data from a given JSON payload
-  static Future<bool> restoreFromPayload(WidgetRef ref, String jsonString) async {
+  static Future<bool> restoreFromPayload(
+      WidgetRef ref, String jsonString) async {
+    if (_restoring || SyncService.instance.isBusy) return false;
+    bool journalStarted = false;
+    _restoring = true;
+    SyncService.instance.restoreInProgress = true;
     try {
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
       final version = (decoded['schema_version'] as num?)?.toInt() ?? 1;
       if (version > currentSchemaVersion) {
-        throw Exception('Backup version ($version) is newer than supported ($currentSchemaVersion).');
+        throw Exception(
+            'Backup version ($version) is newer than supported ($currentSchemaVersion).');
       }
 
       final appStateMap = decoded['app_state'] as Map<String, dynamic>?;
@@ -126,12 +140,19 @@ class BackupService {
         }
       }
       final rawLogs = decoded['time_logs'];
-      if (rawLogs != null && (rawLogs is! List || rawLogs.any((item) => item is! Map<String, dynamic>))) {
+      if (rawLogs != null &&
+          (rawLogs is! List ||
+              rawLogs.any((item) => item is! Map<String, dynamic>))) {
         throw const FormatException('Invalid backup time logs');
       }
-      final parsedLogs = rawLogs == null ? null : [
-        for (final item in rawLogs as List) TimeLog.fromJson(item as Map<String, dynamic>),
-      ];
+      final parsedLogs = rawLogs == null
+          ? null
+          : [
+              for (final item in rawLogs as List)
+                TimeLog.fromJson(item as Map<String, dynamic>),
+            ];
+      await RestoreJournal.begin();
+      journalStarted = true;
       await StorageService.instance.save(restoredAppState);
 
       // Restore time logs
@@ -141,12 +162,20 @@ class BackupService {
         await db.transaction((txn) async {
           await txn.delete('time_logs');
           for (final log in parsedLogs!) {
-            await txn.insert('time_logs', {
-              'id': log.id, 'subject_id': log.subjectId, 'topic_id': log.topicId,
-              'project_id': log.projectId, 'topic_type': log.topicType,
-              'topic_title': log.topicTitle, 'chapter_name': log.chapterName,
-              'duration_secs': log.durationSecs, 'timestamp': log.timestamp.millisecondsSinceEpoch,
-            }, conflictAlgorithm: ConflictAlgorithm.replace);
+            await txn.insert(
+                'time_logs',
+                {
+                  'id': log.id,
+                  'subject_id': log.subjectId,
+                  'topic_id': log.topicId,
+                  'project_id': log.projectId,
+                  'topic_type': log.topicType,
+                  'topic_title': log.topicTitle,
+                  'chapter_name': log.chapterName,
+                  'duration_secs': log.durationSecs,
+                  'timestamp': log.timestamp.millisecondsSinceEpoch,
+                },
+                conflictAlgorithm: ConflictAlgorithm.replace);
           }
         });
       }
@@ -156,10 +185,12 @@ class BackupService {
       if (dailyTasksMap != null) {
         final prefs = await SharedPreferences.getInstance();
         final tasksList = dailyTasksMap['tasks'] as List<dynamic>? ?? [];
-        final completedIds = (dailyTasksMap['completed_ids'] as List<dynamic>? ?? [])
-            .map((e) => e.toString())
-            .toList();
-        final dateHist = dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {};
+        final completedIds =
+            (dailyTasksMap['completed_ids'] as List<dynamic>? ?? [])
+                .map((e) => e.toString())
+                .toList();
+        final dateHist =
+            dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {};
         final lastActiveDate = dailyTasksMap['last_active_date']?.toString() ??
             dailyTasksMap['last_date']?.toString() ??
             MetricsService.todayKey(restoredAppState.dayStartHour);
@@ -194,15 +225,19 @@ class BackupService {
           final batch = txn.batch();
           for (final p in projectsList) {
             if (p is Map<String, dynamic>) {
-              batch.insert('task_projects', p, conflictAlgorithm: ConflictAlgorithm.replace);
+              batch.insert('task_projects', p,
+                  conflictAlgorithm: ConflictAlgorithm.replace);
             }
           }
           for (final i in itemsList) {
             if (i is Map<String, dynamic>) {
-              batch.insert('task_items', i, conflictAlgorithm: ConflictAlgorithm.replace);
+              batch.insert('task_items', i,
+                  conflictAlgorithm: ConflictAlgorithm.replace);
             }
           }
           await batch.commit(noResult: true);
+          await txn.rawUpdate(
+              'UPDATE task_sync_dirty SET allow_restore = 1 WHERE deleted = 0');
         });
         ref.invalidate(tasksHubProvider);
       }
@@ -216,22 +251,39 @@ class BackupService {
       // Enqueue durable mutations and trigger authoritative cloud sync to prevent overwrite
       SyncService.instance.enqueueProfileMutation(restoredAppState);
       for (final edId in restoredAppState.editions.keys) {
-        SyncService.instance.enqueueStateMutation(restoredAppState.copyWith(activeEdition: edId));
+        SyncService.instance.enqueueStateMutation(
+            restoredAppState.copyWith(activeEdition: edId));
       }
       if (AuthService.instance.isAuthenticated) {
-        unawaited(SyncService.instance.syncFull(ref, forceFull: true));
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('modulix_last_synced_at_v1');
+        await prefs.remove('modulix_last_editions_synced_at_v1');
+        SyncService.instance.schedulePush(ref);
       }
 
       AnalyticsService.instance.logBackupRestored();
+      if (journalStarted) await RestoreJournal.commit();
       return true;
     } catch (e) {
       debugPrint('[BackupService] Restore error: $e');
+      if (journalStarted) {
+        await RestoreJournal.recoverIfNeeded();
+        ref.invalidate(appStateProvider);
+        ref.invalidate(tasksHubProvider);
+        ref.invalidate(dailyTasksProvider);
+        await ref.read(timeLogsProvider.notifier).reloadFromDatabase();
+      }
       return false;
+    } finally {
+      final pendingRecovery = await RestoreJournal.hasPending;
+      _restoring = pendingRecovery;
+      SyncService.instance.restoreInProgress = pendingRecovery;
     }
   }
 
   /// Opens file picker, reads file, confirms with user, and restores
-  static Future<bool> pickAndRestore(BuildContext context, WidgetRef ref) async {
+  static Future<bool> pickAndRestore(
+      BuildContext context, WidgetRef ref) async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -247,7 +299,8 @@ class BackupService {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('Restore Study Data?'),
           content: const Text(
             'Restoring from this backup will merge and update your curriculum progress and time logs. Existing study logs will be updated.',
@@ -261,7 +314,8 @@ class BackupService {
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF6366F1),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               child: const Text('Restore Now'),
             ),
@@ -312,7 +366,9 @@ class BackupService {
   static Future<bool> uploadSnapshotToCloud(dynamic ref) async {
     try {
       final auth = AuthService.instance;
-      if (!auth.isAuthenticated || auth.client == null || auth.currentUserId == null) {
+      if (!auth.isAuthenticated ||
+          auth.client == null ||
+          auth.currentUserId == null) {
         throw Exception('User must be signed in to upload cloud snapshots.');
       }
 
@@ -327,13 +383,13 @@ class BackupService {
       final storagePath = '$userId/$fileName';
 
       await client.storage.from('user-vaults').uploadBinary(
-        storagePath,
-        compressedBytes,
-        fileOptions: const FileOptions(
-          contentType: 'application/gzip',
-          upsert: true,
-        ),
-      );
+            storagePath,
+            compressedBytes,
+            fileOptions: const FileOptions(
+              contentType: 'application/gzip',
+              upsert: true,
+            ),
+          );
 
       AnalyticsService.instance.logBackupExported();
       return true;
@@ -347,7 +403,9 @@ class BackupService {
   static Future<List<CloudSnapshot>> listCloudSnapshots() async {
     try {
       final auth = AuthService.instance;
-      if (!auth.isAuthenticated || auth.client == null || auth.currentUserId == null) {
+      if (!auth.isAuthenticated ||
+          auth.client == null ||
+          auth.currentUserId == null) {
         return [];
       }
 
@@ -355,11 +413,11 @@ class BackupService {
       final userId = auth.currentUserId!;
 
       final files = await client.storage.from('user-vaults').list(
-        path: userId,
-        searchOptions: const SearchOptions(
-          sortBy: SortBy(column: 'created_at', order: 'desc'),
-        ),
-      );
+            path: userId,
+            searchOptions: const SearchOptions(
+              sortBy: SortBy(column: 'created_at', order: 'desc'),
+            ),
+          );
 
       return files.map((f) {
         final rawSize = f.metadata?['size'];
@@ -379,7 +437,8 @@ class BackupService {
   }
 
   /// Downloads and restores a cloud snapshot archive from Supabase Storage
-  static Future<bool> restoreCloudSnapshot(String storagePath, WidgetRef ref) async {
+  static Future<bool> restoreCloudSnapshot(
+      String storagePath, WidgetRef ref) async {
     try {
       final auth = AuthService.instance;
       if (!auth.isAuthenticated || auth.client == null) {
@@ -435,8 +494,9 @@ class CloudSnapshot {
 
   String get formattedSize {
     if (sizeBytes < 1024) return '$sizeBytes B';
-    if (sizeBytes < 1024 * 1024) return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    if (sizeBytes < 1024 * 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    }
     return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
-

@@ -1,0 +1,33 @@
+# Backend optimization implementation
+
+## Data and synchronization
+
+App-state saves are serialized, errors propagate, and clearing waits for queued saves. Profile and active-edition changes are compared before outbox mutations are queued. Focus logs are committed before observers are notified.
+
+Save bursts coalesce pending state while completing every caller. Debug-only `BackendMetrics.snapshot` exposes startup storage/first-frame time, state-write count/bytes/duration, sync duration, task/focus request counts and focus-upload bytes. These counters contain no user identifiers or content and are not sent anywhere.
+
+SQLite v6 adds nullable focus-log project attribution and a project/timestamp index. SQLite v7 installs transactional mutation triggers for all task/project writes, including bulk creation, archive changes, curriculum completion, backup restoration and deletion. Dirty revisions prevent an upload acknowledgement from erasing a newer local edit. Remote application suppresses those triggers within its transaction. Account database reset clears dirty tracking.
+
+Task sync retains deletions as cloud tombstones, uploads local mutations, then pulls project and task records in stable ID pages of 500. The existing active-device lease gates entry. Restart recovers stranded in-flight outbox rows. Sync locks are acquired before connectivity checks. Retries use bounded exponential backoff and stop on sign-out.
+
+Remote tombstones take precedence over stale offline edits. An explicit backup restore marks its records with a one-time local override so a deliberate restoration can revive them; successful upload clears that intent with the acknowledged dirty revision.
+
+## Analytics and background work
+
+New task-bound focus logs carry project IDs; old logs remain unattributed. Project totals are calculated by SQLite and the analytics query provider is disposed when unused. Project review groups tasks once instead of scanning the entire task list for each project. Pending-count refresh is debounced with pushes. The timer stops its UI ticker while inactive and reconciles elapsed wall time on resume; native alerts remain scheduled.
+
+## Backup recovery
+
+Backup sections and time-log shapes are validated before replacement. Time-log replacement uses one transaction. Restore excludes concurrent cloud sync and concurrent restores. A durable journal snapshots the relevant SQLite tables and application preferences before changes; failure or the next startup rolls back from this journal. The journal is removed only after restoration finishes. Successful restore clears incremental cursors before scheduling sync so old restored sessions are uploaded.
+
+## Measurements and validation
+
+On the development host, a synthetic SQLite dataset of 100,000 focus logs across 100 projects returned identical totals with a project/date filter: approximately 34 ms for a full scan and 1 ms with the project/timestamp index. EXPLAIN changed from SCAN to indexed SEARCH. This is a single synthetic measurement, not a phone performance guarantee.
+
+Both additive cloud migrations were applied to local PGlite PostgreSQL. Owner read/write, cross-user read isolation, rejected cross-user insertion and retained deletion tombstones passed. Existing timer/project/backup tests and a dedicated SQLite dirty-tracking test were run; consult the checkpoint ledger for final results.
+
+## Rollout and remaining gates
+
+Cloud migrations are prepared, not deployed. After reviewing and deploying both migration drafts, enable `PROJECT_FOCUS_CLOUD_ENABLED` and `TASKS_CLOUD_SYNC_ENABLED` as Flutter dart-defines. Existing clients continue using the older schema. Do not enable these flags before the schema is deployed. Projects and tasks use the existing single-active-device workflow; arbitrary simultaneous writers are not supported.
+
+On-device startup, background alerts, restart migration and a two-device sync round trip require device availability. Actual startup, network payload and battery baselines remain unmeasured; do not report them as improved based on the SQL benchmark. The restore journal is intentionally retained if recovery cannot complete, allowing the next startup to retry; storage exhaustion must be resolved before recovery can finish.

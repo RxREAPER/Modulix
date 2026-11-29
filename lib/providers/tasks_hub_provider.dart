@@ -6,6 +6,7 @@ import '../models/task_item.dart';
 import '../models/task_project.dart';
 import '../services/database_service.dart';
 import '../services/metrics_service.dart';
+import '../services/sync_service.dart';
 import 'app_state_provider.dart';
 import 'daily_tasks_provider.dart';
 
@@ -47,31 +48,39 @@ class TasksHubState {
       tasks.where((t) => !t.isCompleted && t.isDueToday(dayStartHour)).toList()
         ..sort(_byPriority);
 
-  List<TaskItem> get todayCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isDueToday(dayStartHour)).toList()
-        ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+  List<TaskItem> get todayCompletedTasks => tasks
+      .where((t) => t.isCompleted && t.isDueToday(dayStartHour))
+      .toList()
+    ..sort((a, b) =>
+        (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
-  List<TaskItem> get tomorrowTasks =>
-      tasks.where((t) => !t.isCompleted && t.isDueTomorrow(dayStartHour)).toList()
-        ..sort(_byPriority);
+  List<TaskItem> get tomorrowTasks => tasks
+      .where((t) => !t.isCompleted && t.isDueTomorrow(dayStartHour))
+      .toList()
+    ..sort(_byPriority);
 
-  List<TaskItem> get tomorrowCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isDueTomorrow(dayStartHour)).toList()
-        ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+  List<TaskItem> get tomorrowCompletedTasks => tasks
+      .where((t) => t.isCompleted && t.isDueTomorrow(dayStartHour))
+      .toList()
+    ..sort((a, b) =>
+        (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
-  List<TaskItem> get thisWeekTasks =>
-      tasks.where((t) => !t.isCompleted && t.isDueThisWeek(dayStartHour)).toList()
-        ..sort((a, b) {
-          if (a.dueDate != null && b.dueDate != null) {
-            final cmp = a.dueDate!.compareTo(b.dueDate!);
-            if (cmp != 0) return cmp;
-          }
-          return _byPriority(a, b);
-        });
+  List<TaskItem> get thisWeekTasks => tasks
+      .where((t) => !t.isCompleted && t.isDueThisWeek(dayStartHour))
+      .toList()
+    ..sort((a, b) {
+      if (a.dueDate != null && b.dueDate != null) {
+        final cmp = a.dueDate!.compareTo(b.dueDate!);
+        if (cmp != 0) return cmp;
+      }
+      return _byPriority(a, b);
+    });
 
-  List<TaskItem> get thisWeekCompletedTasks =>
-      tasks.where((t) => t.isCompleted && t.isDueThisWeek(dayStartHour)).toList()
-        ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+  List<TaskItem> get thisWeekCompletedTasks => tasks
+      .where((t) => t.isCompleted && t.isDueThisWeek(dayStartHour))
+      .toList()
+    ..sort((a, b) =>
+        (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
   List<TaskItem> get overdueTasks =>
       tasks.where((t) => !t.isCompleted && t.isOverdue(dayStartHour)).toList()
@@ -87,7 +96,8 @@ class TasksHubState {
       final date = t.completedAt ?? t.updatedAt;
       return date.isAfter(cutoff);
     }).toList()
-      ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+      ..sort((a, b) => (b.completedAt ?? b.updatedAt)
+          .compareTo(a.completedAt ?? a.updatedAt));
   }
 
   /// Completed tasks completed today (study day).
@@ -144,16 +154,17 @@ class TasksHubState {
   }
 
   List<TaskItem> tasksForProject(String projectId) =>
-      tasks.where((t) => t.projectId == projectId).toList()
-        ..sort(_byPriority);
+      tasks.where((t) => t.projectId == projectId).toList()..sort(_byPriority);
 
   List<TaskItem> activeTasksForProject(String projectId) =>
       tasks.where((t) => t.projectId == projectId && !t.isCompleted).toList()
         ..sort(_byPriority);
 
-  List<TaskItem> completedTasksForProject(String projectId) =>
-      tasks.where((t) => t.projectId == projectId && t.isCompleted).toList()
-        ..sort((a, b) => (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
+  List<TaskItem> completedTasksForProject(String projectId) => tasks
+      .where((t) => t.projectId == projectId && t.isCompleted)
+      .toList()
+    ..sort((a, b) =>
+        (b.completedAt ?? b.updatedAt).compareTo(a.completedAt ?? a.updatedAt));
 
   // ─── Estimated hours per bucket ───────────────────────────────
   double get todayEstimatedHours =>
@@ -165,8 +176,8 @@ class TasksHubState {
   double get thisWeekEstimatedHours =>
       _toHours(thisWeekTasks.fold(0, (s, t) => s + (t.estimatedMinutes ?? 25)));
 
-  double projectEstimatedHours(String projectId) => _toHours(
-      activeTasksForProject(projectId)
+  double projectEstimatedHours(String projectId) =>
+      _toHours(activeTasksForProject(projectId)
           .fold(0, (s, t) => s + (t.estimatedMinutes ?? 25)));
 
   static double _toHours(int mins) =>
@@ -178,13 +189,25 @@ class TasksHubState {
 
 /// Riverpod AsyncNotifier managing [TasksHubState].
 class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
+  bool _syncListenerInstalled = false;
   @override
   Future<TasksHubState> build() async {
+    if (!_syncListenerInstalled) {
+      _syncListenerInstalled = true;
+      listenSelf((previous, next) {
+        if (previous?.asData != null &&
+            next.asData != null &&
+            SyncService.instance.status != SyncStatus.syncing) {
+          SyncService.instance.schedulePush(ref);
+        }
+      });
+    }
     final tasks = await _loadTasks();
     final projects = await _loadProjects();
-    final dayStartHour =
-        ref.watch(appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
-    return TasksHubState(tasks: tasks, projects: projects, dayStartHour: dayStartHour);
+    final dayStartHour = ref.watch(
+        appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
+    return TasksHubState(
+        tasks: tasks, projects: projects, dayStartHour: dayStartHour);
   }
 
   // ─── Task CRUD ────────────────────────────────────────────────
@@ -255,7 +278,8 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   }
 
   Future<void> toggleComplete(String taskId) async {
-    final existing = state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
+    final existing =
+        state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
     if (existing == null) return;
     final now = DateTime.now();
     final willBeDone = !existing.isCompleted;
@@ -269,16 +293,26 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     // Bidirectional sync with curriculum video and daily tasks if linked
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
-      final editionTag = existing.tags.where((tag) => tag.startsWith('modulix:edition:')).firstOrNull;
+      final editionTag = existing.tags
+          .where((tag) => tag.startsWith('modulix:edition:'))
+          .firstOrNull;
       final editionId = editionTag?.substring('modulix:edition:'.length);
       try {
         if (willBeDone) {
-          await ref.read(appStateProvider.notifier).markVideoComplete(mId, editionId: editionId);
-          await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+          await ref
+              .read(appStateProvider.notifier)
+              .markVideoComplete(mId, editionId: editionId);
+          await ref
+              .read(dailyTasksProvider.notifier)
+              .markTaskComplete('vid_$mId');
           await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
         } else {
-          await ref.read(appStateProvider.notifier).markVideoIncomplete(mId, editionId: editionId);
-          await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete('vid_$mId');
+          await ref
+              .read(appStateProvider.notifier)
+              .markVideoIncomplete(mId, editionId: editionId);
+          await ref
+              .read(dailyTasksProvider.notifier)
+              .unmarkTaskComplete('vid_$mId');
           await ref.read(dailyTasksProvider.notifier).unmarkTaskComplete(mId);
         }
       } catch (_) {}
@@ -288,7 +322,8 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   Future<void> toggleTaskComplete(String taskId) => toggleComplete(taskId);
 
   Future<void> markTaskComplete(String taskId) async {
-    final existing = state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
+    final existing =
+        state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
     if (existing == null || existing.isCompleted) return;
     final now = DateTime.now();
     final updated = existing.copyWith(
@@ -300,11 +335,17 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
 
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
-      final editionTag = existing.tags.where((tag) => tag.startsWith('modulix:edition:')).firstOrNull;
+      final editionTag = existing.tags
+          .where((tag) => tag.startsWith('modulix:edition:'))
+          .firstOrNull;
       final editionId = editionTag?.substring('modulix:edition:'.length);
       try {
-        await ref.read(appStateProvider.notifier).markVideoComplete(mId, editionId: editionId);
-        await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+        await ref
+            .read(appStateProvider.notifier)
+            .markVideoComplete(mId, editionId: editionId);
+        await ref
+            .read(dailyTasksProvider.notifier)
+            .markTaskComplete('vid_$mId');
         await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
       } catch (_) {}
     }
@@ -344,11 +385,21 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final projId = _generateId('proj');
     final now = DateTime.now();
     final today = MetricsService.studyDayDate(dayStartHour, now);
-    final completedVideos = ref.read(appStateProvider).valueOrNull?.currentEdition.completedVideos ?? const {};
-    final editionId = ref.read(appStateProvider).valueOrNull?.activeEdition ?? 'marrow_8';
-    final remaining = videos.where((v) => !completedVideos.containsKey(v.id)).length;
-    final deadlineDay = deadline == null ? null : DateTime(deadline.year, deadline.month, deadline.day);
-    final days = deadlineDay == null ? 0 : deadlineDay.difference(today).inDays + 1;
+    final completedVideos = ref
+            .read(appStateProvider)
+            .valueOrNull
+            ?.currentEdition
+            .completedVideos ??
+        const {};
+    final editionId =
+        ref.read(appStateProvider).valueOrNull?.activeEdition ?? 'marrow_8';
+    final remaining =
+        videos.where((v) => !completedVideos.containsKey(v.id)).length;
+    final deadlineDay = deadline == null
+        ? null
+        : DateTime(deadline.year, deadline.month, deadline.day);
+    final days =
+        deadlineDay == null ? 0 : deadlineDay.difference(today).inDays + 1;
     final pace = days > 0 && remaining > 0
         ? (remaining / days).ceil()
         : (perDayModules > 0 ? perDayModules : 1);
@@ -371,16 +422,21 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     var pendingIndex = 0;
     for (int i = 0; i < videos.length; i++) {
       final v = videos[i];
-      final int estMins = v.totalMinutes.round() > 0 ? v.totalMinutes.round() : 25;
+      final int estMins =
+          v.totalMinutes.round() > 0 ? v.totalMinutes.round() : 25;
       final completion = completedVideos[v.id];
       final completed = completedVideos.containsKey(v.id);
-      final completedAt = completion is String ? DateTime.tryParse(completion) : null;
-      final taskDueDate = completed ? null : today.add(Duration(days: pendingIndex++ ~/ pace));
+      final completedAt =
+          completion is String ? DateTime.tryParse(completion) : null;
+      final taskDueDate =
+          completed ? null : today.add(Duration(days: pendingIndex++ ~/ pace));
 
       newTasks.add(
         TaskItem(
           id: _generateId('task'),
-          title: v.title.trim().isNotEmpty ? v.title.trim() : 'Module ${v.serialNumber}',
+          title: v.title.trim().isNotEmpty
+              ? v.title.trim()
+              : 'Module ${v.serialNumber}',
           note: '$subjectName · $unitName',
           dueDate: taskDueDate,
           projectId: projId,
@@ -408,9 +464,13 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       }
     });
 
-    final updatedProjects = <TaskProject>[...(state.value?.projects ?? []), project];
+    final updatedProjects = <TaskProject>[
+      ...(state.value?.projects ?? []),
+      project
+    ];
     final updatedTasks = <TaskItem>[...(state.value?.tasks ?? []), ...newTasks];
-    state = AsyncData(state.value!.copyWith(projects: updatedProjects, tasks: updatedTasks));
+    state = AsyncData(
+        state.value!.copyWith(projects: updatedProjects, tasks: updatedTasks));
 
     return project;
   }
@@ -441,7 +501,10 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final db = await DatabaseService.instance.database;
     await db.insert('task_projects', project.toMap());
 
-    final updatedProjects = <TaskProject>[...(state.value?.projects ?? []), project];
+    final updatedProjects = <TaskProject>[
+      ...(state.value?.projects ?? []),
+      project
+    ];
     state = AsyncData(state.value!.copyWith(projects: updatedProjects));
 
     return project;
@@ -494,28 +557,39 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   /// Mirrors curriculum completion into linked project tasks without calling
   /// back into curriculum state. Untagged older tasks have no reliable edition
   /// identity, so they are not changed when a curriculum video is toggled.
-  Future<void> syncVideoCompletion(Iterable<String> videoIds, String editionId, bool completed) async {
+  Future<void> syncVideoCompletion(
+      Iterable<String> videoIds, String editionId, bool completed) async {
     final current = state.value;
     if (current == null) return;
     final ids = videoIds.toSet();
     final now = DateTime.now();
     final updates = <String, TaskItem>{};
     for (final task in current.tasks) {
-      if (task.moduleId == null || !ids.contains(task.moduleId) || task.isCompleted == completed) continue;
-      final editionTags = task.tags.where((tag) => tag.startsWith('modulix:edition:'));
+      if (task.moduleId == null ||
+          !ids.contains(task.moduleId) ||
+          task.isCompleted == completed) {
+        continue;
+      }
+      final editionTags =
+          task.tags.where((tag) => tag.startsWith('modulix:edition:'));
       if (!editionTags.contains('modulix:edition:$editionId')) continue;
-      updates[task.id] = task.copyWith(isCompleted: completed, completedAt: completed ? now : null, updatedAt: now);
+      updates[task.id] = task.copyWith(
+          isCompleted: completed,
+          completedAt: completed ? now : null,
+          updatedAt: now);
     }
     if (updates.isEmpty) return;
     final db = await DatabaseService.instance.database;
     await db.transaction((txn) async {
       for (final task in updates.values) {
-        await txn.update('task_items', task.toMap(), where: 'id = ?', whereArgs: [task.id]);
+        await txn.update('task_items', task.toMap(),
+            where: 'id = ?', whereArgs: [task.id]);
       }
     });
     final latest = state.value;
     if (latest != null) {
-      state = AsyncData(latest.copyWith(tasks: [for (final task in latest.tasks) updates[task.id] ?? task]));
+      state = AsyncData(latest.copyWith(
+          tasks: [for (final task in latest.tasks) updates[task.id] ?? task]));
     }
   }
 
@@ -525,10 +599,15 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     if (previous == null) return;
     final today = MetricsService.studyDayDate(previous.dayStartHour);
     final pace = math.max(1, project.perDayModules ?? 1);
-    final pending = previous.tasks.where((task) =>
-        task.projectId == project.id && !task.isCompleted && task.moduleId != null).toList()
+    final pending = previous.tasks
+        .where((task) =>
+            task.projectId == project.id &&
+            !task.isCompleted &&
+            task.moduleId != null)
+        .toList()
       ..sort((a, b) {
-        final byDate = (a.dueDate ?? a.createdAt).compareTo(b.dueDate ?? b.createdAt);
+        final byDate =
+            (a.dueDate ?? a.createdAt).compareTo(b.dueDate ?? b.createdAt);
         return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
       });
     final updates = <String, TaskItem>{};
@@ -540,21 +619,27 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     }
     final db = await DatabaseService.instance.database;
     await db.transaction((txn) async {
-      await txn.update('task_projects', project.toMap(), where: 'id = ?', whereArgs: [project.id]);
+      await txn.update('task_projects', project.toMap(),
+          where: 'id = ?', whereArgs: [project.id]);
       for (final task in updates.values) {
-        await txn.update('task_items', task.toMap(), where: 'id = ?', whereArgs: [task.id]);
+        await txn.update('task_items', task.toMap(),
+            where: 'id = ?', whereArgs: [task.id]);
       }
     });
     final latest = state.value;
     if (latest == null) return;
     state = AsyncData(latest.copyWith(
-      projects: [for (final p in latest.projects) if (p.id == project.id) project else p],
+      projects: [
+        for (final p in latest.projects)
+          if (p.id == project.id) project else p
+      ],
       tasks: [for (final task in latest.tasks) updates[task.id] ?? task],
     ));
   }
 
   Future<void> toggleArchiveProject(String projectId) async {
-    final proj = state.value?.projects.where((p) => p.id == projectId).firstOrNull;
+    final proj =
+        state.value?.projects.where((p) => p.id == projectId).firstOrNull;
     if (proj == null) return;
     final updated = proj.copyWith(isArchived: !proj.isArchived);
     await updateProject(updated);
@@ -563,15 +648,20 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   Future<void> deleteProject(String projectId) async {
     final previousState = state.value;
     if (previousState != null) {
-      final projects = previousState.projects.where((p) => p.id != projectId).toList();
-      final tasks = previousState.tasks.where((t) => t.projectId != projectId).toList();
-      state = AsyncData(previousState.copyWith(projects: projects, tasks: tasks));
+      final projects =
+          previousState.projects.where((p) => p.id != projectId).toList();
+      final tasks =
+          previousState.tasks.where((t) => t.projectId != projectId).toList();
+      state =
+          AsyncData(previousState.copyWith(projects: projects, tasks: tasks));
     }
     try {
       final db = await DatabaseService.instance.database;
       await db.transaction((txn) async {
-        await txn.delete('task_items', where: 'project_id = ?', whereArgs: [projectId]);
-        await txn.delete('task_projects', where: 'id = ?', whereArgs: [projectId]);
+        await txn.delete('task_items',
+            where: 'project_id = ?', whereArgs: [projectId]);
+        await txn
+            .delete('task_projects', where: 'id = ?', whereArgs: [projectId]);
       });
     } catch (e) {
       if (previousState != null) {
@@ -596,7 +686,8 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final cleanTitle = title.trim();
     return TaskItem(
       id: _generateId('task'),
-      title: cleanTitle.length > 120 ? cleanTitle.substring(0, 120) : cleanTitle,
+      title:
+          cleanTitle.length > 120 ? cleanTitle.substring(0, 120) : cleanTitle,
       note: note,
       dueDate: dueDate,
       projectId: projectId,
@@ -639,8 +730,8 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   Future<List<TaskProject>> _loadProjects() async {
     try {
       final db = await DatabaseService.instance.database;
-      final rows =
-          await db.query('task_projects', orderBy: 'sort_order ASC, created_at ASC');
+      final rows = await db.query('task_projects',
+          orderBy: 'sort_order ASC, created_at ASC');
       return rows.map(TaskProject.fromMap).toList();
     } catch (_) {
       return [];
@@ -648,7 +739,6 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   }
 }
 
-final tasksHubProvider =
-    AsyncNotifierProvider<TasksHubNotifier, TasksHubState>(
+final tasksHubProvider = AsyncNotifierProvider<TasksHubNotifier, TasksHubState>(
   TasksHubNotifier.new,
 );
