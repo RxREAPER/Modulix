@@ -1,7 +1,10 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-27 | **Repository state:** clean | **Release line:** `1.39.0+144` | **Active ledger checkpoint:** `CKPT-176`
+> **Reviewed:** 2026-11-29 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-199`
+>
+> Read [the feature index](features/README.md) for current feature contracts and
+> [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
 
 ## What this repository contains
 
@@ -13,7 +16,7 @@ Modulix is an offline-first Android study companion for NEET-PG, INI-CET, and US
 | Marketing and account portal | `modulix_landing_page/` | React 18, TypeScript, Vite, Tailwind, Cloudflare Pages |
 | Backend contract | `supabase/migrations/` | Supabase PostgreSQL schema, RLS, RPCs, Realtime configuration |
 
-The mobile client is substantial: **76,154 Dart lines** under `lib/`, with **15,185 test lines** in **76 test files**. The portal contains **4,235 lines** of TypeScript/TSX/CSS. Large generated files, APKs, build output, media, and static syllabus payloads are not application logic and should not be edited during ordinary feature work.
+Large generated files, APKs, build output, media, and static syllabus payloads are not application logic and should not be edited during ordinary feature work. Use the current tree for file/line counts; old audit counts are not current coverage evidence.
 
 ## Non-negotiable invariants
 
@@ -39,7 +42,7 @@ The mobile client is substantial: **76,154 Dart lines** under `lib/`, with **15,
 | Analytics and leaderboard | `services/metrics_service.dart`, `services/analytics_service.dart`, `providers/time_log_provider.dart`, `providers/leaderboard_provider.dart`, `screens/analytics/` | Local aggregates, pace/streak math, optional authenticated leaderboard |
 | Account, sync, backup, privacy | `services/auth_service.dart`, `services/sync_service.dart`, `services/backup_service.dart`, `services/database_service.dart`, `screens/auth/`, `screens/settings/` | Supabase auth/sync, backup restore, local schema, diagnostics, data erasure |
 
-The main shell has stateful branches for `/`, `/curriculum`, `/analytics`, and `/settings`. Root pages include `/tasks`, `/projects`, `/timer`, `/plan`, `/module-tasks`, `/daily-tasks`, and `/planner`. Route parameters and timer prefill are defined only in `lib/app.dart`; change callers and route tests together.
+The main shell has stateful branches for `/`, `/curriculum`, `/analytics`, and `/settings`. Root pages include `/tasks`, `/projects`, `/timer`, `/daily-tasks`, and `/planner`. `/plan` and `/module-tasks` redirect to Projects; retained legacy screens are not active product entry points. Route parameters and timer prefill are defined in `lib/app.dart`; change callers and route tests together.
 
 ## Persistence and cloud contract
 
@@ -48,13 +51,15 @@ Two local persistence mechanisms coexist intentionally:
 | Store | Owner | Contents |
 | --- | --- | --- |
 | SharedPreferences | `StorageService`, `AppStateNotifier`, `DailyTasksNotifier` | app-state JSON, curriculum completion/plan/profile values, daily tasks/history, lightweight settings and cursors |
-| SQLite `modulix.db` | `DatabaseService` | `time_logs`, `task_projects`, `task_items`, `sync_outbox`, `metadata` |
+| SQLite `modulix.db` | `DatabaseService` | `time_logs`, `task_projects`, `task_items`, `task_sync_dirty`, `sync_outbox`, `metadata` |
 
-`DatabaseService` is schema version **5**. It enables foreign keys and WAL, bounds cache memory to roughly 2 MB, creates task indexes, migrates legacy `flowmd.db` and legacy time-log preferences, and serializes initialization through a `Completer`.
+`DatabaseService` is schema version **7**. Version 6 adds nullable project focus attribution and an index; version 7 transactionally tracks task/project dirty revisions and deletion tombstones through SQLite triggers. It enables foreign keys and WAL, bounds cache memory, migrates legacy stores and serializes initialization. Remote task apply suppresses triggers and preserves concurrent local edits.
 
 `SyncService` listens to auth changes, protects against account crossover by wiping local data on a different sign-in, puts profile/edition/daily-task mutations into `sync_outbox`, retries cloud mutations, marks poison entries failed after five retries, uses a single-active-device lease, and can consume Supabase Realtime events. Do not add a direct remote write from UI code: mutate the provider/service that owns local persistence so the outbox and conflict handling remain involved.
 
-`BackupService` exports/restores app state, time logs, daily-task data, and task hub rows. Restore is intentionally authoritative locally, refreshes providers, then queues an authenticated full sync.
+`TaskSyncService` replicates Projects/Tasks through owner-scoped `task_records` with durable tombstones, revision-aware acknowledgements, paginated pulls and project-before-task apply. `TASKS_CLOUD_SYNC_ENABLED` and `PROJECT_FOCUS_CLOUD_ENABLED` are enabled in the installed CKPT-199 debug build. Preserve the active-device lock. Project focus totals use explicit log attribution and SQL grouping.
+
+`StorageService` serializes/coalesces app-state saves and propagates failures. `BackupService` validates sections and journals local state before restore; `RestoreJournal` recovers interrupted writes before providers/auth start. Recovery includes dirty/outbox state but excludes auth credentials. A pending recovery blocks sync. Explicit backup restore may intentionally restore task records otherwise protected by remote tombstones.
 
 ## Complete source map
 
@@ -66,9 +71,9 @@ Two local persistence mechanisms coexist intentionally:
 
 ### Models, providers, services, and bundled data
 
-- Models: `app_state.dart`, `daily_desk_task.dart`, `plan_task_filter.dart`, `syllabus.dart`, `task_item.dart`, `task_project.dart`, `time_log.dart`, `timer_theme.dart`, `user_rank.dart`
+- Models: `app_state.dart`, `daily_desk_task.dart`, `plan_task_filter.dart`, `project_analytics.dart`, `syllabus.dart`, `task_item.dart`, `task_project.dart`, `time_log.dart`, `timer_theme.dart`, `user_rank.dart`
 - Providers: `app_state_provider.dart`, `auth_provider.dart`, `curriculum_sort_provider.dart`, `daily_tasks_provider.dart`, `focus_timer_provider.dart`, `leaderboard_provider.dart`, `quick_start_provider.dart`, `syllabus_provider.dart`, `sync_provider.dart`, `tasks_hub_provider.dart`, `time_log_provider.dart`
-- Services: `alarm_clock_service.dart`, `ambient_audio_service.dart`, `analytics_service.dart`, `auth_service.dart`, `backup_service.dart`, `battery_optimization_service.dart`, `crash_reporting_service.dart`, `database_service.dart`, `error_translator_service.dart`, `metrics_service.dart`, `network_resilience_service.dart`, `notification_service.dart`, `storage_service.dart`, `study_presence_service.dart`, `sync_service.dart`, `tour/app_tour_controller.dart`, `update_service.dart`
+- Services: `alarm_clock_service.dart`, `ambient_audio_service.dart`, `analytics_service.dart`, `auth_service.dart`, `backup_service.dart`, `backend_metrics.dart`, `battery_optimization_service.dart`, `crash_reporting_service.dart`, `database_service.dart`, `edition_sync_comparison.dart`, `error_translator_service.dart`, `metrics_service.dart`, `network_resilience_service.dart`, `notification_service.dart`, `restore_journal.dart`, `storage_service.dart`, `study_presence_service.dart`, `sync_service.dart`, `task_sync_service.dart`, `tour/app_tour_controller.dart`, `update_service.dart`
 - Bundled syllabus/data: `data/subjects_metadata.dart`, `data/syllabus_marrow8.dart`, `data/syllabus_marrow65.dart`, `data/syllabus_qbank.dart`. These are generated/static payloads: preserve identifiers because progress maps key off them.
 
 ### Screens
@@ -90,19 +95,24 @@ Widget folders are feature-scoped: `widgets/analytics/`, `animations/`, `brand/`
 
 The portal uses hash routes in `modulix_landing_page/src/App.tsx`: `#/`, `#/privacy`, `#/terms`, `#/copyright`, `#/account`, and `#/updates`. `src/lib/supabase.ts` owns browser authentication, profile editing, export, and deletion-request calls. Sections are presentation; `components/account/` contains the account/data-deletion flow. `src/lib/constants.ts` is the web release metadata source.
 
-Supabase migrations `001`–`012` are chronological and must remain append-only. They establish profile, edition, time-log, daily-task, leaderboard, deletion-request, Realtime, and single-device-lock behavior. Any backend change requires a new numbered migration and a review of RLS and RPC grants; do not edit an applied migration in place.
+Supabase migrations are append-only, including timestamped November 29 project-focus/task-sync/grant-hardening migrations. They establish profile, edition, time-log, task records, daily-task, leaderboard, deletion-request, Realtime and single-device-lock behavior. Create new timestamped migrations and review RLS plus grants; never edit applied history in place.
 
 ## Test and delivery workflow
 
 1. Start with `git status --short`, `AGENTS.md`, this file, `docs/ECOSYSTEM.md`, and the relevant feature specification under `docs/features/` or `docs/FEATURE_RUN_*.md`.
 2. Trace the user-visible screen through its provider, model, local persistence, sync enqueue path, and tests before editing.
-3. For a small UI/text/style change, run `flutter analyze`. For a feature, crash fix, schema, provider, sync, auth, or timer change, run `flutter test`, `flutter analyze`, and a debug APK/device verification. For portal-only work, run `npm run lint` and `npm run build` in `modulix_landing_page/`.
+3. Follow `AGENTS.md` scope rules: small fixes use analysis and hot reload through the active debug session. New features/large changes require the suite, analysis and a debug build/device check. Avoid redundant APK rebuilds on this PC. Tests need local sockets, so sandbox socket denial is an environment failure requiring the normal escalated test command. Use `--no-pub` when dependencies are unchanged. For portal-only work, run its lint/build checks.
 4. Add a checkpoint to `docs/BUILD_CHECKPOINTS.md` and commit as `checkpoint(<category>): <summary>`. An APK build consolidates pending checkpoints into the manifest.
 5. Only release through `./tool/release.sh <version> "<summary>"`; it is the intended version/release orchestration path.
 
 ### Current verification status
 
-On 2026-11-27, `flutter analyze` could not start in this environment: the installed Flutter is Snap-packaged and Snap lacks the required host capability (`cap_dac_override`). This is an execution-environment block, not an analyzer result. CI installs Flutter 3.47.4 and remains the reliable automated quality gate until the local SDK is repaired.
+The old Snap Flutter capability block is resolved: local Flutter is
+`/home/safi/develop/flutter/bin/flutter`, version 3.47.4. Local tests, analysis,
+debug builds and USB attachment have run successfully. Current evidence belongs
+in `FEATURE_VERIFICATION.md`, not in stale environment warnings. Browser OAuth
+fallback works after the user added the callback URL in Supabase; do not infer
+that Android's native Google certificate registration has also been repaired.
 
 ## Known context and maintenance debt
 

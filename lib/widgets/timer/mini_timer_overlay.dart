@@ -40,7 +40,7 @@ class _MiniTimerOverlayState extends ConsumerState<MiniTimerOverlay> {
         ? _dragCurrentY!.clamp(topSpot, bottomSpot)
         : (_dockedAtTop ? topSpot : bottomSpot);
 
-    final isBreak = timer.phase == TimerPhase.onBreak;
+    final isBreak = timer.isBreak;
     final int displaySeconds = isBreak
         ? timer.breakSecondsElapsed
         : (timer.mode == TimerMode.countUp

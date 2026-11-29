@@ -1,5 +1,8 @@
 # Feature: Analytics, TimeLogs & Streaks
 
+> Historical detail. Read [progress-current.md](progress-current.md) first:
+> time logs now use SQLite and projects have explicit focus attribution.
+
 > Files:  
 > - Models: `lib/models/time_log.dart`, `lib/models/app_state.dart`  
 > - Providers: `lib/providers/time_log_provider.dart`, `lib/providers/app_state_provider.dart`  

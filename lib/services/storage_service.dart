@@ -98,8 +98,10 @@ class StorageService {
     final prefs = _prefs;
     if (prefs != null) {
       await prefs.remove(_kAppStateKey);
+      await prefs.remove(_kLegacyAppStateKey);
     }
     _fallbackMemory.remove(_kAppStateKey);
+    _fallbackMemory.remove(_kLegacyAppStateKey);
   }
 
   Future<void> flush() => _saveQueue;

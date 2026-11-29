@@ -904,7 +904,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                               if (wasRunning) {
                                 ModulixToast.showInfo(
                                   context,
-                                  message: 'Focus timer paused',
+                                  message: timer.isBreak ? 'Break timer paused' : 'Focus paused · Break started',
                                   icon: Icons.pause_rounded,
                                 );
                               } else {
@@ -944,7 +944,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    timer.isRunning ? 'PAUSE' : 'START',
+                                    timer.isRunning ? 'PAUSE' : (timer.sessionActive ? 'RESUME' : 'START'),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w900,

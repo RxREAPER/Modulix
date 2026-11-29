@@ -1,4 +1,9 @@
 # Modulix — System Architecture & Ecosystem Manual
+> **2026-11-29 context update:** Read `WORKING_CONTEXT.md`,
+> `features/README.md` and `FEATURE_VERIFICATION.md` for the current SQLite v7,
+> Projects/Tasks cloud sync, restore journal, active routes and verification gaps.
+> Older topology/release prose below is background, not evidence of current tests
+> or a replacement for source and migration history.
 > **Authoritative System Bible & Engineering Ledger**  
 > *Target Audience: Lead Engineers, System Architects, DevOps, and Autonomous AI Pair-Programmers.*
 

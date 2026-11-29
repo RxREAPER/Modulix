@@ -24,6 +24,9 @@ enum TimerPhase { idle, focusing, onBreak }
 
 class FocusTimerState {
   final bool isRunning;
+
+  /// Focus is paused while an automatic count-up break is active.
+  final bool isAutoBreak;
   final TimerPhase phase;
   final TimerMode mode;
   final int remainingSeconds;
@@ -53,6 +56,7 @@ class FocusTimerState {
 
   const FocusTimerState({
     this.isRunning = false,
+    this.isAutoBreak = false,
     this.phase = TimerPhase.idle,
     this.mode = TimerMode.pomodoro,
     this.remainingSeconds = 0,
@@ -81,7 +85,7 @@ class FocusTimerState {
     this.keepScreenAwake = true,
   });
 
-  bool get isBreak => phase == TimerPhase.onBreak;
+  bool get isBreak => isAutoBreak || phase == TimerPhase.onBreak;
   int get pomodoroMinutes => pomodoroPresetMins;
   int get focusDurationMinutes =>
       mode == TimerMode.moduleLinked ? modulePresetMins : pomodoroPresetMins;
@@ -89,6 +93,7 @@ class FocusTimerState {
 
   FocusTimerState copyWith({
     bool? isRunning,
+    bool? isAutoBreak,
     TimerPhase? phase,
     TimerMode? mode,
     int? remainingSeconds,
@@ -119,6 +124,7 @@ class FocusTimerState {
   }) {
     return FocusTimerState(
       isRunning: isRunning ?? this.isRunning,
+      isAutoBreak: isAutoBreak ?? this.isAutoBreak,
       phase: phase ?? this.phase,
       mode: mode ?? this.mode,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
@@ -208,6 +214,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       final map = <String, dynamic>{
         'sessionActive': state.sessionActive,
         'isRunning': state.isRunning,
+        'isAutoBreak': state.isAutoBreak,
         'startTimeMs': _sessionStartTime?.millisecondsSinceEpoch,
         'targetEndTimeMs': _sessionTargetEndTime?.millisecondsSinceEpoch,
         'lastTickWallTimeMs': _lastTickWallTime?.millisecondsSinceEpoch,
@@ -266,6 +273,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       if (!sessionActive) return;
 
       final bool isRunning = decoded['isRunning'] == true;
+      final bool isAutoBreak = !isRunning && decoded['isAutoBreak'] == true;
       final String modeName = decoded['mode']?.toString() ?? 'pomodoro';
       final String phaseName = decoded['phase']?.toString() ?? 'focusing';
 
@@ -330,9 +338,18 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
       // ── CASE 1: Session was PAUSED when app terminated ───────────────────
       if (!isRunning) {
+        if (isAutoBreak) {
+          final lastMs =
+              (decoded['lastTickWallTimeMs'] as num?)?.toInt() ?? savedAtMs;
+          if (lastMs > 0 && nowMs > lastMs) {
+            breakSecondsElapsed += (nowMs - lastMs) ~/ 1000;
+          }
+          _lastTickWallTime = now;
+        }
         state = state.copyWith(
           sessionActive: true,
           isRunning: false,
+          isAutoBreak: isAutoBreak,
           mode: mode,
           phase: phase,
           subjectId: subjectId,
@@ -357,6 +374,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           boundTaskId: boundTaskId,
           activeSoundId: activeSoundId,
         );
+        if (isAutoBreak) {
+          _ticker?.cancel();
+          _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+          _updateRealtimeNotification();
+        }
         return;
       }
 
@@ -583,6 +605,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       phase: TimerPhase.focusing,
       sessionActive: true,
       isRunning: false,
+      isAutoBreak: false,
     );
 
     // Immediately begin ticking
@@ -615,6 +638,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       phase: TimerPhase.focusing,
       sessionActive: true,
       isRunning: false,
+      isAutoBreak: false,
     );
 
     // Immediately begin ticking
@@ -770,17 +794,27 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
             true;
     if (state.isRunning) {
+      _syncWithWallClock();
       _ticker?.cancel();
       _sessionTargetEndTime = null;
-      _lastTickWallTime = null;
+      _lastTickWallTime = DateTime.now();
       NotificationService.instance.cancelFocusTimerEnd();
       NotificationService.instance.cancelFocusTimerRunning();
       AlarmClockService.instance.cancelAlarm();
       AmbientAudioService.instance.onTimerPause();
       StudyPresenceService.instance.stopFocusSession();
-      state = state.copyWith(isRunning: false);
+      state = state.copyWith(
+        isRunning: false,
+        isAutoBreak: state.phase == TimerPhase.focusing,
+      );
+      if (state.isAutoBreak) {
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+        _updateRealtimeNotification();
+      }
       _persistSessionAnchor();
     } else {
+      _syncAutoBreak();
+      _ticker?.cancel();
       final newPhase =
           state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
       final now = DateTime.now();
@@ -801,6 +835,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
       state = state.copyWith(
         isRunning: true,
+        isAutoBreak: false,
         sessionActive: true,
         phase: newPhase,
         remainingSeconds: currentRemaining,
@@ -846,6 +881,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void toggleBreak() {
+    if (state.isAutoBreak) {
+      startOrPause();
+      return;
+    }
+    _syncWithWallClock();
     final alertsEnabled =
         _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
             true;
@@ -857,7 +897,6 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       _lastTickWallTime = DateTime.now();
       state = state.copyWith(
         phase: TimerPhase.onBreak,
-        breakSecondsElapsed: 0,
       );
     } else {
       // Return to focusing: resume countdown from preserved focus remaining seconds
@@ -917,6 +956,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   Future<TimeLog?> finishSession() async {
+    _syncAutoBreak();
+    state = state.copyWith(isAutoBreak: false);
     _ticker?.cancel();
     _sessionTargetEndTime = null;
     _lastTickWallTime = null;
@@ -1066,6 +1107,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       isRunning: false,
       phase: TimerPhase.idle,
       sessionActive: false,
+      isAutoBreak: false,
       focusSecondsElapsed: 0,
       breakSecondsElapsed: 0,
       remainingSeconds: rem,
@@ -1079,7 +1121,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     if (state == AppLifecycleState.resumed) {
       _syncWithWallClock();
       _ticker?.cancel();
-      if (this.state.isRunning) {
+      if (this.state.isRunning || this.state.isAutoBreak) {
         _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
       }
     } else if (state == AppLifecycleState.paused ||
@@ -1090,6 +1132,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void _syncWithWallClock() {
+    if (state.isAutoBreak) {
+      _syncAutoBreak();
+      return;
+    }
     if (!state.isRunning) return;
 
     final now = DateTime.now();
@@ -1143,6 +1189,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void _tick() {
+    if (state.isAutoBreak) {
+      _syncAutoBreak();
+      _checkPeriodicPersist();
+      return;
+    }
     if (!state.isRunning) return;
 
     final now = DateTime.now();
@@ -1202,6 +1253,16 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       remainingSeconds: remaining,
     );
     _checkPeriodicPersist();
+  }
+
+  void _syncAutoBreak() {
+    if (!state.isAutoBreak || _lastTickWallTime == null) return;
+    final elapsed = DateTime.now().difference(_lastTickWallTime!).inSeconds;
+    if (elapsed <= 0) return;
+    _lastTickWallTime = _lastTickWallTime!.add(Duration(seconds: elapsed));
+    state = state.copyWith(
+        breakSecondsElapsed: state.breakSecondsElapsed + elapsed);
+    _updateRealtimeNotification();
   }
 
   void _checkPeriodicPersist() {
@@ -1324,12 +1385,14 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     final appState = _ref.read(appStateProvider).valueOrNull;
     final alertsEnabled = appState?.focusTimerAlertsEnabled ?? true;
     final liveEnabled = appState?.liveTimerNotificationEnabled ?? true;
-    if (!alertsEnabled || !liveEnabled || !state.isRunning) {
+    if (!alertsEnabled ||
+        !liveEnabled ||
+        (!state.isRunning && !state.isAutoBreak)) {
       NotificationService.instance.cancelFocusTimerRunning();
       return;
     }
 
-    final isBreak = state.phase == TimerPhase.onBreak;
+    final isBreak = state.isBreak;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final int whenMs;
     final bool isCountdown;

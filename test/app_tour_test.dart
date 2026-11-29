@@ -64,7 +64,7 @@ void main() {
 
       // Step 3: Module Tasks Screen Header
       expect(kTourSteps[2].targetIds, [TourTargetId.moduleTasksScreenHeader]);
-      expect(kTourSteps[2].route, '/module-tasks');
+      expect(kTourSteps[2].route, '/projects');
 
       // Step 4: Curriculum first two subjects
       expect(kTourSteps[3].targetIds, [
@@ -389,7 +389,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('STEP 3 OF 7'), findsOneWidget);
-      expect(find.text('Automated Module Tracker'), findsOneWidget);
+      expect(find.text('Study projects'), findsOneWidget);
 
       // ── Step 4 ─────────────────────────────────────────────────────────────
       await tester.tap(find.text('Next'));

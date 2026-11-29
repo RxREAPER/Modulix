@@ -1,5 +1,9 @@
 # Feature: Module-Based Tasks & Study Plan
 
+> Legacy implementation reference. The active planning flow is now Projects;
+> `/plan` and `/module-tasks` redirect there. Read
+> [tasks-and-projects.md](tasks-and-projects.md) before using this document.
+
 > Files:  
 > - Models: `lib/models/app_state.dart` (`StudyPlan`, `EditionState`), `lib/models/syllabus.dart` (`Subject`, `Chapter`, `Video`)  
 > - Logic & Metrics: `lib/services/metrics_service.dart`, `lib/providers/app_state_provider.dart`  

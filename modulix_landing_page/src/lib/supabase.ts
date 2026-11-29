@@ -108,12 +108,13 @@ export async function updateUserProfile(
 }
 
 export async function exportAllUserData(userId: string) {
-  const [profileRes, editionsRes, tasksRes, timeLogsRes, focusRes] = await Promise.all([
+  const [profileRes, editionsRes, tasksRes, timeLogsRes, focusRes, taskRecordsRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId),
     supabase.from("study_editions").select("*").eq("user_id", userId),
     supabase.from("daily_tasks").select("*").eq("user_id", userId),
     supabase.from("time_logs").select("*").eq("user_id", userId),
     supabase.from("recorded_focus_sessions").select("*").eq("user_id", userId),
+    supabase.from("task_records").select("*").eq("user_id", userId),
   ])
 
   return {
@@ -124,12 +125,14 @@ export async function exportAllUserData(userId: string) {
     dailyTasks: tasksRes.data || [],
     timeLogs: timeLogsRes.data || [],
     recordedFocusSessions: focusRes.data || [],
+    taskRecords: taskRecordsRes.data || [],
   }
 }
 
 export async function deleteUserAccount(userId: string) {
   // Resilient cascaded deletes: attempt each table independently
   await Promise.allSettled([
+    supabase.from("task_records").delete().eq("user_id", userId),
     supabase.from("daily_tasks").delete().eq("user_id", userId),
     supabase.from("study_editions").delete().eq("user_id", userId),
     supabase.from("time_logs").delete().eq("user_id", userId),

@@ -1,0 +1,88 @@
+# Feature logic and device verification
+
+Audit started 2026-11-29. This ledger distinguishes implementation review,
+automated tests, device observations and hosted checks. Feature ownership and
+contracts are in [features/README.md](features/README.md). No claim here establishes
+that every possible feature/platform/account scenario has passed.
+
+## Current run
+
+- Installed baseline: CKPT-199, debug `1.39.0+144`, both project/task cloud flags
+  enabled. A private pretest backup was exported through the running app's backup
+  service: four projects, two tasks and two focus logs. Original cloud record
+  fingerprints were captured for later comparison. Private contents stay outside
+  this repository.
+- Device: Oppo CPH2691. Home, Projects, custom project creation and subject search
+  were inspected. The subject picker handled the open keyboard without the old
+  render overflow in the observed layout. No temporary records had been saved
+  when the phone locked and Flutter attachment disconnected.
+- After unlocking, a temporary Pharmacology project and task were created through
+  the UI. Task title edit and Tomorrow scheduling reached cloud records; completion
+  and reopening changed project progress 0% → 100% → 0%. Project deadline editing
+  saved 2026-12-07. A task-bound focus session survived a 32-second background
+  interval, stayed at 82 focus seconds while paused, then saved exactly 82 seconds
+  with the correct project_id in the hosted time_logs table. These observations
+  precede the requested automatic-break behavior change. Temporary data cleanup
+  and verification of the new timer behavior remain required.
+- Local suite command: `flutter test --no-pub --concurrency=1 --reporter expanded`.
+  Initial sandbox run of the new test was unable to bind a local socket; the full
+  suite uses the normal escalated execution environment instead.
+- Full-suite results, follow-up regressions, analysis and final debug-build
+  identity will be recorded below once complete. A running suite is not a pass.
+
+## Logic findings and changes
+
+| Area | Evidence | Change / status |
+| --- | --- | --- |
+| Idle curriculum sync | Device counters rose from 171 to 176 sync attempts while idle; merge allocated EditionState objects then compared identity for upload dirtiness | Compare outgoing/server contents; regression covers clean adoption, same-size replacements/removals, history, plan and queue changes. Device idle confirmation pending unlock |
+| Account cloud data cleanup | New `task_records` was absent from the cloud deletion sequence | Added owner-scoped task record cleanup; isolated HTTP/SQLite regression, never invoked on real user data |
+| Legacy app-state cleanup | Removing modern key allowed `load()` to fall back to old `flowmd_flutter_app_state` | Clear both keys; regression checks legacy data cannot reappear |
+| Portal data boundaries | Export/deletion omitted Projects/Tasks cloud records | Added task_records to both operations; portal lint/build required; not deployed by this audit |
+| Tour test drift | Existing assertions expected `/module-tasks` and Automated Module Tracker | Align with existing `/projects` / Study projects flow; no product route changed |
+| Pause behavior (new user request) | Pausing previously froze both focus and break counters | Added persisted automatic count-up break; Resume preserves focus remainder; fullscreen/mini/live notification reflect break. Five final focused tests pass including cleanup regression; device confirmation pending new build |
+
+## Automated results so far
+
+- Broad baseline: 530 passed, 3 failed in 23m46s. Two failures were obsolete tour
+  route/copy assertions; the new legacy-clear regression exposed the pre-fix
+  storage snapshot used by that run. Updated tour and storage tests passed in the
+  subsequent focused run. Do not describe the baseline as an all-green full run.
+- Ten-file follow-up: 70 passed, 4 failed. The new HTTP cleanup fixture needed its
+  response request metadata; new timer tests exposed an uncancelled break ticker
+  on resume. Both were corrected. A final two-file rerun passed all five tests
+  (cleanup plus all auto-break scenarios) in 26 seconds.
+- Portal: dependencies installed from lockfile; ESLint and TypeScript/Vite build
+  passed. No portal deployment performed. Documentation relative links checked.
+- Flutter analysis: no issues (44.1 seconds). Small copy adjustment afterward
+  only distinguishes pausing a manual break from starting an automatic break.
+
+## Coverage plan by feature
+
+| Feature | Automated evidence source | Remaining device/integration check |
+| --- | --- | --- |
+| Startup/onboarding/Home | startup/lifecycle, Home, widget and quick-start tests | Cold launch/session persistence; onboarding on an isolated installation |
+| Tasks and Projects | TasksHub, circadian, project workflow, picker, task cloud/dirty tests | Temporary CRUD/schedule/complete/archive/delete; inspect cloud recovery and cleanup |
+| Library | curriculum integrity, edition hardening, chapter/bulk tests | Mark/unmark a known unit, edition isolation and cleanup |
+| Focus/audio/alarms | timer rules/idempotency/deep-work, SQLite, audio/alarm tests | Actual pause/resume/background/finish and locked-screen alarm delivery |
+| Daily desk tasks | task setup, daily state, integration tests | Recurring day rollover and actual focus linkage |
+| Progress/streaks/leaderboard | project analytics, metrics, progress, leaderboard and chart tests | Before/after values from temporary focus/task records; actual remote rank refresh |
+| Auth/sync | auth fallback, cloud resilience/security, task sync tests | Native Google certificate issue persists; browser fallback previously succeeded. Two-device takeover/convergence still needs two devices |
+| Backup/privacy | backup, restore journal, storage queue, schema/security tests | Export observed. Destructive restore/account cleanup only on isolated fixtures; do not erase the connected account |
+| Settings/notifications/themes | settings/theme/update/notification/tour tests | Light/dark/large-text sheets, permissions and OEM delivery |
+| Web portal | lint and TypeScript/Vite build | Production export/delete behavior not exercised; source changes are not deployment |
+
+## Known boundaries to revisit
+
+- `purgeRemoteDataAndAccount` removes application rows/local state and signs out;
+  it does not delete the Supabase Auth identity. The portal also uses client-side
+  data deletion. Success copy and full identity-erasure contract need a deliberate
+  server-side implementation and isolated account test before claiming erasure.
+- Legacy daily desk tasks retain only 100 deletion IDs. Their deletion retention
+  differs from task_records; do not promise indefinite stale-device protection.
+- Review account-switch sequencing and all preference/provider caches with two
+  isolated accounts: current asynchronous auth listener and preference-backed
+  daily tasks need evidence beyond the SQLite purge fixture.
+- Portal exports currently use normal table selects, so pagination/error handling
+  needs explicit verification for accounts above the server row limit.
+- A single connected phone cannot prove real two-device conflicts, long-running
+  battery behavior, timezone travel or OEM process-kill recovery.

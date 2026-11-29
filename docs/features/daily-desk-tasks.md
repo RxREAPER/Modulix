@@ -1,5 +1,8 @@
 # Feature: Daily Desk Tasks
 
+> Historical detail. Read [daily-tasks-current.md](daily-tasks-current.md) first;
+> these preference-backed tasks are separate from SQLite Tasks/Projects.
+
 > Files:  
 > - Model: `lib/models/daily_desk_task.dart`  
 > - Provider & Controller: `lib/providers/daily_tasks_provider.dart`  

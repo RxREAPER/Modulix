@@ -237,8 +237,8 @@ class AuthService {
     await c.auth.signOut();
   }
 
-  /// Permanently purges all remote cloud data for the current user and signs out.
-  /// Complies with Apple App Store Guideline 5.1.1(v) and GDPR Article 17 (Right to Erasure).
+  /// Purges the user's app data and signs out. This does not delete the
+  /// Supabase Auth identity, which requires a separate server-side operation.
   Future<bool> purgeRemoteDataAndAccount() async {
     final c = client;
     final uid = currentUserId;
@@ -257,6 +257,7 @@ class AuthService {
       }
 
       // 2. Delete cloud rows across all public tables
+      await c.from('task_records').delete().eq('user_id', uid);
       await c.from('time_logs').delete().eq('user_id', uid);
       await c.from('study_editions').delete().eq('user_id', uid);
       await c.from('daily_tasks').delete().eq('user_id', uid);

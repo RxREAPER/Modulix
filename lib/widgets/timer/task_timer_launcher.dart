@@ -15,14 +15,14 @@ class TaskTimerLauncher {
     final timerState = ref.read(focusTimerProvider);
     final isAlreadyBound = timerState.boundTaskId == task.id;
 
-    if (isAlreadyBound && timerState.isRunning) {
+    if (isAlreadyBound && (timerState.isRunning || timerState.isAutoBreak)) {
       // Already running on this specific task: smoothly navigate to timer screen
       HapticFeedback.lightImpact();
       context.push('/timer');
       return;
     }
 
-    if (timerState.isRunning) {
+    if (timerState.isRunning || timerState.isAutoBreak) {
       // Conflict: An active timer is already ticking on another target
       final activeTarget = timerState.topicTitle.isNotEmpty
           ? timerState.topicTitle

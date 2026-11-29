@@ -52,6 +52,7 @@ Decide how much testing to do based on the size of the request:
 
 ### A. Master Reference
 - Read `docs/ECOSYSTEM.md` whenever working across multi-repo, backend, sync, or release boundaries.
+- Before feature work, read `docs/WORKING_CONTEXT.md`, `docs/features/README.md`, and the relevant feature reference linked there. Check `docs/FEATURE_VERIFICATION.md` for evidence and open checks; do not treat historical notes or a passing unit test as completed device verification. Update affected context and verification notes when behavior changes.
 
 ### B. Version Single Source of Truth
 - Never hardcode version strings in UI widgets or screens. Always consume `AppMetadata` (`lib/config/app_metadata.dart`) or `constants.ts`.

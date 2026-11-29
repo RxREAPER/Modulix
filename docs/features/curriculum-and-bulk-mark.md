@@ -1,5 +1,8 @@
 # Feature: Curriculum, Subjects & Bulk Operations
 
+> Detailed historical notes. Read [library-current.md](library-current.md)
+> for current planning, persistence and sync boundaries.
+
 > Files:  
 > - Models: `lib/models/syllabus.dart` (`Subject`, `Chapter`, `Video`, `QBankTopic`, `NotesItem`)  
 > - Data Loaders: `lib/providers/syllabus_provider.dart`, `lib/data/subjects_metadata.dart`  

@@ -340,7 +340,7 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
 
   Widget _buildBottomResumePauseButton(FocusTimerState t) {
     final isRunning = t.isRunning;
-    final isStarted = t.focusSecondsElapsed > 0 ||
+    final isStarted = t.isAutoBreak || t.focusSecondsElapsed > 0 ||
         t.breakSecondsElapsed > 0 ||
         (t.remainingSeconds > 0 &&
             t.remainingSeconds < t.pomodoroPresetMins * 60);

@@ -1,5 +1,8 @@
 # Feature: Focus Timer
 
+> Historical detailed notes. Read [focus-current.md](focus-current.md) first;
+> lifecycle, persistence, project attribution and timing logic have changed.
+
 > Files: `lib/screens/timer/focus_timer_screen.dart` (~1665 lines), `lib/providers/focus_timer_provider.dart` (389 lines)  
 > Related: `lib/widgets/timer/`, `lib/models/timer_theme.dart`, `lib/services/notification_service.dart`
 

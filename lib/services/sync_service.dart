@@ -19,6 +19,7 @@ import 'network_resilience_service.dart';
 import 'storage_service.dart';
 import 'task_sync_service.dart';
 import 'backend_metrics.dart';
+import 'edition_sync_comparison.dart';
 import '../providers/tasks_hub_provider.dart';
 
 import 'dart:io' show Platform;
@@ -651,15 +652,7 @@ class SyncService {
           plan: mergedPlan,
         );
 
-        final hasLocalChanges = localEd.completedVideos.length !=
-                remoteCompletedVideos.length ||
-            localEd.completedQBanks.length != remoteCompletedQBanks.length ||
-            localEd.completedNotes.length != remoteCompletedNotes.length ||
-            localEd.bulkCompletedChapters.length != remoteBulkChapters.length ||
-            localEd.queueBatchVideoIds.length != remoteQueueBatch.length ||
-            (localEd.plan.isConfigured && row['plan_json'] == null);
-
-        if (hasLocalChanges || mergedEd != localEd) {
+        if (editionNeedsUpload(mergedEd, Map<String, dynamic>.from(row))) {
           dirtyEditionIds.add(edId);
         }
 

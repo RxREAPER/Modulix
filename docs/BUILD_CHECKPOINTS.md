@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-200]` — Feature context, logic audit and automatic pause breaks
+- **Category:** Quality / Timer / Data reliability
+- **Files:** `AGENTS.md`; working/ecosystem context; `docs/features/` references and `FEATURE_VERIFICATION.md`; edition sync comparison and sync service; auth/storage cleanup; timer provider, main/fullscreen/mini views and task launcher; portal Supabase export/deletion; focused regression tests and tour assertions.
+- **Summary:** Persist feature ownership, data paths, invariants and verification gaps for future work. Avoid curriculum sync echo uploads by comparing outgoing/server content. Include Projects/Tasks in cloud data cleanup and portal export/deletion; prevent legacy app-state fallback after clear. Pausing focus starts an automatic count-up break, Resume preserves remaining focus time, background/restart break time stays separate from study credit, and active pause breaks retain task-switch protection. Preserve existing design tokens/icons.
+- **Verification:** Broad baseline 530 passed / 3 failed, with stale tour expectations and legacy-clear regression corrected in follow-up. Ten-file regression run 70 passed / 4 failed; new cleanup fixture and break ticker cancellation corrected, final affected two-file rerun 5/5 passed. Flutter analysis clean; portal lint/build passed. Final debug APK/device confirmation pending; exact run evidence in `docs/FEATURE_VERIFICATION.md`.
+- **Status:** Pending APK Build. Planned manifest: this checkpoint only, on top of installed CKPT-199 debug `1.39.0+144`, retaining both cloud rollout flags. No portal publishing or backend migration in this checkpoint.
+
 ### `[CKPT-192]` — Ordered app-state saves
 - **Category:** Data reliability
 - **Files:** Storage service, app-state provider, checkpoint ledger.
