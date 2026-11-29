@@ -32,6 +32,13 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Verification:** Local PostgreSQL-compatible migration checks passed ownership isolation and tombstone scenarios. Broad run: 511 passed, 13 failed against obsolete Progress expectations and old test database fixtures; these were corrected. Subsequent 49-test regression and 56-test backend runs passed, including cloud round trip/deletion precedence, restore journal and save coalescing. Flutter analysis passed. Synthetic SQLite project/date query measured ~34 ms scan vs ~1 ms indexed across 100,000 logs, identical totals. The full suite was not repeated after corrections.
 - **Status:** Pending APK build; cloud schema prepared but not deployed. Phone verification, true device startup/network/battery baselines and live two-device round trip pending device availability.
 
+### `[CKPT-196]` — Deploy project focus and task sync schema
+- **Category:** Backend / Deployment
+- **Files:** Cloud migrations renamed to their actual deployed versions; optimization notes; checkpoint ledger.
+- **Summary:** Deployed project focus attribution and task_records schema to the existing Modulix Supabase project with explicit user approval. Added a follow-up migration to remove inherited anonymous access and TRUNCATE/TRIGGER client privileges. Aligned local filenames with cloud migration history.
+- **Verification:** Live schema, indexes, nullable column, owner USING/WITH CHECK policy, row-level security and effective role privileges verified. Migration history contains all three changes. Security advisors show the same two pre-existing warnings ([focus-session SECURITY DEFINER RPC](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [disabled leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)), with no new warnings from these changes. No user rows were inserted, changed or deleted.
+- **Status:** Cloud schema deployed. App rollout flags and phone/two-device verification pending the next debug session; no APK build performed.
+
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
 - **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.

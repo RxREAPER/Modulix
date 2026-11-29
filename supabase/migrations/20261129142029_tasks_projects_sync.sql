@@ -1,4 +1,4 @@
--- Draft: generic records preserve the client's existing SQLite representation.
+-- Generic records preserve the client's existing SQLite representation.
 -- Deletions remain as tombstones so offline devices cannot resurrect records.
 create table public.task_records (
   user_id uuid not null references auth.users(id) on delete cascade,

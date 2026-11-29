@@ -28,6 +28,8 @@ Both additive cloud migrations were applied to local PGlite PostgreSQL. Owner re
 
 ## Rollout and remaining gates
 
-Cloud migrations are prepared, not deployed. After reviewing and deploying both migration drafts, enable `PROJECT_FOCUS_CLOUD_ENABLED` and `TASKS_CLOUD_SYNC_ENABLED` as Flutter dart-defines. Existing clients continue using the older schema. Do not enable these flags before the schema is deployed. Projects and tasks use the existing single-active-device workflow; arbitrary simultaneous writers are not supported.
+Cloud migrations were deployed on 2026-11-29: `20261129142023_project_focus_attribution`, `20261129142029_tasks_projects_sync`, and `20261129142122_harden_task_records_grants`. Live verification confirmed the nullable attribution column, indexes, row-level security and owner policy. The final migration removes inherited anonymous privileges and client TRUNCATE/TRIGGER permissions. Existing clients remain compatible.
+
+Enable `PROJECT_FOCUS_CLOUD_ENABLED=true` and `TASKS_CLOUD_SYNC_ENABLED=true` as Flutter dart-defines for the next debug session or build. These flags are not enabled in the currently installed APK. Projects and tasks use the existing single-active-device workflow; arbitrary simultaneous writers are not supported.
 
 On-device startup, background alerts, restart migration and a two-device sync round trip require device availability. Actual startup, network payload and battery baselines remain unmeasured; do not report them as improved based on the SQL benchmark. The restore journal is intentionally retained if recovery cannot complete, allowing the next startup to retry; storage exhaustion must be resolved before recovery can finish.
