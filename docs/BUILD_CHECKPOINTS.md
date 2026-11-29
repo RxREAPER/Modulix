@@ -18,6 +18,13 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Verification:** Nine focused timer, SQLite and analytics tests passed before the final backup changes; final analysis pending. No device verification or cloud migration completed.
 - **Status:** Partial optimization implementation; pending APK build. Performance baseline, cloud migration, sync recovery, complete restore recovery and background-work optimization remain outstanding.
 
+### `[CKPT-194]` — Interrupted sync recovery
+- **Category:** Backend / Sync
+- **Files:** Sync service, database service, storage service, additive cloud migration.
+- **Summary:** Acquire sync lock before connectivity awaits; recover stranded in-flight outbox rows on database reopen; reject unknown outbox operations; await queued saves before clear; debounce pending-count refresh with cloud pushes. Prepare nullable project attribution cloud column and ownership-scoped index without deploying it.
+- **Verification:** Twelve focused cloud resilience and backup tests passed; analysis pending. Hosted schema inspected read-only and confirmed no Projects/Tasks tables or sync implementation.
+- **Status:** Pending APK build; cloud migration not deployed or validated against a local Postgres instance.
+
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
 - **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.

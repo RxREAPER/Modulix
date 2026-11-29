@@ -188,6 +188,9 @@ class DatabaseService {
 
     // Run legacy migration if needed
     await _migrateLegacyPreferences(db);
+    // No dispatcher survives a process restart. Retry interrupted requests;
+    // upserts and deletes are idempotent and preserve their retry budget.
+    await db.rawUpdate("UPDATE sync_outbox SET status = 'pending' WHERE status = 'in_flight'");
 
     return db;
   }

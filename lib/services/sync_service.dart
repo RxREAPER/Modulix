@@ -314,10 +314,10 @@ class SyncService {
       statusNotifier.value = SyncStatus.pausedStandby;
       return;
     }
-    refreshPendingCount();
     if (!AuthService.instance.isAuthenticated) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 1500), () {
+      refreshPendingCount();
       syncFull(ref);
     });
   }
@@ -331,21 +331,14 @@ class SyncService {
     }
 
     if (_isSyncing) return false;
-
-    // Hospital-Grade Resilience Check: Active TCP/DNS socket probe
-    final isOnline =
-        await NetworkResilienceService.instance.checkConnectivity();
-    if (!isOnline) {
-      debugPrint(
-          '[SyncService] Host probe unreachable (hospital Wi-Fi/offline). Transitioning to offline mode.');
-      statusNotifier.value = SyncStatus.offline;
-      return false;
-    }
-
     _isSyncing = true;
-    statusNotifier.value = SyncStatus.syncing;
-
     try {
+      final isOnline = await NetworkResilienceService.instance.checkConnectivity();
+      if (!isOnline) {
+        statusNotifier.value = SyncStatus.offline;
+        return false;
+      }
+      statusNotifier.value = SyncStatus.syncing;
       final client = auth.client!;
       final userId = auth.currentUserId!;
       final prefs = await SharedPreferences.getInstance();
@@ -1051,6 +1044,8 @@ class SyncService {
                 enrichedPayload['filter_column']?.toString() ?? 'id';
             final filterVal = enrichedPayload['filter_value'];
             await client.from(table).delete().eq(filterCol, filterVal);
+          } else {
+            throw FormatException('Unsupported outbox operation: $op');
           }
           completedIds.add(id);
         } catch (err) {

@@ -57,6 +57,7 @@ class StorageService {
   }
 
   Future<void> clear() async {
+    await _saveQueue;
     final prefs = _prefs;
     if (prefs != null) {
       await prefs.remove(_kAppStateKey);
