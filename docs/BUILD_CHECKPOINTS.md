@@ -9,49 +9,57 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** Storage service, app-state provider, checkpoint ledger.
 - **Summary:** Serialize app-state writes to prevent older writes finishing after newer ones; propagate save errors to callers while allowing later writes to proceed.
 - **Verification:** Flutter analysis passed.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build 1.39.0+144 (CKPT-199).
 
 ### `[CKPT-193]` — Project focus attribution and targeted persistence
 - **Category:** Backend / Analytics
 - **Files:** Time-log model, timer, database, sync, app-state provider, backup, project analytics and focused test.
 - **Summary:** Added nullable project attribution to new task-bound focus logs, SQLite v6 migration and index, backup serialization, and project review time totals. Avoid redundant profile/edition outbox mutations. Group project tasks once for analytics. Validate backup sections before writes and replace time logs transactionally. Cloud sending of project attribution remains disabled behind PROJECT_FOCUS_CLOUD_ENABLED until a cloud migration is prepared and deployed.
 - **Verification:** Nine focused timer, SQLite and analytics tests passed before the final backup changes; final analysis pending. No device verification or cloud migration completed.
-- **Status:** Partial optimization implementation; pending APK build. Performance baseline, cloud migration, sync recovery, complete restore recovery and background-work optimization remain outstanding.
+- **Status:** Included in debug build 1.39.0+144 (CKPT-199); subsequent implementation and verification recorded in CKPT-195–199.
 
 ### `[CKPT-194]` — Interrupted sync recovery
 - **Category:** Backend / Sync
 - **Files:** Sync service, database service, storage service, additive cloud migration.
 - **Summary:** Acquire sync lock before connectivity awaits; recover stranded in-flight outbox rows on database reopen; reject unknown outbox operations; await queued saves before clear; debounce pending-count refresh with cloud pushes. Prepare nullable project attribution cloud column and ownership-scoped index without deploying it.
 - **Verification:** Twelve focused cloud resilience and backup tests passed; analysis pending. Hosted schema inspected read-only and confirmed no Projects/Tasks tables or sync implementation.
-- **Status:** Pending APK build; cloud migration not deployed or validated against a local Postgres instance.
+- **Status:** Included in debug build 1.39.0+144 (CKPT-199); cloud migrations deployed and verified in CKPT-196.
 
 ### `[CKPT-195]` — Projects cloud sync and backend optimization
 - **Category:** Backend / Data / Analytics
 - **Files:** Task sync service; SQLite v7 dirty triggers; cloud schema draft; backup and restore journal; startup; task, timer and analytics providers; debug metrics; focused tests and updated test schema fixtures; optimization notes.
 - **Summary:** Implement task/project sync behind a rollout flag with durable revisions, tombstones, paginated pulls and active-device gating. Add paginated focus-history pulls and one-time project attribution backfill. Coalesce ordered saves, expose debug startup/save/sync measurements, aggregate project focus in SQL, and dispose unused analytics queries. Add durable interrupted-restore recovery before startup and exclude concurrent restores/sync. Suspend timer UI ticks in background, share notification initialization, debounce status counts and bound sync retries.
 - **Verification:** Local PostgreSQL-compatible migration checks passed ownership isolation and tombstone scenarios. Broad run: 511 passed, 13 failed against obsolete Progress expectations and old test database fixtures; these were corrected. Subsequent 49-test regression and 56-test backend runs passed, including cloud round trip/deletion precedence, restore journal and save coalescing. Flutter analysis passed. Synthetic SQLite project/date query measured ~34 ms scan vs ~1 ms indexed across 100,000 logs, identical totals. The full suite was not repeated after corrections.
-- **Status:** Pending APK build; cloud schema prepared but not deployed. Phone verification, true device startup/network/battery baselines and live two-device round trip pending device availability.
+- **Status:** Included in debug build 1.39.0+144 (CKPT-199). Cloud schema deployed and live phone upload verified. Two-device round trip, sustained battery measurements and release/cold-start performance comparisons remain unverified.
 
 ### `[CKPT-196]` — Deploy project focus and task sync schema
 - **Category:** Backend / Deployment
 - **Files:** Cloud migrations renamed to their actual deployed versions; optimization notes; checkpoint ledger.
 - **Summary:** Deployed project focus attribution and task_records schema to the existing Modulix Supabase project with explicit user approval. Added a follow-up migration to remove inherited anonymous access and TRUNCATE/TRIGGER client privileges. Aligned local filenames with cloud migration history.
 - **Verification:** Live schema, indexes, nullable column, owner USING/WITH CHECK policy, row-level security and effective role privileges verified. Migration history contains all three changes. Security advisors show the same two pre-existing warnings ([focus-session SECURITY DEFINER RPC](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [disabled leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)), with no new warnings from these changes. No user rows were inserted, changed or deleted.
-- **Status:** Cloud schema deployed. App rollout flags and phone/two-device verification pending the next debug session; no APK build performed.
+- **Status:** Cloud schema deployed; both rollout flags enabled in the installed debug APK (CKPT-199). Two-device verification remains pending.
 
 ### `[CKPT-197]` — Activate backend rollout on connected debug device
 - **Category:** Device verification
 - **Files:** Optimization notes and checkpoint ledger.
 - **Summary:** Attached installed Oppo debug app with both project focus and tasks cloud flags enabled; hot restarted without an initial APK reinstall. Verified SQLite v7, all six tracking triggers and existing dirty records.
 - **Verification:** Debug VM confirmed both rollout flags true, database version 7 and six triggers. One hot-restart baseline: local storage ~320 ms, first frame ~1.36 s. App is signed out; sync idle. Native Google sign-in failed with ApiException 10; live cloud upload pending authentication. Initial final APK attempt was cancelled before producing a new artifact; the old artifact remains unchanged.
-- **Status:** Local verification complete; matching installed debug build and authenticated sync verification pending.
+- **Status:** Local migration and authenticated upload verified; matching debug APK installed (CKPT-199).
 
 ### `[CKPT-198]` — Google sign-in browser fallback
 - **Category:** Authentication
 - **Files:** Auth service, Auth screen, focused Google fallback test, checkpoint ledger.
 - **Summary:** Confirmed native Google ApiException 10 on the connected phone. Installed APK SHA-1 is DB:56:47:D8:41:2D:4B:01:1A:54:A6:D5:2E:F6:0F:3D:E9:AD:BF:74, differing from the older debug registration documented in CKPT-121; Google Cloud registration itself was not accessible for verification. Use Supabase browser OAuth only for this native setup error; cancellation and unrelated errors do not fall back. Auth UI waits for an actual session before reporting success.
 - **Verification:** Hot reloaded to phone; eight focused authentication tests and Flutter analysis passed. Browser flow reaches Google but returns to localhost:3000, indicating the app callback is not accepted by the current Supabase Auth redirect configuration. User asked to allow modulix://login-callback in Dashboard. Database connector lacks Auth config editing; CLI confirmed no authenticated management access.
-- **Status:** Live sign-in/cloud verification blocked on redirect allowlist update; matching debug build in progress.
+- **Status:** User added the app callback in Supabase Dashboard; browser login completed and live cloud upload verified. Included in installed debug build 1.39.0+144 (CKPT-199). Native Google OAuth client registration remains unchanged; browser fallback handles the native setup error.
+
+### `[CKPT-199]` — Backend debug build and authenticated phone upload
+- **Category:** Debug build / Device verification
+- **Files:** Build artifact (ignored), optimization notes and checkpoint ledger.
+- **Build Manifest:** Since the preceding CKPT-191 source build, includes CKPT-192–198: reliable/coalesced saves, project focus attribution, query and background-work improvements, interruption recovery, durable backup restore, project/task cloud sync, deployed ownership protection, and Google browser sign-in fallback. Both PROJECT_FOCUS_CLOUD_ENABLED and TASKS_CLOUD_SYNC_ENABLED compiled true.
+- **Artifact:** `build/app/outputs/flutter-apk/app-debug.apk`, version 1.39.0+144, 250,050,685 bytes; SHA-256 `a74db53fb22c9c30fcfa48897cf38caf0a1423e4d9e2f10180f087b2e8c49f9a`. Source through `36cc2a8`.
+- **Verification:** Debug build succeeded; certificate verified and matches installed app. `adb install -r` succeeded without clearing data. Fresh app launch completed. After user completed Google login with the corrected redirect allowlist, live task_records query showed four projects and two tasks under one owner, uploaded at 2026-11-29 14:57 UTC. No synthetic cloud data inserted by the agent. Final app status was not read through the debug service because the phone switched to another app; no additional screenshots were used.
+- **Status:** Built and installed; live authenticated upload verified. Two-device download, sustained battery/background alert tests and release performance comparisons remain unverified.
 
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
