@@ -15,6 +15,7 @@ class StorageService {
 
   final SharedPreferences? _prefs;
   final Map<String, dynamic> _fallbackMemory = {};
+  Future<void> _saveQueue = Future.value();
 
   StorageService._(this._prefs);
 
@@ -38,8 +39,15 @@ class StorageService {
     }
   }
 
-  Future<void> save(AppState state) async {
+  Future<void> save(AppState state) {
     final json = jsonEncode(state.toJson());
+    final write = _saveQueue.then((_) => _writeState(json));
+    // A failed write must not prevent later state from being saved.
+    _saveQueue = write.catchError((Object _) {});
+    return write;
+  }
+
+  Future<void> _writeState(String json) async {
     final prefs = _prefs;
     if (prefs != null) {
       await prefs.setString(_kAppStateKey, json);

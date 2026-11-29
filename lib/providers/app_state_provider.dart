@@ -31,18 +31,20 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     final current = state.value ?? AppState.empty;
     final updated = updater(current);
     state = AsyncData(updated);
-    unawaited(StorageService.instance.save(updated));
+    final save = StorageService.instance.save(updated);
     SyncService.instance.enqueueStateMutation(updated);
     SyncService.instance.enqueueProfileMutation(updated);
     SyncService.instance.schedulePush(ref);
+    await save;
   }
 
   Future<void> updateState(AppState updated) async {
     state = AsyncData(updated);
-    unawaited(StorageService.instance.save(updated));
+    final save = StorageService.instance.save(updated);
     SyncService.instance.enqueueStateMutation(updated);
     SyncService.instance.enqueueProfileMutation(updated);
     SyncService.instance.schedulePush(ref);
+    await save;
   }
 
   /// Applies incoming state from cloud synchronization without triggering a recursive push.

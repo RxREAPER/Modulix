@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-192]` — Ordered app-state saves
+- **Category:** Data reliability
+- **Files:** Storage service, app-state provider, checkpoint ledger.
+- **Summary:** Serialize app-state writes to prevent older writes finishing after newer ones; propagate save errors to callers while allowing later writes to proceed.
+- **Verification:** Flutter analysis pending.
+- **Status:** Pending APK build.
+
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI
 - **Files:** Project analytics model and page, Progress cards, Library, project setup sheet and icon fallback, focused tests, checkpoint ledger.
