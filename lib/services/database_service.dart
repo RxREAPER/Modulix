@@ -12,7 +12,7 @@ import '../models/time_log.dart';
 
 const String _kDbName = 'modulix.db';
 const String _kLegacyDbName = 'flowmd.db';
-const int _kDbVersion = 5;
+const int _kDbVersion = 6;
 const String _kLegacyTimeLogsKey = 'flowmd_time_logs_v1';
 const String _kMetaLegacyMigrated = 'migrated_legacy_time_logs';
 
@@ -41,7 +41,6 @@ class DatabaseService {
       _initCompleter = null;
     }
   }
-
 
   @visibleForTesting
   void setTestDatabase(Database? testDb) {
@@ -94,9 +93,11 @@ class DatabaseService {
           await db.execute('PRAGMA foreign_keys = ON;');
           await db.execute('PRAGMA journal_mode = WAL;');
           await db.execute('PRAGMA synchronous = NORMAL;');
-          await db.execute('PRAGMA cache_size = -2000;'); // Cap SQLite memory cache to ~2MB
+          await db.execute(
+              'PRAGMA cache_size = -2000;'); // Cap SQLite memory cache to ~2MB
           await db.execute('PRAGMA temp_store = MEMORY;');
-          await db.execute('PRAGMA wal_autocheckpoint = 100;'); // Checkpoint every ~400KB to prevent WAL ballooning
+          await db.execute(
+              'PRAGMA wal_autocheckpoint = 100;'); // Checkpoint every ~400KB to prevent WAL ballooning
         } catch (_) {}
       },
       onCreate: (db, version) async {
@@ -105,6 +106,7 @@ class DatabaseService {
             id TEXT PRIMARY KEY,
             subject_id TEXT NOT NULL,
             topic_id TEXT,
+            project_id TEXT,
             topic_type TEXT NOT NULL,
             topic_title TEXT NOT NULL,
             chapter_name TEXT NOT NULL,
@@ -128,8 +130,15 @@ class DatabaseService {
         ''');
         await _createTasksTables(db);
         await _createOutboxTable(db);
+        await db.execute(
+            'CREATE INDEX idx_time_logs_project_timestamp ON time_logs(project_id, timestamp)');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 6) {
+          await db.execute('ALTER TABLE time_logs ADD COLUMN project_id TEXT');
+          await db.execute(
+              'CREATE INDEX idx_time_logs_project_timestamp ON time_logs(project_id, timestamp)');
+        }
         if (oldVersion < 2) {
           await db.execute(
               'CREATE INDEX IF NOT EXISTS idx_time_logs_subject_timestamp ON time_logs(subject_id, timestamp ASC)');
@@ -139,28 +148,36 @@ class DatabaseService {
         }
         if (oldVersion < 4) {
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN mode TEXT NOT NULL DEFAULT "module"');
+            await db.execute(
+                'ALTER TABLE task_projects ADD COLUMN mode TEXT NOT NULL DEFAULT "module"');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN subject_id TEXT');
+            await db.execute(
+                'ALTER TABLE task_projects ADD COLUMN subject_id TEXT');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN subject_name TEXT');
+            await db.execute(
+                'ALTER TABLE task_projects ADD COLUMN subject_name TEXT');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN unit_name TEXT');
+            await db
+                .execute('ALTER TABLE task_projects ADD COLUMN unit_name TEXT');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN deadline TEXT');
+            await db
+                .execute('ALTER TABLE task_projects ADD COLUMN deadline TEXT');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN per_day_modules INTEGER');
+            await db.execute(
+                'ALTER TABLE task_projects ADD COLUMN per_day_modules INTEGER');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_projects ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0');
+            await db.execute(
+                'ALTER TABLE task_projects ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0');
           } catch (_) {}
           try {
-            await db.execute('ALTER TABLE task_items ADD COLUMN module_id TEXT');
+            await db
+                .execute('ALTER TABLE task_items ADD COLUMN module_id TEXT');
           } catch (_) {}
         }
         if (oldVersion < 5) {
@@ -294,6 +311,7 @@ class DatabaseService {
       'id': log.id,
       'subject_id': log.subjectId,
       'topic_id': log.topicId,
+      'project_id': log.projectId,
       'topic_type': log.topicType,
       'topic_title': log.topicTitle,
       'chapter_name': log.chapterName,
@@ -307,12 +325,14 @@ class DatabaseService {
       id: map['id']?.toString() ?? '',
       subjectId: map['subject_id']?.toString() ?? '',
       topicId: map['topic_id']?.toString(),
+      projectId: map['project_id']?.toString(),
       topicType: map['topic_type']?.toString() ?? 'standalone',
       topicTitle: map['topic_title']?.toString() ?? '',
       chapterName: map['chapter_name']?.toString() ?? '',
       durationSecs: (map['duration_secs'] as num?)?.toInt() ?? 0,
       timestamp: DateTime.fromMillisecondsSinceEpoch(
-        (map['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+        (map['timestamp'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch,
       ),
     );
   }
@@ -534,7 +554,8 @@ class DatabaseService {
 
   /// Retrieves pending outbox mutations ordered chronologically (FIFO).
   /// Excludes poison pills that have exceeded maximum retry attempts.
-  Future<List<Map<String, dynamic>>> getPendingOutboxMutations({int limit = 50}) async {
+  Future<List<Map<String, dynamic>>> getPendingOutboxMutations(
+      {int limit = 50}) async {
     final db = await database;
     final rows = await db.query(
       'sync_outbox',
@@ -547,7 +568,8 @@ class DatabaseService {
   }
 
   /// Retrieves all outbox mutations (pending, in_flight, failed) for diagnostics inspection.
-  Future<List<Map<String, dynamic>>> getAllOutboxEntries({int limit = 100}) async {
+  Future<List<Map<String, dynamic>>> getAllOutboxEntries(
+      {int limit = 100}) async {
     try {
       final db = await database;
       return await db.query(
@@ -642,7 +664,8 @@ class DatabaseService {
   Future<void> purgeCompletedOutbox() async {
     try {
       final db = await database;
-      await db.delete('sync_outbox', where: 'status IN (?, ?)', whereArgs: ['completed', 'failed']);
+      await db.delete('sync_outbox',
+          where: 'status IN (?, ?)', whereArgs: ['completed', 'failed']);
     } catch (_) {}
   }
 

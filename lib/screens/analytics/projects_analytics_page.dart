@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/project_analytics.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../providers/time_log_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
@@ -16,6 +17,7 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final projects = ref.watch(tasksHubProvider);
+    final logs = ref.watch(timeLogsProvider);
     return Scaffold(
       backgroundColor: AppTheme.paperBackground,
       appBar: AppBar(
@@ -39,6 +41,13 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                   '${review.projects.length} active ${review.projects.length == 1 ? 'project' : 'projects'} · ${review.archivedCount} archived',
                   style: TasksTheme.bodySmall),
               const SizedBox(height: 20),
+              Text(
+                '${(logs.where((log) => log.projectId != null).fold<int>(0, (sum, log) => sum + log.durationSecs) / 3600).toStringAsFixed(1)} hours of project focus',
+                style: TasksTheme.bodyMedium,
+              ),
+              Text('Recorded from linked project tasks',
+                  style: TasksTheme.bodySmall),
+              const SizedBox(height: 16),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                     child: _stat('${review.completed}/${review.total}',
@@ -72,7 +81,16 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                         style: TasksTheme.bodySmall))
               else
                 for (final project in review.projects)
-                  _ProjectReviewRow(review: project),
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ProjectReviewRow(review: project),
+                        Text(
+                          '${(logs.where((log) => log.projectId == project.project.id).fold<int>(0, (sum, log) => sum + log.durationSecs) / 60).round()} min recorded focus',
+                          style: TasksTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 16),
+                      ]),
             ],
           );
         },

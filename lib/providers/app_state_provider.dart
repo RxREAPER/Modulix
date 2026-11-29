@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import '../models/app_state.dart';
@@ -30,20 +31,24 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
   Future<void> _update(AppState Function(AppState) updater) async {
     final current = state.value ?? AppState.empty;
     final updated = updater(current);
-    state = AsyncData(updated);
-    final save = StorageService.instance.save(updated);
-    SyncService.instance.enqueueStateMutation(updated);
-    SyncService.instance.enqueueProfileMutation(updated);
-    SyncService.instance.schedulePush(ref);
-    await save;
+    await updateState(updated);
   }
 
   Future<void> updateState(AppState updated) async {
+    final previous = state.value ?? AppState.empty;
     state = AsyncData(updated);
     final save = StorageService.instance.save(updated);
-    SyncService.instance.enqueueStateMutation(updated);
-    SyncService.instance.enqueueProfileMutation(updated);
-    SyncService.instance.schedulePush(ref);
+    final editionChanged = previous.activeEdition != updated.activeEdition ||
+        jsonEncode(previous.currentEdition.toJson()) !=
+            jsonEncode(updated.currentEdition.toJson());
+    final before = previous.toJson()..remove('editions');
+    final after = updated.toJson()..remove('editions');
+    final profileChanged = jsonEncode(before) != jsonEncode(after);
+    if (editionChanged) SyncService.instance.enqueueStateMutation(updated);
+    if (profileChanged) SyncService.instance.enqueueProfileMutation(updated);
+    if (editionChanged || profileChanged) {
+      SyncService.instance.schedulePush(ref);
+    }
     await save;
   }
 
@@ -94,7 +99,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
       edition: activeEdition,
     );
     CrashReportingService.instance.setDoctorName(cleanName);
-    CrashReportingService.instance.setCustomKey('active_edition', activeEdition);
+    CrashReportingService.instance
+        .setCustomKey('active_edition', activeEdition);
   }
 
   // Edition
@@ -196,7 +202,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     state = AsyncData(updated);
     await StorageService.instance.save(updated);
     for (final edId in updated.editions.keys) {
-      SyncService.instance.enqueueStateMutation(updated.copyWith(activeEdition: edId));
+      SyncService.instance
+          .enqueueStateMutation(updated.copyWith(activeEdition: edId));
     }
     SyncService.instance.enqueueProfileMutation(updated);
     SyncService.instance.schedulePush(ref);
@@ -229,7 +236,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     await _syncProjectVideos([videoId], true, editionId: editionId);
     // Smart streak suppression update
     if (state.value != null) {
-      unawaited(NotificationService.instance.syncAllReminders(state.value!, hasStudiedToday: true));
+      unawaited(NotificationService.instance
+          .syncAllReminders(state.value!, hasStudiedToday: true));
     }
     AnalyticsService.instance.logModuleCompleted(
       subject: state.value?.currentEdition.plan.targetSubject ?? '',
@@ -365,11 +373,14 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     await _syncProjectVideos(videoIds, false);
   }
 
-  Future<void> _syncProjectVideos(Iterable<String> ids, bool completed, {String? editionId}) async {
+  Future<void> _syncProjectVideos(Iterable<String> ids, bool completed,
+      {String? editionId}) async {
     final edition = editionId ?? state.valueOrNull?.activeEdition;
     if (edition == null) return;
     await ref.read(tasksHubProvider.future);
-    await ref.read(tasksHubProvider.notifier).syncVideoCompletion(ids, edition, completed);
+    await ref
+        .read(tasksHubProvider.notifier)
+        .syncVideoCompletion(ids, edition, completed);
   }
 
   // Bulk QBank completion
@@ -541,4 +552,5 @@ final themeModeProvider = Provider<ThemeMode>((ref) {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-String _todayKey([int dayStartHour = 5]) => MetricsService.todayKey(dayStartHour);
+String _todayKey([int dayStartHour = 5]) =>
+    MetricsService.todayKey(dayStartHour);

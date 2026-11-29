@@ -22,6 +22,7 @@ void main() {
         id: 'log_abc_123',
         subjectId: 'anatomy',
         topicId: 'topic_neuro_1',
+        projectId: 'project_neuro',
         topicType: 'video',
         topicTitle: 'Cranial Nerves Overview',
         chapterName: 'Neuroanatomy',
@@ -35,6 +36,7 @@ void main() {
       expect(restored.id, log.id);
       expect(restored.subjectId, log.subjectId);
       expect(restored.topicId, log.topicId);
+      expect(restored.projectId, log.projectId);
       expect(restored.topicType, log.topicType);
       expect(restored.topicTitle, log.topicTitle);
       expect(restored.chapterName, log.chapterName);

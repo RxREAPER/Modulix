@@ -19,6 +19,7 @@ import '../services/study_presence_service.dart';
 import '../services/alarm_clock_service.dart';
 
 enum TimerMode { pomodoro, countUp, moduleLinked }
+
 enum TimerPhase { idle, focusing, onBreak }
 
 class FocusTimerState {
@@ -134,9 +135,12 @@ class FocusTimerState {
       modulePresetMins: modulePresetMins ?? this.modulePresetMins,
       pomodoroTotalCycles: pomodoroTotalCycles ?? this.pomodoroTotalCycles,
       pomodoroCurrentCycle: pomodoroCurrentCycle ?? this.pomodoroCurrentCycle,
-      pomodoroCompletedCycles: pomodoroCompletedCycles ?? this.pomodoroCompletedCycles,
-      pomodoroLongBreakMins: pomodoroLongBreakMins ?? this.pomodoroLongBreakMins,
-      pomodoroLongBreakInterval: pomodoroLongBreakInterval ?? this.pomodoroLongBreakInterval,
+      pomodoroCompletedCycles:
+          pomodoroCompletedCycles ?? this.pomodoroCompletedCycles,
+      pomodoroLongBreakMins:
+          pomodoroLongBreakMins ?? this.pomodoroLongBreakMins,
+      pomodoroLongBreakInterval:
+          pomodoroLongBreakInterval ?? this.pomodoroLongBreakInterval,
       isLongBreak: isLongBreak ?? this.isLongBreak,
       theme: theme ?? this.theme,
       activeSoundId: activeSoundId ?? this.activeSoundId,
@@ -158,6 +162,16 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   static const _prefKeepAwakeKey = 'focus_timer_keep_screen_awake';
   static const _prefSessionAnchorKey = 'focus_timer_active_session_anchor_v1';
   final Ref _ref;
+  String? _projectForTask(String? taskId) {
+    if (taskId == null) return null;
+    final tasks = _ref.read(tasksHubProvider).asData?.value.tasks;
+    if (tasks == null) return null;
+    for (final task in tasks) {
+      if (task.id == taskId) return task.projectId;
+    }
+    return null;
+  }
+
   Timer? _ticker;
   DateTime? _sessionStartTime;
   DateTime? _sessionTargetEndTime;
@@ -269,28 +283,42 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       final int? targetMs = (decoded['targetEndTimeMs'] as num?)?.toInt();
       final int savedAtMs = (decoded['savedAtMs'] as num?)?.toInt() ?? 0;
 
-      final int pomodoroPresetMins = (decoded['pomodoroPresetMins'] as num?)?.toInt() ?? 25;
-      final int pomodoroBreakMins = (decoded['pomodoroBreakMins'] as num?)?.toInt() ?? 5;
-      final int modulePresetMins = (decoded['modulePresetMins'] as num?)?.toInt() ?? 15;
-      final int pomodoroTotalCycles = (decoded['pomodoroTotalCycles'] as num?)?.toInt() ?? 4;
-      final int pomodoroCurrentCycle = (decoded['pomodoroCurrentCycle'] as num?)?.toInt() ?? 1;
-      final int pomodoroCompletedCycles = (decoded['pomodoroCompletedCycles'] as num?)?.toInt() ?? 0;
-      final int pomodoroLongBreakMins = (decoded['pomodoroLongBreakMins'] as num?)?.toInt() ?? 15;
-      final int pomodoroLongBreakInterval = (decoded['pomodoroLongBreakInterval'] as num?)?.toInt() ?? 4;
+      final int pomodoroPresetMins =
+          (decoded['pomodoroPresetMins'] as num?)?.toInt() ?? 25;
+      final int pomodoroBreakMins =
+          (decoded['pomodoroBreakMins'] as num?)?.toInt() ?? 5;
+      final int modulePresetMins =
+          (decoded['modulePresetMins'] as num?)?.toInt() ?? 15;
+      final int pomodoroTotalCycles =
+          (decoded['pomodoroTotalCycles'] as num?)?.toInt() ?? 4;
+      final int pomodoroCurrentCycle =
+          (decoded['pomodoroCurrentCycle'] as num?)?.toInt() ?? 1;
+      final int pomodoroCompletedCycles =
+          (decoded['pomodoroCompletedCycles'] as num?)?.toInt() ?? 0;
+      final int pomodoroLongBreakMins =
+          (decoded['pomodoroLongBreakMins'] as num?)?.toInt() ?? 15;
+      final int pomodoroLongBreakInterval =
+          (decoded['pomodoroLongBreakInterval'] as num?)?.toInt() ?? 4;
       final bool isLongBreak = decoded['isLongBreak'] == true;
 
-      int focusSecondsElapsed = (decoded['focusSecondsElapsed'] as num?)?.toInt() ?? 0;
-      int breakSecondsElapsed = (decoded['breakSecondsElapsed'] as num?)?.toInt() ?? 0;
-      int remainingSeconds = (decoded['remainingSeconds'] as num?)?.toInt() ?? 0;
+      int focusSecondsElapsed =
+          (decoded['focusSecondsElapsed'] as num?)?.toInt() ?? 0;
+      int breakSecondsElapsed =
+          (decoded['breakSecondsElapsed'] as num?)?.toInt() ?? 0;
+      int remainingSeconds =
+          (decoded['remainingSeconds'] as num?)?.toInt() ?? 0;
 
       final String subjectId = decoded['subjectId']?.toString() ?? '';
-      final String subjectName = decoded['subjectName']?.toString() ?? 'General Focus';
+      final String subjectName =
+          decoded['subjectName']?.toString() ?? 'General Focus';
       final String? topicId = decoded['topicId']?.toString();
-      final String topicTitle = decoded['topicTitle']?.toString() ?? 'General Focus Session';
+      final String topicTitle =
+          decoded['topicTitle']?.toString() ?? 'General Focus Session';
       final String chapterName = decoded['chapterName']?.toString() ?? '';
       final String topicType = decoded['topicType']?.toString() ?? 'general';
       final String? boundTaskId = decoded['boundTaskId']?.toString();
-      final String activeSoundId = decoded['activeSoundId']?.toString() ?? 'none';
+      final String activeSoundId =
+          decoded['activeSoundId']?.toString() ?? 'none';
       final bool hasTarget = decoded['hasTarget'] == true;
 
       final now = DateTime.now();
@@ -333,7 +361,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       }
 
       // ── CASE 2: Countdown Mode (Pomodoro or ModuleLinked) ─────────────────
-      if (mode != TimerMode.countUp && phase != TimerPhase.onBreak && targetMs != null) {
+      if (mode != TimerMode.countUp &&
+          phase != TimerPhase.onBreak &&
+          targetMs != null) {
         if (nowMs >= targetMs) {
           // Completed while app was closed or device was asleep
           final fullSessionSecs = pomodoroPresetMins * 60;
@@ -370,16 +400,22 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           await finishSession();
           if (!mounted) return;
 
-          final alertsEnabled = _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ?? true;
+          final alertsEnabled = _ref
+                  .read(appStateProvider)
+                  .valueOrNull
+                  ?.focusTimerAlertsEnabled ??
+              true;
           if (alertsEnabled) {
-            NotificationService.instance.showFocusTimerCompleted(topicTitle: topicTitle);
+            NotificationService.instance
+                .showFocusTimerCompleted(topicTitle: topicTitle);
           }
           await _clearPersistedSessionAnchor();
           return;
         } else {
           // Active session still ongoing: calculate exact remaining seconds via wall-clock
           final diffSecs = ((targetMs - nowMs) / 1000.0).ceil();
-          final elapsedSinceSave = savedAtMs > 0 ? ((nowMs - savedAtMs) / 1000.0).round() : 0;
+          final elapsedSinceSave =
+              savedAtMs > 0 ? ((nowMs - savedAtMs) / 1000.0).round() : 0;
           focusSecondsElapsed += (elapsedSinceSave > 0 ? elapsedSinceSave : 0);
           remainingSeconds = diffSecs;
 
@@ -434,9 +470,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       if (startMs != null) {
         final elapsedTotal = ((nowMs - startMs) / 1000.0).round();
         if (phase == TimerPhase.onBreak) {
-          breakSecondsElapsed = elapsedTotal > 0 ? elapsedTotal : breakSecondsElapsed;
+          breakSecondsElapsed =
+              elapsedTotal > 0 ? elapsedTotal : breakSecondsElapsed;
         } else {
-          focusSecondsElapsed = elapsedTotal > 0 ? elapsedTotal : focusSecondsElapsed;
+          focusSecondsElapsed =
+              elapsedTotal > 0 ? elapsedTotal : focusSecondsElapsed;
           remainingSeconds = focusSecondsElapsed;
         }
 
@@ -494,12 +532,14 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     required String topicType,
     int? durationMins,
   }) {
-    final bool isCountUpType = topicType.toLowerCase() == 'qbank' || topicType.toLowerCase() == 'notes';
+    final bool isCountUpType = topicType.toLowerCase() == 'qbank' ||
+        topicType.toLowerCase() == 'notes';
     final newMode = isCountUpType ? TimerMode.countUp : TimerMode.pomodoro;
     final int presetMins = (durationMins != null && durationMins > 0)
         ? durationMins
         : state.pomodoroPresetMins;
-    final int nextSeconds = (newMode == TimerMode.countUp) ? 0 : (presetMins * 60);
+    final int nextSeconds =
+        (newMode == TimerMode.countUp) ? 0 : (presetMins * 60);
 
     state = state.copyWith(
       hasTarget: true,
@@ -519,9 +559,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   /// Binds the timer directly to a DailyDeskTask and immediately starts focus session
   void startTaskFocus(DailyDeskTask task) {
-    final int presetMins = (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
-        ? task.estimatedMinutes!
-        : 25;
+    final int presetMins =
+        (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
+            ? task.estimatedMinutes!
+            : 25;
 
     _ticker?.cancel();
 
@@ -550,9 +591,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   /// Binds the timer directly to a TasksHub [TaskItem] and immediately starts focus session
   void startTaskItemFocus(TaskItem task) {
-    final int presetMins = (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
-        ? task.estimatedMinutes!
-        : 25;
+    final int presetMins =
+        (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
+            ? task.estimatedMinutes!
+            : 25;
 
     _ticker?.cancel();
 
@@ -616,7 +658,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     state = state.copyWith(
       hasTarget: true,
       pomodoroPresetMins: clamped,
-      remainingSeconds: state.phase != TimerPhase.onBreak ? clamped * 60 : state.remainingSeconds,
+      remainingSeconds: state.phase != TimerPhase.onBreak
+          ? clamped * 60
+          : state.remainingSeconds,
     );
   }
 
@@ -628,7 +672,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     state = state.copyWith(
       hasTarget: true,
       pomodoroPresetMins: clamped,
-      remainingSeconds: state.phase != TimerPhase.onBreak ? clamped * 60 : state.remainingSeconds,
+      remainingSeconds: state.phase != TimerPhase.onBreak
+          ? clamped * 60
+          : state.remainingSeconds,
     );
   }
 
@@ -637,7 +683,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     final clamped = mins.clamp(1, 60);
     state = state.copyWith(
       pomodoroBreakMins: clamped,
-      remainingSeconds: state.phase == TimerPhase.onBreak ? clamped * 60 : state.remainingSeconds,
+      remainingSeconds: state.phase == TimerPhase.onBreak
+          ? clamped * 60
+          : state.remainingSeconds,
     );
   }
 
@@ -646,7 +694,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     final clamped = (state.pomodoroBreakMins + delta).clamp(1, 60);
     state = state.copyWith(
       pomodoroBreakMins: clamped,
-      remainingSeconds: state.phase == TimerPhase.onBreak ? clamped * 60 : state.remainingSeconds,
+      remainingSeconds: state.phase == TimerPhase.onBreak
+          ? clamped * 60
+          : state.remainingSeconds,
     );
   }
 
@@ -717,7 +767,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   void startOrPause() {
     final alertsEnabled =
-        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ?? true;
+        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
+            true;
     if (state.isRunning) {
       _ticker?.cancel();
       _sessionTargetEndTime = null;
@@ -730,7 +781,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       state = state.copyWith(isRunning: false);
       _persistSessionAnchor();
     } else {
-      final newPhase = state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
+      final newPhase =
+          state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
       final now = DateTime.now();
       _sessionStartTime ??= now;
       _lastTickWallTime = now;
@@ -739,7 +791,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         currentRemaining = state.pomodoroPresetMins * 60;
       }
 
-      if (newPhase != TimerPhase.onBreak && state.mode != TimerMode.countUp && currentRemaining > 0) {
+      if (newPhase != TimerPhase.onBreak &&
+          state.mode != TimerMode.countUp &&
+          currentRemaining > 0) {
         _sessionTargetEndTime = now.add(Duration(seconds: currentRemaining));
       } else {
         _sessionTargetEndTime = null;
@@ -753,14 +807,17 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       );
       AnalyticsService.instance.logTimerStarted(
         mode: state.mode.name,
-        subject: state.subjectName.isNotEmpty ? state.subjectName : 'General Focus',
+        subject:
+            state.subjectName.isNotEmpty ? state.subjectName : 'General Focus',
         durationMins: state.remainingSeconds ~/ 60,
       );
 
       if (alertsEnabled) {
         _updateRealtimeNotification();
 
-        if (newPhase != TimerPhase.onBreak && state.mode != TimerMode.countUp && state.remainingSeconds > 0) {
+        if (newPhase != TimerPhase.onBreak &&
+            state.mode != TimerMode.countUp &&
+            state.remainingSeconds > 0) {
           NotificationService.instance.scheduleFocusTimerEnd(
             duration: Duration(seconds: state.remainingSeconds),
             topicTitle: state.topicTitle,
@@ -790,7 +847,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   void toggleBreak() {
     final alertsEnabled =
-        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ?? true;
+        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
+            true;
     final willBeBreak = state.phase != TimerPhase.onBreak;
     if (willBeBreak) {
       // Break is now a count-up timer!
@@ -830,7 +888,10 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       AlarmClockService.instance.cancelAlarm();
       if (state.isRunning) {
         _updateRealtimeNotification();
-        if (!willBeBreak && state.mode != TimerMode.countUp && state.remainingSeconds > 0 && _sessionTargetEndTime != null) {
+        if (!willBeBreak &&
+            state.mode != TimerMode.countUp &&
+            state.remainingSeconds > 0 &&
+            _sessionTargetEndTime != null) {
           NotificationService.instance.scheduleFocusTimerEnd(
             duration: Duration(seconds: state.remainingSeconds),
             topicTitle: state.topicTitle,
@@ -868,9 +929,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       return null;
     }
 
-    final hasExplicitSubject = state.subjectId.isNotEmpty && state.subjectId != 'general';
+    final hasExplicitSubject =
+        state.subjectId.isNotEmpty && state.subjectId != 'general';
     final effectiveSubjectId = hasExplicitSubject ? state.subjectId : 'general';
-    final effectiveTopicType = state.topicType.isNotEmpty ? state.topicType : 'general';
+    final effectiveTopicType =
+        state.topicType.isNotEmpty ? state.topicType : 'general';
     final effectiveTopicTitle = state.hasTarget && state.topicTitle.isNotEmpty
         ? state.topicTitle
         : (hasExplicitSubject
@@ -878,6 +941,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
             : 'General Focus');
 
     final log = TimeLog(
+      projectId: _projectForTask(state.boundTaskId),
       id: 'log_${DateTime.now().millisecondsSinceEpoch}',
       subjectId: effectiveSubjectId,
       topicId: state.topicId,
@@ -899,13 +963,18 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     // Auto-mark linked daily task or curriculum module as completed
     try {
       if (state.boundTaskId != null && state.boundTaskId!.isNotEmpty) {
-        await _ref.read(tasksHubProvider.notifier).markTaskComplete(state.boundTaskId!);
-        await _ref.read(dailyTasksProvider.notifier).markTaskComplete(state.boundTaskId!);
+        await _ref
+            .read(tasksHubProvider.notifier)
+            .markTaskComplete(state.boundTaskId!);
+        await _ref
+            .read(dailyTasksProvider.notifier)
+            .markTaskComplete(state.boundTaskId!);
       }
       if (state.topicId != null && state.topicId!.isNotEmpty) {
         final tId = state.topicId!;
         final type = state.topicType;
-        if (type == 'video' && (state.boundTaskId == null || state.boundTaskId!.isEmpty)) {
+        if (type == 'video' &&
+            (state.boundTaskId == null || state.boundTaskId!.isEmpty)) {
           await _ref.read(appStateProvider.notifier).markVideoComplete(tId);
         } else if (type == 'qbank') {
           await _ref.read(appStateProvider.notifier).markQBankComplete(tId);
@@ -923,7 +992,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
             if (task.id == targetTaskId ||
                 task.id == tId ||
                 task.id == 'vid_$tId' ||
-                task.title.trim().toLowerCase() == state.topicTitle.trim().toLowerCase()) {
+                task.title.trim().toLowerCase() ==
+                    state.topicTitle.trim().toLowerCase()) {
               if (focusMins > 0) {
                 await deskNotifier.logFocusMinutes(task.id, focusMins);
               }
@@ -937,7 +1007,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         final deskState = _ref.read(dailyTasksProvider);
         for (final task in deskState.tasks) {
           if (!deskState.completedIds.contains(task.id)) {
-            if (task.title.trim().toLowerCase() == state.topicTitle.trim().toLowerCase()) {
+            if (task.title.trim().toLowerCase() ==
+                state.topicTitle.trim().toLowerCase()) {
               if (focusMins > 0) {
                 await deskNotifier.logFocusMinutes(task.id, focusMins);
               }
@@ -988,7 +1059,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     StudyPresenceService.instance.stopFocusSession();
     final rem = state.mode == TimerMode.pomodoro
         ? state.pomodoroPresetMins * 60
-        : (state.mode == TimerMode.moduleLinked ? state.modulePresetMins * 60 : 0);
+        : (state.mode == TimerMode.moduleLinked
+            ? state.modulePresetMins * 60
+            : 0);
     state = state.copyWith(
       isRunning: false,
       phase: TimerPhase.idle,
@@ -1005,7 +1078,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _syncWithWallClock();
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       _persistSessionAnchor();
     }
   }
@@ -1074,7 +1148,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       final elapsedDiff = now.difference(_lastTickWallTime!).inMilliseconds;
       if (elapsedDiff < 1000) return;
       final wholeSeconds = elapsedDiff ~/ 1000;
-      _lastTickWallTime = _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
+      _lastTickWallTime =
+          _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
 
       state = state.copyWith(
         breakSecondsElapsed: state.breakSecondsElapsed + wholeSeconds,
@@ -1090,7 +1165,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       final elapsedDiff = now.difference(_lastTickWallTime!).inMilliseconds;
       if (elapsedDiff < 1000) return;
       final wholeSeconds = elapsedDiff ~/ 1000;
-      _lastTickWallTime = _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
+      _lastTickWallTime =
+          _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
 
       state = state.copyWith(
         focusSecondsElapsed: state.focusSecondsElapsed + wholeSeconds,
@@ -1141,12 +1217,14 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     AmbientAudioService.instance.onTimerPause();
 
     final alertsEnabled =
-        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ?? true;
+        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
+            true;
     final s = state;
 
     if (s.phase == TimerPhase.onBreak) {
       if (alertsEnabled) {
-        NotificationService.instance.showBreakCompleted(topicTitle: s.topicTitle);
+        NotificationService.instance
+            .showBreakCompleted(topicTitle: s.topicTitle);
       }
       state = s.copyWith(
         isRunning: false,
@@ -1154,7 +1232,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       );
     } else {
       if (alertsEnabled) {
-        NotificationService.instance.showFocusTimerCompleted(topicTitle: s.topicTitle);
+        NotificationService.instance
+            .showFocusTimerCompleted(topicTitle: s.topicTitle);
       }
 
       final nextCompleted = s.pomodoroCompletedCycles + 1;
@@ -1170,9 +1249,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           : expectedCycleSecs;
 
       if (cycleSeconds > 0) {
-        final hasExplicitSubject = s.subjectId.isNotEmpty && s.subjectId != 'general';
+        final hasExplicitSubject =
+            s.subjectId.isNotEmpty && s.subjectId != 'general';
         final effectiveSubjectId = hasExplicitSubject ? s.subjectId : 'general';
-        final effectiveTopicType = s.topicType.isNotEmpty ? s.topicType : 'general';
+        final effectiveTopicType =
+            s.topicType.isNotEmpty ? s.topicType : 'general';
         final effectiveTopicTitle = s.hasTarget && s.topicTitle.isNotEmpty
             ? s.topicTitle
             : (hasExplicitSubject
@@ -1180,6 +1261,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
                 : 'General Focus');
 
         final log = TimeLog(
+          projectId: _projectForTask(s.boundTaskId),
           id: 'log_${DateTime.now().millisecondsSinceEpoch}',
           subjectId: effectiveSubjectId,
           topicId: s.topicId,
@@ -1219,7 +1301,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       if (s.topicId != null && s.topicId!.isNotEmpty) {
         final tId = s.topicId!;
         final type = s.topicType;
-        if (type == 'video' && (s.boundTaskId == null || s.boundTaskId!.isEmpty)) {
+        if (type == 'video' &&
+            (s.boundTaskId == null || s.boundTaskId!.isEmpty)) {
           _ref.read(appStateProvider.notifier).markVideoComplete(tId);
         } else if (type == 'qbank') {
           _ref.read(appStateProvider.notifier).markQBankComplete(tId);
@@ -1269,7 +1352,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
             : 'General Focus');
 
     final subtitle = isBreak
-        ? (state.isLongBreak ? 'Recharging between cycles' : 'Resting (Count-up)')
+        ? (state.isLongBreak
+            ? 'Recharging between cycles'
+            : 'Resting (Count-up)')
         : (state.subjectName.isNotEmpty &&
                 state.subjectName != 'No Target Selected'
             ? '${state.subjectName} · ${state.mode == TimerMode.pomodoro ? "Pomodoro" : "Count-Up"}'

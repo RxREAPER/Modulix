@@ -30,7 +30,11 @@ class ProjectAnalytics {
         List.generate(7, (i) => today.subtract(Duration(days: 6 - i)));
     final ids = state.projects.map((p) => p.id).toSet();
     final counts = List<int>.filled(7, 0);
+    final tasksByProject = <String, List<TaskItem>>{};
     for (final task in state.tasks) {
+      if (task.projectId != null) {
+        (tasksByProject[task.projectId!] ??= []).add(task);
+      }
       if (!ids.contains(task.projectId) ||
           !task.isCompleted ||
           task.completedAt == null ||
@@ -51,8 +55,7 @@ class ProjectAnalytics {
         for (final project in state.activeProjects)
           ProjectReview(
               project: project,
-              tasks:
-                  state.tasks.where((t) => t.projectId == project.id).toList(),
+              tasks: tasksByProject[project.id] ?? const [],
               dayStartHour: state.dayStartHour,
               now: current)
       ],

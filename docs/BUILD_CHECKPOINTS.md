@@ -8,8 +8,15 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Category:** Data reliability
 - **Files:** Storage service, app-state provider, checkpoint ledger.
 - **Summary:** Serialize app-state writes to prevent older writes finishing after newer ones; propagate save errors to callers while allowing later writes to proceed.
-- **Verification:** Flutter analysis pending.
+- **Verification:** Flutter analysis passed.
 - **Status:** Pending APK build.
+
+### `[CKPT-193]` — Project focus attribution and targeted persistence
+- **Category:** Backend / Analytics
+- **Files:** Time-log model, timer, database, sync, app-state provider, backup, project analytics and focused test.
+- **Summary:** Added nullable project attribution to new task-bound focus logs, SQLite v6 migration and index, backup serialization, and project review time totals. Avoid redundant profile/edition outbox mutations. Group project tasks once for analytics. Validate backup sections before writes and replace time logs transactionally. Cloud sending of project attribution remains disabled behind PROJECT_FOCUS_CLOUD_ENABLED until a cloud migration is prepared and deployed.
+- **Verification:** Nine focused timer, SQLite and analytics tests passed before the final backup changes; final analysis pending. No device verification or cloud migration completed.
+- **Status:** Partial optimization implementation; pending APK build. Performance baseline, cloud migration, sync recovery, complete restore recovery and background-work optimization remain outstanding.
 
 ### `[CKPT-191]` — Project review and creation rendering
 - **Category:** Progress / Projects / UI

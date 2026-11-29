@@ -119,21 +119,36 @@ class BackupService {
       }
 
       final restoredAppState = AppState.fromJson(appStateMap);
+      // Validate optional sections before any local data is replaced.
+      for (final key in ['daily_tasks', 'tasks_hub']) {
+        if (decoded[key] != null && decoded[key] is! Map<String, dynamic>) {
+          throw FormatException('Invalid backup section: $key');
+        }
+      }
+      final rawLogs = decoded['time_logs'];
+      if (rawLogs != null && (rawLogs is! List || rawLogs.any((item) => item is! Map<String, dynamic>))) {
+        throw const FormatException('Invalid backup time logs');
+      }
+      final parsedLogs = rawLogs == null ? null : [
+        for (final item in rawLogs as List) TimeLog.fromJson(item as Map<String, dynamic>),
+      ];
       await StorageService.instance.save(restoredAppState);
 
       // Restore time logs
       final timeLogsRaw = decoded['time_logs'] as List<dynamic>?;
       if (timeLogsRaw != null) {
-        await DatabaseService.instance.clearAllTimeLogs();
-        final List<TimeLog> restoredLogs = [];
-        for (final item in timeLogsRaw) {
-          if (item is Map<String, dynamic>) {
-            restoredLogs.add(TimeLog.fromJson(item));
+        final db = await DatabaseService.instance.database;
+        await db.transaction((txn) async {
+          await txn.delete('time_logs');
+          for (final log in parsedLogs!) {
+            await txn.insert('time_logs', {
+              'id': log.id, 'subject_id': log.subjectId, 'topic_id': log.topicId,
+              'project_id': log.projectId, 'topic_type': log.topicType,
+              'topic_title': log.topicTitle, 'chapter_name': log.chapterName,
+              'duration_secs': log.durationSecs, 'timestamp': log.timestamp.millisecondsSinceEpoch,
+            }, conflictAlgorithm: ConflictAlgorithm.replace);
           }
-        }
-        if (restoredLogs.isNotEmpty) {
-          await DatabaseService.instance.insertTimeLogsBatch(restoredLogs);
-        }
+        });
       }
 
       // Restore daily tasks

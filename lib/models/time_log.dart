@@ -2,6 +2,7 @@ class TimeLog {
   final String id;
   final String subjectId;
   final String? topicId;
+  final String? projectId;
   final String topicType; // 'video' | 'qbank' | 'notes' | 'standalone'
   final String topicTitle;
   final String chapterName;
@@ -12,6 +13,7 @@ class TimeLog {
     required this.id,
     required this.subjectId,
     this.topicId,
+    this.projectId,
     required this.topicType,
     required this.topicTitle,
     this.chapterName = '',
@@ -23,6 +25,7 @@ class TimeLog {
         'id': id,
         'subjectId': subjectId,
         'topicId': topicId,
+        'projectId': projectId,
         'topicType': topicType,
         'topicTitle': topicTitle,
         'chapterName': chapterName,
@@ -34,11 +37,13 @@ class TimeLog {
         id: json['id']?.toString() ?? '',
         subjectId: json['subjectId']?.toString() ?? '',
         topicId: json['topicId']?.toString(),
+        projectId: json['projectId']?.toString(),
         topicType: json['topicType']?.toString() ?? 'standalone',
         topicTitle: json['topicTitle']?.toString() ?? '',
         chapterName: json['chapterName']?.toString() ?? '',
         durationSecs: _parseInt(json['durationSecs'], 0),
-        timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? '') ?? DateTime.now(),
+        timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? '') ??
+            DateTime.now(),
       );
 }
 

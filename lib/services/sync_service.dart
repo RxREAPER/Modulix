@@ -44,9 +44,12 @@ class SyncService {
       if (list != null) {
         _dirtiedEditions.addAll(list);
       }
-      _lastLocalProfileMutationMs = prefs.getInt('modulix_local_profile_updated_at') ?? 0;
-      _lastLocalDailyTasksMutationMs = prefs.getInt('modulix_local_daily_tasks_updated_at') ?? 0;
-      _lastLocalEditionMutationMs = prefs.getInt('modulix_local_edition_updated_at') ?? 0;
+      _lastLocalProfileMutationMs =
+          prefs.getInt('modulix_local_profile_updated_at') ?? 0;
+      _lastLocalDailyTasksMutationMs =
+          prefs.getInt('modulix_local_daily_tasks_updated_at') ?? 0;
+      _lastLocalEditionMutationMs =
+          prefs.getInt('modulix_local_edition_updated_at') ?? 0;
     }).catchError((_) {});
   }
 
@@ -57,13 +60,15 @@ class SyncService {
           final newUserId = data.session?.user.id;
           if (newUserId != null && newUserId.isNotEmpty) {
             unawaited(SharedPreferences.getInstance().then((prefs) async {
-              final lastAuthUid = prefs.getString('modulix_last_authenticated_user_id');
+              final lastAuthUid =
+                  prefs.getString('modulix_last_authenticated_user_id');
               if (lastAuthUid != null && lastAuthUid != newUserId) {
                 // Different account detected on shared device: purge local storage to prevent data leakage
                 await DatabaseService.instance.resetAllDatabases();
                 await StorageService.instance.clear();
               }
-              await prefs.setString('modulix_last_authenticated_user_id', newUserId);
+              await prefs.setString(
+                  'modulix_last_authenticated_user_id', newUserId);
             }));
           }
         } else if (data.event == AuthChangeEvent.signedOut) {
@@ -104,8 +109,7 @@ class SyncService {
   final ValueNotifier<DateTime?> lastSyncedAtNotifier =
       ValueNotifier<DateTime?>(null);
 
-  final ValueNotifier<bool> realtimeStatusNotifier =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> realtimeStatusNotifier = ValueNotifier<bool>(false);
 
   final ValueNotifier<bool> isCurrentDeviceActiveNotifier =
       ValueNotifier<bool>(true);
@@ -128,7 +132,8 @@ class SyncService {
     final prefs = await SharedPreferences.getInstance();
     String? id = prefs.getString('modulix_device_id_v1');
     if (id == null || id.isEmpty) {
-      id = 'dev_${DateTime.now().millisecondsSinceEpoch}_${math.Random().nextInt(999999)}';
+      id =
+          'dev_${DateTime.now().millisecondsSinceEpoch}_${math.Random().nextInt(999999)}';
       await prefs.setString('modulix_device_id_v1', id);
     }
     return id;
@@ -172,8 +177,10 @@ class SyncService {
         lastSyncedAt = DateTime.fromMillisecondsSinceEpoch(lastSyncMillis);
         lastSyncedAtNotifier.value = lastSyncedAt;
       }
-      final pendingLogs = await DatabaseService.instance.getPendingTimeLogsCount(lastSyncMillis);
-      final pendingOutbox = await DatabaseService.instance.getPendingOutboxCount();
+      final pendingLogs = await DatabaseService.instance
+          .getPendingTimeLogsCount(lastSyncMillis);
+      final pendingOutbox =
+          await DatabaseService.instance.getPendingOutboxCount();
       pendingSyncCountNotifier.value = pendingLogs + pendingOutbox;
     } catch (_) {
       pendingSyncCountNotifier.value = 0;
@@ -187,7 +194,8 @@ class SyncService {
       _lastLocalEditionMutationMs = nowMs;
       _dirtiedEditions.add(updated.activeEdition);
       unawaited(SharedPreferences.getInstance().then((prefs) {
-        prefs.setStringList('modulix_dirtied_editions_v1', _dirtiedEditions.toList());
+        prefs.setStringList(
+            'modulix_dirtied_editions_v1', _dirtiedEditions.toList());
         prefs.setInt('modulix_local_edition_updated_at', nowMs);
       }));
       final ed = updated.currentEdition;
@@ -325,9 +333,11 @@ class SyncService {
     if (_isSyncing) return false;
 
     // Hospital-Grade Resilience Check: Active TCP/DNS socket probe
-    final isOnline = await NetworkResilienceService.instance.checkConnectivity();
+    final isOnline =
+        await NetworkResilienceService.instance.checkConnectivity();
     if (!isOnline) {
-      debugPrint('[SyncService] Host probe unreachable (hospital Wi-Fi/offline). Transitioning to offline mode.');
+      debugPrint(
+          '[SyncService] Host probe unreachable (hospital Wi-Fi/offline). Transitioning to offline mode.');
       statusNotifier.value = SyncStatus.offline;
       return false;
     }
@@ -344,15 +354,13 @@ class SyncService {
       final localDeviceName = await getDeviceName();
 
       // ── 1. SYNC PROFILE & PREFERENCES (FETCH & ACTIVE DEVICE CHECK) ─────
-      final profileRes = await client
-          .from('profiles')
-          .select()
-          .eq('id', userId)
-          .maybeSingle();
+      final profileRes =
+          await client.from('profiles').select().eq('id', userId).maybeSingle();
 
       if (profileRes != null) {
         final remoteActiveDeviceId = profileRes['active_device_id']?.toString();
-        final remoteActiveDeviceName = profileRes['active_device_name']?.toString();
+        final remoteActiveDeviceName =
+            profileRes['active_device_name']?.toString();
 
         if (remoteActiveDeviceId != null &&
             remoteActiveDeviceId.isNotEmpty &&
@@ -363,7 +371,8 @@ class SyncService {
           activeDeviceName = remoteActiveDeviceName ?? 'Another Device';
           activeDeviceNameNotifier.value = activeDeviceName;
           statusNotifier.value = SyncStatus.pausedStandby;
-          debugPrint('[SyncService] Device standby: Account active on $activeDeviceName ($remoteActiveDeviceId). Push paused.');
+          debugPrint(
+              '[SyncService] Device standby: Account active on $activeDeviceName ($remoteActiveDeviceId). Push paused.');
           return false;
         }
 
@@ -394,13 +403,16 @@ class SyncService {
 
       AppState workingState;
       try {
-        final appStateAsync = ref.read(appStateProvider) as AsyncValue<AppState>?;
-        workingState = appStateAsync?.asData?.value ?? StorageService.instance.load();
+        final appStateAsync =
+            ref.read(appStateProvider) as AsyncValue<AppState>?;
+        workingState =
+            appStateAsync?.asData?.value ?? StorageService.instance.load();
       } catch (_) {
         workingState = StorageService.instance.load();
       }
 
-      final hasLocalProfileOutbox = await DatabaseService.instance.hasPendingOutboxForTable('profiles');
+      final hasLocalProfileOutbox =
+          await DatabaseService.instance.hasPendingOutboxForTable('profiles');
       final localProfileUpdatedMs = math.max(
         prefs.getInt('modulix_local_profile_updated_at') ?? 0,
         _lastLocalProfileMutationMs,
@@ -427,20 +439,28 @@ class SyncService {
             'day_start_hour': workingState.dayStartHour,
             'updated_at': DateTime.now().toUtc().toIso8601String(),
           }).eq('id', userId);
-          await prefs.setInt('modulix_local_profile_updated_at', DateTime.now().toUtc().millisecondsSinceEpoch);
+          await prefs.setInt('modulix_local_profile_updated_at',
+              DateTime.now().toUtc().millisecondsSinceEpoch);
         } else if (remoteUpdatedMs > localProfileUpdatedMs) {
           // Remote is legitimately newer (e.g. from web portal or another device)
           final docName = profileRes['doctor_name']?.toString() ?? '';
           final displayName = profileRes['display_name']?.toString();
           final rawLb = profileRes['leaderboard_visible'];
-          final lbVisible = rawLb == null ? true : (rawLb == true || rawLb == 1 || rawLb == 'true');
-          final avatarIcon = profileRes['avatar_icon_id']?.toString() ?? 'letter';
-          final avatarColor = profileRes['avatar_color_id']?.toString() ?? 'indigo';
-          final palette = profileRes['palette_preset_id']?.toString() ?? 'paper';
+          final lbVisible = rawLb == null
+              ? true
+              : (rawLb == true || rawLb == 1 || rawLb == 'true');
+          final avatarIcon =
+              profileRes['avatar_icon_id']?.toString() ?? 'letter';
+          final avatarColor =
+              profileRes['avatar_color_id']?.toString() ?? 'indigo';
+          final palette =
+              profileRes['palette_preset_id']?.toString() ?? 'paper';
           final accent = profileRes['accent_color_id']?.toString() ?? 'cobalt';
           final themeStr = profileRes['theme_pref']?.toString() ?? 'system';
-          final activeEd = profileRes['active_edition']?.toString() ?? 'marrow_8';
-          final startHour = (profileRes['day_start_hour'] as num?)?.toInt() ?? 5;
+          final activeEd =
+              profileRes['active_edition']?.toString() ?? 'marrow_8';
+          final startHour =
+              (profileRes['day_start_hour'] as num?)?.toInt() ?? 5;
 
           ThemePref pref = ThemePref.system;
           if (themeStr == 'light') pref = ThemePref.light;
@@ -448,7 +468,8 @@ class SyncService {
 
           workingState = workingState.copyWith(
             doctorName: docName.isNotEmpty ? docName : workingState.doctorName,
-            leaderboardDisplayName: displayName ?? workingState.leaderboardDisplayName,
+            leaderboardDisplayName:
+                displayName ?? workingState.leaderboardDisplayName,
             leaderboardVisible: lbVisible,
             avatarIconId: avatarIcon,
             avatarColorId: avatarColor,
@@ -462,7 +483,8 @@ class SyncService {
           try {
             ref.read(appStateProvider.notifier).applySyncedState(workingState);
           } catch (_) {}
-          await prefs.setInt('modulix_local_profile_updated_at', remoteUpdatedMs);
+          await prefs.setInt(
+              'modulix_local_profile_updated_at', remoteUpdatedMs);
         }
       } else {
         // First-time profile creation from local guest data
@@ -486,12 +508,13 @@ class SyncService {
       }
 
       // ── 2. SYNC STUDY EDITIONS (COMPLETIONS & STUDY PLAN) ──────────────────
-      final lastEditionsSync = prefs.getString('modulix_last_editions_synced_at_v1');
-      var editionsQuery = client
-          .from('study_editions')
-          .select()
-          .eq('user_id', userId);
-      if (!forceFull && lastEditionsSync != null && lastEditionsSync.isNotEmpty) {
+      final lastEditionsSync =
+          prefs.getString('modulix_last_editions_synced_at_v1');
+      var editionsQuery =
+          client.from('study_editions').select().eq('user_id', userId);
+      if (!forceFull &&
+          lastEditionsSync != null &&
+          lastEditionsSync.isNotEmpty) {
         editionsQuery = editionsQuery.gt('updated_at', lastEditionsSync);
       }
       final remoteEditions = await editionsQuery;
@@ -544,10 +567,15 @@ class SyncService {
           mergedBulkChapters = localEd.bulkCompletedChapters;
         } else if (lastEditionsSync == null || lastEditionsSync.isEmpty) {
           // Initial hydration: union guest state with remote cloud state
-          mergedVideos = Map<String, dynamic>.from(localEd.completedVideos)..addAll(remoteCompletedVideos);
-          mergedQBanks = Map<String, dynamic>.from(localEd.completedQBanks)..addAll(remoteCompletedQBanks);
-          mergedNotes = Map<String, dynamic>.from(localEd.completedNotes)..addAll(remoteCompletedNotes);
-          mergedBulkChapters = (localEd.bulkCompletedChapters.toSet()..addAll(remoteBulkChapters)).toList();
+          mergedVideos = Map<String, dynamic>.from(localEd.completedVideos)
+            ..addAll(remoteCompletedVideos);
+          mergedQBanks = Map<String, dynamic>.from(localEd.completedQBanks)
+            ..addAll(remoteCompletedQBanks);
+          mergedNotes = Map<String, dynamic>.from(localEd.completedNotes)
+            ..addAll(remoteCompletedNotes);
+          mergedBulkChapters = (localEd.bulkCompletedChapters.toSet()
+                ..addAll(remoteBulkChapters))
+              .toList();
         } else {
           // Steady-state clean adoption: remote is authoritative single-writer source of truth
           mergedVideos = remoteCompletedVideos;
@@ -573,7 +601,8 @@ class SyncService {
         StudyPlan mergedPlan = localEd.plan;
         if (!mergedPlan.isConfigured && row['plan_json'] != null) {
           try {
-            mergedPlan = StudyPlan.fromJson(row['plan_json'] as Map<String, dynamic>);
+            mergedPlan =
+                StudyPlan.fromJson(row['plan_json'] as Map<String, dynamic>);
           } catch (_) {}
         }
 
@@ -587,7 +616,8 @@ class SyncService {
           plan: mergedPlan,
         );
 
-        final hasLocalChanges = localEd.completedVideos.length != remoteCompletedVideos.length ||
+        final hasLocalChanges = localEd.completedVideos.length !=
+                remoteCompletedVideos.length ||
             localEd.completedQBanks.length != remoteCompletedQBanks.length ||
             localEd.completedNotes.length != remoteCompletedNotes.length ||
             localEd.bulkCompletedChapters.length != remoteBulkChapters.length ||
@@ -602,7 +632,8 @@ class SyncService {
       }
 
       // Check local editions that were never recorded remotely (only on initial or forced full sync)
-      final isFullOrInitialSync = forceFull || lastEditionsSync == null || lastEditionsSync.isEmpty;
+      final isFullOrInitialSync =
+          forceFull || lastEditionsSync == null || lastEditionsSync.isEmpty;
       if (isFullOrInitialSync) {
         final remoteEditionIds = (remoteEditions as List)
             .map((r) => r['edition_id']?.toString() ?? '')
@@ -654,7 +685,8 @@ class SyncService {
 
         await client.from('study_editions').upsert(payloads);
         _dirtiedEditions.removeAll(dirtyEditionIds);
-        await prefs.setStringList('modulix_dirtied_editions_v1', _dirtiedEditions.toList());
+        await prefs.setStringList(
+            'modulix_dirtied_editions_v1', _dirtiedEditions.toList());
       }
 
       // ── 3. SYNC TIME LOGS (FOCUS SESSIONS) ─────────────────────────────────
@@ -669,11 +701,15 @@ class SyncService {
           ? await DatabaseService.instance.getTimeLogsSince(fetchSinceMs)
           : await DatabaseService.instance.getAllTimeLogs();
 
-      var remoteLogsQuery = client.from('time_logs').select().eq('user_id', userId);
+      var remoteLogsQuery =
+          client.from('time_logs').select().eq('user_id', userId);
       if (lastSyncMillis > 0) {
         // Incremental sync: pull only records within or newer than last sync window
-        final fetchSinceIso = DateTime.fromMillisecondsSinceEpoch(fetchSinceMs).toUtc().toIso8601String();
-        remoteLogsQuery = remoteLogsQuery.or('timestamp.gt.$fetchSinceMs,created_at.gt.$fetchSinceIso');
+        final fetchSinceIso = DateTime.fromMillisecondsSinceEpoch(fetchSinceMs)
+            .toUtc()
+            .toIso8601String();
+        remoteLogsQuery = remoteLogsQuery
+            .or('timestamp.gt.$fetchSinceMs,created_at.gt.$fetchSinceIso');
       }
       final remoteLogsRes = await remoteLogsQuery;
 
@@ -684,7 +720,8 @@ class SyncService {
           .toList();
 
       // Check which remote IDs already exist in local SQLite without loading all logs
-      final existingLocalIds = await DatabaseService.instance.getExistingLogIds(remoteRowIds);
+      final existingLocalIds =
+          await DatabaseService.instance.getExistingLogIds(remoteRowIds);
 
       final List<TimeLog> downloadedLogs = [];
       for (final row in remoteRows) {
@@ -694,12 +731,14 @@ class SyncService {
           id: id,
           subjectId: row['subject_id']?.toString() ?? '',
           topicId: row['topic_id']?.toString(),
+          projectId: row['project_id']?.toString(),
           topicType: row['topic_type']?.toString() ?? 'standalone',
           topicTitle: row['topic_title']?.toString() ?? '',
           chapterName: row['chapter_name']?.toString() ?? '',
           durationSecs: (row['duration_secs'] as num?)?.toInt() ?? 0,
           timestamp: DateTime.fromMillisecondsSinceEpoch(
-            (row['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+            (row['timestamp'] as num?)?.toInt() ??
+                DateTime.now().millisecondsSinceEpoch,
           ),
         ));
       }
@@ -710,26 +749,32 @@ class SyncService {
 
       // Upload local sessions not yet in the cloud
       final remoteIdsSet = remoteRowIds.toSet();
-      final missingRemote = candidateLogs.where((l) => !remoteIdsSet.contains(l.id)).toList();
+      final missingRemote =
+          candidateLogs.where((l) => !remoteIdsSet.contains(l.id)).toList();
 
       if (missingRemote.isNotEmpty) {
-        final payload = missingRemote.map((l) => {
-          'id': l.id,
-          'user_id': userId,
-          'subject_id': l.subjectId,
-          'topic_id': l.topicId,
-          'topic_type': l.topicType,
-          'topic_title': l.topicTitle,
-          'chapter_name': l.chapterName,
-          'duration_secs': l.durationSecs,
-          'timestamp': l.timestamp.millisecondsSinceEpoch,
-          'created_at': l.timestamp.toUtc().toIso8601String(),
-        }).toList();
+        final payload = missingRemote
+            .map((l) => {
+                  'id': l.id,
+                  'user_id': userId,
+                  'subject_id': l.subjectId,
+                  'topic_id': l.topicId,
+                  if (const bool.fromEnvironment('PROJECT_FOCUS_CLOUD_ENABLED'))
+                    'project_id': l.projectId,
+                  'topic_type': l.topicType,
+                  'topic_title': l.topicTitle,
+                  'chapter_name': l.chapterName,
+                  'duration_secs': l.durationSecs,
+                  'timestamp': l.timestamp.millisecondsSinceEpoch,
+                  'created_at': l.timestamp.toUtc().toIso8601String(),
+                })
+            .toList();
 
         // Chunk upserts in batches of 100 to avoid payload size and connection limits
         const chunkSize = 100;
         for (var i = 0; i < payload.length; i += chunkSize) {
-          final end = (i + chunkSize < payload.length) ? i + chunkSize : payload.length;
+          final end =
+              (i + chunkSize < payload.length) ? i + chunkSize : payload.length;
           final chunk = payload.sublist(i, end);
           await client.from('time_logs').upsert(chunk);
         }
@@ -758,14 +803,20 @@ class SyncService {
         final monthlySecs = breakdown['monthly'] ?? 0;
 
         // Defensive retention: do not downgrade remote total study seconds unless explicitly cleared locally
-        final remoteTotalSecs = (profileRes?['total_study_secs'] as num?)?.toInt() ?? 0;
-        final timeLogsClearedAtMs = prefs.getInt('modulix_time_logs_cleared_at_v1') ?? 0;
+        final remoteTotalSecs =
+            (profileRes?['total_study_secs'] as num?)?.toInt() ?? 0;
+        final timeLogsClearedAtMs =
+            prefs.getInt('modulix_time_logs_cleared_at_v1') ?? 0;
         final remoteProfileUpdatedMs = profileRes?['updated_at'] != null
-            ? (DateTime.tryParse(profileRes!['updated_at'].toString())?.millisecondsSinceEpoch ?? 0)
+            ? (DateTime.tryParse(profileRes!['updated_at'].toString())
+                    ?.millisecondsSinceEpoch ??
+                0)
             : 0;
 
         int effectiveTotalSecs;
-        if (totalSecs == 0 && timeLogsClearedAtMs > 0 && timeLogsClearedAtMs >= remoteProfileUpdatedMs) {
+        if (totalSecs == 0 &&
+            timeLogsClearedAtMs > 0 &&
+            timeLogsClearedAtMs >= remoteProfileUpdatedMs) {
           effectiveTotalSecs = 0;
         } else {
           effectiveTotalSecs = math.max(totalSecs, remoteTotalSecs);
@@ -800,9 +851,12 @@ class SyncService {
         final remoteUpdatedMs = remoteUpdatedStr != null
             ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ?? 0)
             : 0;
-        final localDailyTasksUpdatedMs = prefs.getInt('modulix_local_daily_tasks_updated_at') ?? _lastLocalDailyTasksMutationMs;
+        final localDailyTasksUpdatedMs =
+            prefs.getInt('modulix_local_daily_tasks_updated_at') ??
+                _lastLocalDailyTasksMutationMs;
 
-        final remoteTasksRaw = remoteDailyRes['tasks_json'] as List<dynamic>? ?? [];
+        final remoteTasksRaw =
+            remoteDailyRes['tasks_json'] as List<dynamic>? ?? [];
         final remoteCompletedIds =
             (remoteDailyRes['completed_ids'] as List<dynamic>? ?? [])
                 .map((e) => e.toString())
@@ -816,13 +870,15 @@ class SyncService {
                   (k, v) => MapEntry(k, (v as num?)?.toInt() ?? 0),
                 ) ??
                 {};
-        final remoteLastDate = remoteDailyRes['last_active_date']?.toString() ?? '';
+        final remoteLastDate =
+            remoteDailyRes['last_active_date']?.toString() ?? '';
 
         final localTasks = dailyState.tasks;
         final localCompleted = dailyState.completedIds;
 
         // Union of deleted tombstones to permanently prevent zombie task resurrection
-        final mergedDeleted = Set<String>.from(dailyState.deletedIds)..addAll(remoteDeletedIds);
+        final mergedDeleted = Set<String>.from(dailyState.deletedIds)
+          ..addAll(remoteDeletedIds);
 
         // Merge task lists by ID, pruning any tasks that have tombstones
         final taskMap = {for (final t in localTasks) t.id: t};
@@ -839,7 +895,9 @@ class SyncService {
         // If local is newer or equal, local completed takes authority.
         Set<String> mergedCompleted;
         if (remoteUpdatedMs > localDailyTasksUpdatedMs) {
-          mergedCompleted = remoteCompletedIds.where((id) => !mergedDeleted.contains(id)).toSet();
+          mergedCompleted = remoteCompletedIds
+              .where((id) => !mergedDeleted.contains(id))
+              .toSet();
         } else {
           final localTaskIds = localTasks.map((t) => t.id).toSet();
           final newlyDiscoveredRemoteCompleted =
@@ -857,7 +915,8 @@ class SyncService {
           if (v > cur) mergedDailyHist[k] = v;
         });
 
-        final tasksJson = jsonEncode(taskMap.values.map((t) => t.toMap()).toList());
+        final tasksJson =
+            jsonEncode(taskMap.values.map((t) => t.toMap()).toList());
         final completedJson = jsonEncode(mergedCompleted.toList());
         final boundedDeleted = mergedDeleted.length > 100
             ? mergedDeleted.toList().sublist(mergedDeleted.length - 100).toSet()
@@ -865,7 +924,8 @@ class SyncService {
         final deletedJson = jsonEncode(boundedDeleted.toList());
         final histJson = jsonEncode(mergedDailyHist);
 
-        final localTasksJson = jsonEncode(localTasks.map((t) => t.toMap()).toList());
+        final localTasksJson =
+            jsonEncode(localTasks.map((t) => t.toMap()).toList());
         final localCompletedJson = jsonEncode(localCompleted.toList());
 
         if (tasksJson != jsonEncode(remoteTasksRaw) ||
@@ -894,7 +954,8 @@ class SyncService {
         }
 
         if (remoteUpdatedMs > localDailyTasksUpdatedMs) {
-          await prefs.setInt('modulix_local_daily_tasks_updated_at', remoteUpdatedMs);
+          await prefs.setInt(
+              'modulix_local_daily_tasks_updated_at', remoteUpdatedMs);
         }
 
         await ref.read(dailyTasksProvider.notifier).reload();
@@ -911,7 +972,10 @@ class SyncService {
             prefs.getString('flowmd_tasks_last_date_v1') ??
             '';
         final boundedFinalDeleted = finalDaily.deletedIds.length > 100
-            ? finalDaily.deletedIds.toList().sublist(finalDaily.deletedIds.length - 100).toList()
+            ? finalDaily.deletedIds
+                .toList()
+                .sublist(finalDaily.deletedIds.length - 100)
+                .toList()
             : finalDaily.deletedIds.toList();
 
         await client.from('daily_tasks').upsert({
@@ -927,8 +991,10 @@ class SyncService {
 
       lastSyncedAt = DateTime.now();
       lastSyncedAtNotifier.value = lastSyncedAt;
-      await prefs.setInt('modulix_last_synced_at_v1', lastSyncedAt!.millisecondsSinceEpoch);
-      await prefs.setString('modulix_last_editions_synced_at_v1', lastSyncedAt!.toUtc().toIso8601String());
+      await prefs.setInt(
+          'modulix_last_synced_at_v1', lastSyncedAt!.millisecondsSinceEpoch);
+      await prefs.setString('modulix_last_editions_synced_at_v1',
+          lastSyncedAt!.toUtc().toIso8601String());
       await refreshPendingCount();
       statusNotifier.value = SyncStatus.synced;
       debugPrint('[SyncService] Cloud synchronization completed successfully.');
@@ -950,7 +1016,8 @@ class SyncService {
 
   Future<void> _flushOutbox(SupabaseClient client, String userId) async {
     try {
-      final pendingMutations = await DatabaseService.instance.getPendingOutboxMutations(limit: 50);
+      final pendingMutations =
+          await DatabaseService.instance.getPendingOutboxMutations(limit: 50);
       if (pendingMutations.isEmpty) return;
 
       final ids = pendingMutations
@@ -980,7 +1047,8 @@ class SyncService {
           if (op == 'UPSERT') {
             await client.from(table).upsert(enrichedPayload);
           } else if (op == 'DELETE') {
-            final filterCol = enrichedPayload['filter_column']?.toString() ?? 'id';
+            final filterCol =
+                enrichedPayload['filter_column']?.toString() ?? 'id';
             final filterVal = enrichedPayload['filter_value'];
             await client.from(table).delete().eq(filterCol, filterVal);
           }
@@ -993,7 +1061,8 @@ class SyncService {
 
       if (completedIds.isNotEmpty) {
         await DatabaseService.instance.completeOutboxMutations(completedIds);
-        debugPrint('[SyncService] Flushed ${completedIds.length} durable outbox mutations.');
+        debugPrint(
+            '[SyncService] Flushed ${completedIds.length} durable outbox mutations.');
       }
     } catch (e) {
       debugPrint('[SyncService] Error during outbox flush: $e');
@@ -1007,7 +1076,8 @@ class SyncService {
   Timer? _realtimePullDebounce;
 
   /// Returns true if WebSocket channel for cross-device events is currently active
-  bool get isRealtimeActive => _realtimeChannel != null && _subscribedUserId != null;
+  bool get isRealtimeActive =>
+      _realtimeChannel != null && _subscribedUserId != null;
 
   /// Starts listening to Supabase Realtime changes for cross-device synchronization
   void startRealtimeSync(dynamic ref) {
@@ -1037,7 +1107,8 @@ class SyncService {
           value: userId,
         ),
         callback: (payload) {
-          debugPrint('[SyncService] Realtime profile change: ${payload.eventType}');
+          debugPrint(
+              '[SyncService] Realtime profile change: ${payload.eventType}');
           _handleRealtimeProfileUpdate(ref, payload.newRecord);
         },
       );
@@ -1052,13 +1123,16 @@ class SyncService {
           value: userId,
         ),
         callback: (payload) {
-          debugPrint('[SyncService] Realtime study_editions change: ${payload.eventType}');
+          debugPrint(
+              '[SyncService] Realtime study_editions change: ${payload.eventType}');
           final remoteUpdatedStr = payload.newRecord['updated_at']?.toString();
           final remoteUpdatedMs = remoteUpdatedStr != null
-              ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ?? 0)
+              ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ??
+                  0)
               : 0;
           if (_lastLocalEditionMutationMs >= remoteUpdatedMs) {
-            debugPrint('[SyncService] Realtime study_editions echo ignored (local mutation is newer or matching).');
+            debugPrint(
+                '[SyncService] Realtime study_editions echo ignored (local mutation is newer or matching).');
             return;
           }
           _triggerDebouncedRealtimePull(ref);
@@ -1075,13 +1149,16 @@ class SyncService {
           value: userId,
         ),
         callback: (payload) {
-          debugPrint('[SyncService] Realtime daily_tasks change: ${payload.eventType}');
+          debugPrint(
+              '[SyncService] Realtime daily_tasks change: ${payload.eventType}');
           final remoteUpdatedStr = payload.newRecord['updated_at']?.toString();
           final remoteUpdatedMs = remoteUpdatedStr != null
-              ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ?? 0)
+              ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ??
+                  0)
               : 0;
           if (_lastLocalDailyTasksMutationMs >= remoteUpdatedMs) {
-            debugPrint('[SyncService] Realtime daily_tasks echo ignored (local mutation is newer or matching).');
+            debugPrint(
+                '[SyncService] Realtime daily_tasks echo ignored (local mutation is newer or matching).');
             return;
           }
           _triggerDebouncedRealtimePull(ref);
@@ -1089,7 +1166,8 @@ class SyncService {
       );
 
       channel.subscribe((status, [error]) {
-        debugPrint('[SyncService] Realtime channel status: $status ${error ?? ""}');
+        debugPrint(
+            '[SyncService] Realtime channel status: $status ${error ?? ""}');
         if (status == RealtimeSubscribeStatus.subscribed) {
           realtimeStatusNotifier.value = true;
         } else if (status == RealtimeSubscribeStatus.closed ||
@@ -1121,7 +1199,8 @@ class SyncService {
           final isActive = (activeDevId == localId);
           isCurrentDeviceActive = isActive;
           isCurrentDeviceActiveNotifier.value = isActive;
-          activeDeviceName = activeDevName ?? (isActive ? 'This Device' : 'Another Device');
+          activeDeviceName =
+              activeDevName ?? (isActive ? 'This Device' : 'Another Device');
           activeDeviceNameNotifier.value = activeDeviceName;
           if (!isActive) {
             statusNotifier.value = SyncStatus.pausedStandby;
@@ -1137,14 +1216,17 @@ class SyncService {
       // Guard against echo loops or stale updates:
       // If local modifications occurred at or after remote timestamp, ignore remote update
       if (_lastLocalProfileMutationMs >= remoteUpdatedMs) {
-        debugPrint('[SyncService] Realtime echo ignored (local mutation is newer or matching).');
+        debugPrint(
+            '[SyncService] Realtime echo ignored (local mutation is newer or matching).');
         return;
       }
 
       final docName = row['doctor_name']?.toString();
       final displayName = row['display_name']?.toString();
       final rawLb = row['leaderboard_visible'];
-      final lbVisible = rawLb == null ? null : (rawLb == true || rawLb == 1 || rawLb == 'true');
+      final lbVisible = rawLb == null
+          ? null
+          : (rawLb == true || rawLb == 1 || rawLb == 'true');
       final avatarIcon = row['avatar_icon_id']?.toString();
       final avatarColor = row['avatar_color_id']?.toString();
       final palette = row['palette_preset_id']?.toString();
@@ -1188,7 +1270,8 @@ class SyncService {
             ref.invalidate(appStateProvider);
           } catch (_) {}
         }
-        debugPrint('[SyncService] Realtime profile updated from cross-device event.');
+        debugPrint(
+            '[SyncService] Realtime profile updated from cross-device event.');
       }
     } catch (e) {
       debugPrint('[SyncService] Error applying realtime profile update: $e');
