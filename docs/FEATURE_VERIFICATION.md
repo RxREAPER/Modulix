@@ -10,8 +10,12 @@
   2001 arrived while Android reported `mWakefulness=Dozing` and
   `mDreamingLockscreen=true`. This verifies notification delivery under the
   observed screen-off state, not audible sound, full Doze idle or process death.
-  Debug connection dropped during sleep and the notification cleanup is pending
-  phone unlock and reconnection. Do not leave the QA notification behind.
+  Debug connection dropped during sleep. After unlock, the app's cancellation
+  methods cleared the temporary alarm and notification; notification 2001 was
+  absent from Android's active NotificationRecord list (historical entry remains).
+- Reloaded CKPT-208/209 after reconnection. The softened Midnight Home was
+  inspected and Academic was restored and confirmed in Theme Studio. Other
+  palettes have not all been assessed with the revised effect.
 
 ## November 30 resumed phone check — CKPT-208
 

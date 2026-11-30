@@ -75,10 +75,10 @@ sample-name strip outside rankings. Eleven confirmed test profiles are hidden
 from the hosted leaderboard. Score integrity and public profile privacy are
 still release blockers; see the verification ledger before backend changes.
 
-CKPT-208 further softens the Home mesh in source; analysis passed, but it is not
-in the installed APK and Flutter attach failed twice. The phone's previous
-Academic palette has been restored. Check the revised effect when a debug
-connection is available. See the verification ledger for remaining checks.
+CKPT-208 further softens the Home mesh and CKPT-209 wraps the reset text. Both
+were hot reloaded and checked on the phone, but are not in the installed APK.
+Academic and Midnight Home were inspected, and Academic restored. See the
+verification ledger for remaining checks.
 
 ## Complete source map
 
