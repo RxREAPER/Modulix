@@ -10,8 +10,9 @@ that every possible feature/platform/account scenario has passed.
 - Leaderboard data audit: ten fixed-ID seed profiles identified by the legacy
   server test were hidden using exact ID/name and no-log guards. All ten became
   invisible; six other profiles remained visible, and the hosted bundle returned
-  six rows. No profiles or logs were deleted. A separate profile named TEST 01
-  has ten logs and awaits owner identification. Server and Realtime tests that
+  six rows. No profiles or logs were deleted. The owner then confirmed that
+  TEST 01 was a test account; it was hidden and five profiles remain visible.
+  Server and Realtime tests that
   used production are skipped until isolated fixtures exist.
 - The device loaded the six hosted profiles after hot restart; confirmed seed
   names disappeared, All time and 05:00 India-time labels appeared, and no new
@@ -22,6 +23,14 @@ that every possible feature/platform/account scenario has passed.
   Its idempotency check/insert also needs a concurrent-call audit. This is not a
   tamper-resistant leaderboard; coordinated backend/client design and isolated
   verification remain release blockers. No schema change was deployed.
+- The current visible-profile SELECT policy applies to whole profile rows, which
+  include device and preference columns beyond leaderboard needs. Verify grants
+  for each API role and replace broad access with a minimal public projection in
+  a backwards-compatible rollout; do not claim leaderboard privacy is complete.
+- Hosted migration `20261130074209` revoked TRUNCATE from `public`, `anon` and
+  `authenticated` on the six legacy public tables. Queries confirmed zero
+  effective TRUNCATE grants for client roles, unchanged SELECT access, and
+  retained service-role TRUNCATE. Ordinary DML and RLS were not changed.
 
 - After a cold launch of installed CKPT-200, Home showed existing records and
   Settings showed the persisted account as connected. This does not establish

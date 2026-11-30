@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-206]` — Revoke unsafe whole-table client privileges
+- **Category:** Backend / Data safety
+- **Files:** `supabase/migrations/20261130074209_restrict_legacy_table_privileges.sql`, verification ledger.
+- **Summary:** Revoke TRUNCATE from public, anon and authenticated on six legacy tables while preserving row-level DML and service-role access. Hide the owner-confirmed TEST 01 leaderboard profile without deleting its data.
+- **Verification:** Hosted migration applied; privilege queries show zero TRUNCATE grants for both client roles on all six tables and service-role access retained. Hosted leaderboard now has five visible profiles and no visible confirmed test profiles. Other leaderboard security/privacy gaps remain open.
+- **Status:** Backend migration deployed; no APK build required for the grant change.
+
 ### `[CKPT-205]` — Remove fabricated leaderboard results
 - **Category:** Data integrity / UI / Quality
 - **Files:** leaderboard provider, models and screens; integrity and legacy server/presence tests; feature and verification notes.
