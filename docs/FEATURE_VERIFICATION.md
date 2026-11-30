@@ -14,6 +14,12 @@
   projection and authenticated focus RPC, plus disabled leaked-password
   protection. The focus RPC and owner-writable aggregates still allow scores to
   be manipulated; score integrity is not resolved by the privacy migration.
+- A counts-only hosted reconciliation found all five visible profiles' lifetime
+  totals match their synced logs. Across all 16 profiles, 11 totals differ and
+  positive aggregate excess is 26,336,948 seconds; this includes hidden test
+  profiles and does not identify the cause. Do not blanket-recalculate or delete
+  historical values. Offline focus durations originate on the device: restricting
+  score writes and deduplicating credits cannot establish proof of real study.
 - All five Home palettes were inspected after the softer mesh hot reload; the
   original Academic theme was restored. White greeting had low contrast on light
   canvases; CKPT-210 changes it to theme foreground. Analysis passed and hot
