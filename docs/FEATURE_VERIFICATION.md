@@ -1,5 +1,24 @@
 # Feature logic and device verification
 
+## November 30 privacy and theme follow-up — CKPT-210
+
+- Hosted migration `20261130095454` replaces public profile-row SELECT with
+  owner-only access and exposes the existing narrow leaderboard projection via
+  a security-definer function. The caller may request only their own private
+  standing. Isolated PGlite fixture passed anonymous, owner, foreign-user and
+  hidden-profile checks. Hosted role checks: anonymous sees zero profile rows,
+  five leaderboard rows and no hidden standing; authenticated fixture owner sees
+  one own profile and zero foreign profiles. Existing direct leaderboard fallback
+  can no longer read other profiles if the RPC fails.
+- Security advisor flags the intentionally public security-definer leaderboard
+  projection and authenticated focus RPC, plus disabled leaked-password
+  protection. The focus RPC and owner-writable aggregates still allow scores to
+  be manipulated; score integrity is not resolved by the privacy migration.
+- All five Home palettes were inspected after the softer mesh hot reload; the
+  original Academic theme was restored. White greeting had low contrast on light
+  canvases; CKPT-210 changes it to theme foreground. Analysis passed and hot
+  reload succeeded. Final APK build deferred until backend work is complete.
+
 ## November 30 continued device verification — CKPT-209
 
 - Flutter attached after a fresh launch and hot reload updated both pending

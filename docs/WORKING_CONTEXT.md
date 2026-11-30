@@ -72,13 +72,14 @@ in the installed debug APK. See the verification ledger for exact integration ev
 CKPT-205 removes invented leaderboard standings, CKPT-206 revokes unsafe
 client TRUNCATE grants on six legacy tables, and CKPT-207 adds a visibly marked
 sample-name strip outside rankings. Eleven confirmed test profiles are hidden
-from the hosted leaderboard. Score integrity and public profile privacy are
-still release blockers; see the verification ledger before backend changes.
+from the hosted leaderboard. CKPT-210 limits direct profile reads to owners and
+uses a public leaderboard projection. Score integrity remains a release blocker;
+see the verification ledger before further backend changes.
 
 CKPT-208 further softens the Home mesh and CKPT-209 wraps the reset text. Both
 were hot reloaded and checked on the phone, but are not in the installed APK.
-Academic and Midnight Home were inspected, and Academic restored. See the
-verification ledger for remaining checks.
+All five Home palettes were inspected, and Academic restored. CKPT-210 improves
+greeting contrast and is also pending the final APK. See the verification ledger.
 
 ## Complete source map
 

@@ -33,6 +33,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-210]` — Restrict public profile access and improve Home contrast
+- **Category:** Security / UI
+- **Files:** `supabase/migrations/20261130095454_leaderboard_profile_privacy.sql`, `lib/screens/home/home_screen.dart`, verification notes.
+- **Summary:** Restrict direct profile reads to owners and expose the existing limited leaderboard bundle through an explicitly scoped function. Only the authenticated owner may request a private standing. Use theme foreground for the Home greeting.
+- **Verification:** Isolated PGlite fixture passed anonymous/owner/foreign/hidden projection checks. Hosted migration applied; anonymous profile count 0, public leaderboard count 5, hidden standing null; authenticated owner sees one own row and zero foreign rows. Advisor flags public security-definer leaderboard and existing scoring function. Flutter analysis passed and Home hot reload succeeded. Five palette backgrounds inspected; Academic restored. Score integrity remains open.
+- **Status:** Privacy migration deployed; Home contrast pending APK build.
+
 ### `[CKPT-209]` — Allow reset schedule to wrap
 - **Category:** UI / Leaderboard
 - **Files:** `lib/screens/analytics/leaderboard_screen.dart`, verification ledger.

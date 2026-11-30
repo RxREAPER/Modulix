@@ -150,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
                           style: AppTheme.headingStyle(
                             fontSize: 29,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppTheme.inkForeground,
                             letterSpacing: -0.3,
                             height: 1.15,
                           ),
