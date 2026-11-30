@@ -1,5 +1,18 @@
 # Feature logic and device verification
 
+## November 30 continued device verification — CKPT-209
+
+- Flutter attached after a fresh launch and hot reload updated both pending
+  libraries. Academic Home displayed the softened background and the weekly
+  leaderboard schedule wrapped to show its full India-time text. This is a live
+  Dart update; the installed APK still predates CKPT-208/209.
+- A temporary native alarm was scheduled with exact permission, and notification
+  2001 arrived while Android reported `mWakefulness=Dozing` and
+  `mDreamingLockscreen=true`. This verifies notification delivery under the
+  observed screen-off state, not audible sound, full Doze idle or process death.
+  Debug connection dropped during sleep and the notification cleanup is pending
+  phone unlock and reconnection. Do not leave the QA notification behind.
+
 ## November 30 resumed phone check — CKPT-208
 
 - Installed leaderboard opened and showed five ranked server rows plus the
