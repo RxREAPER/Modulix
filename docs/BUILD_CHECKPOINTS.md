@@ -33,6 +33,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-209]` — Allow reset schedule to wrap
+- **Category:** UI / Leaderboard
+- **Files:** `lib/screens/analytics/leaderboard_screen.dart`, verification ledger.
+- **Summary:** Allow the scheduled leaderboard reset reminder two lines so its time zone is readable on the observed phone layout.
+- **Verification:** `flutter analyze --no-pub` passed. Device verification pending; the change is not in the installed APK.
+- **Status:** Pending APK build.
+
 ### `[CKPT-208]` — Further soften Home motion
 - **Category:** UI
 - **Files:** `lib/widgets/animations/filmic_metal_mesh_background.dart`, verification and context notes.

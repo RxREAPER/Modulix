@@ -465,8 +465,7 @@ class _ResetReminderBanner extends StatelessWidget {
           Flexible(
             child: Text(
               countdownText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.5,

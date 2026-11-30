@@ -5,6 +5,8 @@
 - Installed leaderboard opened and showed five ranked server rows plus the
   separate visibly labeled sample-name strip. Weekly reset text was truncated on
   the phone. Screenshot: `/home/safi/Documents/modulix-ckpt207-progress-final.png`.
+  CKPT-209 permits two lines; analysis passed, but it has not been loaded on the
+  phone and requires a device recheck.
 - Home screenshots of the installed Daylight, Midnight and Catalyst palettes
   showed that the mesh remained prominent, particularly in Midnight and
   Catalyst. CKPT-208 further reduces Home-only motion and strengthens its canvas
