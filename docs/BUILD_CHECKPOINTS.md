@@ -33,12 +33,19 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-208]` — Further soften Home motion
+- **Category:** UI
+- **Files:** `lib/widgets/animations/filmic_metal_mesh_background.dart`, verification and context notes.
+- **Summary:** Reduce Home-only mesh motion to 28% speed and blend it 78% into the theme canvas after the installed effect appeared too prominent on Midnight and Catalyst.
+- **Verification:** `flutter analyze --no-pub` passed. Flutter attach failed to connect; revised effect has not been observed on device. Phone displayed a call screen, so interaction stopped.
+- **Status:** Pending APK build; device verification pending.
+
 ### `[CKPT-207]` — Add name-only community strip
 - **Category:** UI / Leaderboard
 - **Files:** `community_names_strip.dart`, leaderboard screen, strip widget test, context and verification notes.
 - **Summary:** Add 30 shuffled sample first names under a visible sample label in a separate, unranked horizontal strip without server records, scores or effects on genuine leaderboard data. Clarify scheduled reset copy.
 - **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. The final visible sample heading passed the focused community/leaderboard/podium run (11/11); final analysis clean. APK verified, installed and launched on Oppo CPH2691. Home showed existing data. Leaderboard navigation stopped when an active Android call screen appeared.
-- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); leaderboard device check pending.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); phone showed five ranked rows and the separately labeled sample strip.
 
 ### `[CKPT-206]` — Revoke unsafe whole-table client privileges
 - **Category:** Backend / Data safety

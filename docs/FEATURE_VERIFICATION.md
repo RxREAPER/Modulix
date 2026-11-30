@@ -1,5 +1,20 @@
 # Feature logic and device verification
 
+## November 30 resumed phone check — CKPT-208
+
+- Installed leaderboard opened and showed five ranked server rows plus the
+  separate visibly labeled sample-name strip. Weekly reset text was truncated on
+  the phone. Screenshot: `/home/safi/Documents/modulix-ckpt207-progress-final.png`.
+- Home screenshots of the installed Daylight, Midnight and Catalyst palettes
+  showed that the mesh remained prominent, particularly in Midnight and
+  Catalyst. CKPT-208 further reduces Home-only motion and strengthens its canvas
+  blend. Analysis passed. The changed source has not been loaded on the phone:
+  Flutter attach failed, and the phone subsequently displayed a call screen.
+- The phone was left on Catalyst after theme inspection; restore the prior
+  Academic palette when it is safe to resume. Naturalist remains unchecked.
+- Score integrity, broad profile visibility, locked-screen alarm delivery,
+  two-device sync and other ledger items remain open; do not claim release-ready.
+
 ## November 30 final leaderboard and checkpoint validation — CKPT-207
 
 - Final serialized Flutter suite passed **539 checks** with **12 production-backed

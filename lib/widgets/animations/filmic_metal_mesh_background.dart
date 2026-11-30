@@ -179,7 +179,7 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
           child: ValueListenableBuilder<double>(
             valueListenable: _elapsedNotifier,
             builder: (context, elapsed, _) {
-              final motionTime = widget.subtle ? elapsed * 0.4 : elapsed;
+              final motionTime = widget.subtle ? elapsed * 0.28 : elapsed;
               // 24 FPS cinema cadence for film grain jitter
               final double grainSeed = (motionTime * 24.0).floor() % 1000.0;
 
@@ -202,7 +202,7 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
 
         if (widget.subtle)
           IgnorePointer(
-            child: ColoredBox(color: canvasColor.withValues(alpha: 0.58)),
+            child: ColoredBox(color: canvasColor.withValues(alpha: 0.78)),
           ),
 
         // Foreground content layer

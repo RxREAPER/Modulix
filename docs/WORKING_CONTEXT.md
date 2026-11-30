@@ -75,6 +75,11 @@ sample-name strip outside rankings. Eleven confirmed test profiles are hidden
 from the hosted leaderboard. Score integrity and public profile privacy are
 still release blockers; see the verification ledger before backend changes.
 
+CKPT-208 further softens the Home mesh in source; analysis passed, but it is not
+in the installed APK and Flutter attach failed. The phone showed a call screen;
+when safe, restore its previous Academic palette (currently Catalyst) and check
+the revised effect. See the verification ledger for remaining device checks.
+
 ## Complete source map
 
 ### Core and configuration
