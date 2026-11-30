@@ -11,8 +11,14 @@
 - The strip presents 30 shuffled, name-only sample entries in a separate
   unranked area. Its visible heading identifies the names as samples. It has no
   server data, scores, IDs or impact on leaderboard totals/ranks.
-- A debug APK build and install on Oppo CPH2691 is the next verification step;
-  device launch/screenshot has not yet been observed for CKPT-207. Hosted test
+- Debug universal APK built from source commit `3ad80ae` with both cloud rollout
+  flags enabled. ZIP integrity, `com.modulix.app` / `1.39.0+144`, debuggable
+  manifest and v2 signature passed. SHA-256:
+  `5c6f1124467b9bf5a15c1f188c7620fa348f2e6a5e6de1dc37e29162f113cebb`;
+  signer certificate SHA-256:
+  `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
+  Install and device launch/screenshot are pending because the phone was absent
+  from ADB after the build. Hosted test
   accounts remain hidden by reversible visibility changes, with their records
   retained. The hosted leaderboard is still not release-ready: aggregate score
   writes and broad profile visibility require a compatible backend/client design.
