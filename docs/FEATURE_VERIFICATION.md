@@ -17,6 +17,21 @@ that every possible feature/platform/account scenario has passed.
 - Home's theme-reactive background now moves at 40% speed and is blended into
   the canvas. Analysis passed and hot reload succeeded; cross-theme visual
   assessment is still pending. The installed APK has not been rebuilt.
+- Isolated restore-journal, backup, privacy and ambient-audio tests passed 16/16
+  (`/home/safi/Documents/modulix-continued-isolated-tests.log`). They do not
+  establish audible playback or real account-switch behavior.
+- Metrics, Progress calculation and leaderboard model tests passed 48/48,
+  including study-day/week/month boundaries
+  (`/home/safi/Documents/modulix-continued-progress-tests.log`). Remote rank
+  refresh and actual day rollover on the phone remain separate checks.
+- On the phone, selecting a temporary Rain on Window track registered one
+  active track, requested audio focus and created an Android audio track. The
+  media stream was muted, so audible playback was not established. The temporary
+  track was removed. The debug session was reattached and hot restarted with
+  the current source; device interaction paused while the phone was in use.
+- A device debug log reported a 3.3-pixel leaderboard podium overflow during
+  animation. CKPT-204 scales the contents to fit; a focused animation widget
+  test and analysis pass. Device recheck remains pending after disconnection.
 
 ## November 30 resumed QA — CKPT-202
 

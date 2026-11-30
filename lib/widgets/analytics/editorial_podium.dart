@@ -361,47 +361,51 @@ class _AnimatedMotionPodiumBar extends StatelessWidget {
 
             // 2. Interior Elements (Cheerful Trophy & Holographic Plaque)
             Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CheerfulAnimatedTrophy(
-                    rank: rank,
-                    size: trophySize,
-                  ),
-                  const SizedBox(height: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CheerfulAnimatedTrophy(
+                      rank: rank,
+                      size: trophySize,
+                    ),
+                    const SizedBox(height: 4),
 
-                  // Cyber Holographic Rank Badge Pill
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isPeak ? 10.0 : 8.0,
-                      vertical: 2.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.55),
-                        width: 0.9,
+                    // Cyber Holographic Rank Badge Pill
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isPeak ? 10.0 : 8.0,
+                        vertical: 2.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accentColor.withValues(alpha: 0.25),
-                          blurRadius: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.55),
+                          width: 0.9,
                         ),
-                      ],
-                    ),
-                    child: Text(
-                      rankLabel,
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: isPeak ? 11.5 : 10.0,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
-                        color: rimColor,
+                        boxShadow: [
+                          BoxShadow(
+                            color: accentColor.withValues(alpha: 0.25),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        rankLabel,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: isPeak ? 11.5 : 10.0,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
+                          color: rimColor,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

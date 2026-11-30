@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-204]` — Fit leaderboard podium contents during animation
+- **Category:** UI / Quality
+- **Files:** `lib/widgets/analytics/editorial_podium.dart`, `test/editorial_podium_layout_test.dart`, verification ledger.
+- **Summary:** Scale the trophy and rank badge down when the animated podium is too short, preventing a device-observed vertical overflow.
+- **Verification:** Focused widget test sampled the rise animation and passed; `flutter analyze --no-pub` passed. Device recheck pending after debug disconnection.
+- **Status:** Pending APK Build.
+
 ### `[CKPT-203]` — Soften Home's animated atmosphere
 - **Category:** UI
 - **Files:** `lib/screens/home/home_screen.dart`, `lib/widgets/animations/filmic_metal_mesh_background.dart`, app-shell and verification notes.
