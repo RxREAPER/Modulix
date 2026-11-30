@@ -5,6 +5,19 @@ automated tests, device observations and hosted checks. Feature ownership and
 contracts are in [features/README.md](features/README.md). No claim here establishes
 that every possible feature/platform/account scenario has passed.
 
+## November 30 continued checks — CKPT-203
+
+- After a cold launch of installed CKPT-200, Home showed existing records and
+  Settings showed the persisted account as connected. This does not establish
+  that startup sync ran or that account switching is safe. Supabase initialized;
+  Firebase reported missing platform options and used local diagnostic mode.
+- Theme Studio selected Midnight and returned to the original Daylight theme.
+  Notification settings opened. These observations are functional checks, not
+  visual or large-text audits.
+- Home's theme-reactive background now moves at 40% speed and is blended into
+  the canvas. Analysis passed and hot reload succeeded; cross-theme visual
+  assessment is still pending. The installed APK has not been rebuilt.
+
 ## November 30 resumed QA — CKPT-202
 
 - Continued the pre-analytics feature audit. Fixed profile equal-timestamp echoes,

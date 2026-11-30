@@ -31,6 +31,8 @@ placement belong to `services/tour/` and `widgets/tour/`.
   daily tasks and SQLite task IDs. Preserve unknown/deleted-project fallbacks.
 - Preserve existing typography, subject sketches and theme tokens. Tour cards
   must not cover targets; no emoji/confetti.
+- Home uses a softened, slower variant of the theme-reactive animated background;
+  other screens retain the shared background's default intensity.
 
 ## Verification anchors
 

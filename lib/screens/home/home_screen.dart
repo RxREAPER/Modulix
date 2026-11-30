@@ -41,12 +41,14 @@ class HomeScreen extends ConsumerWidget {
       loading: () => const Scaffold(
         backgroundColor: Colors.transparent,
         body: FilmicMetalMeshBackground(
+          subtle: true,
           child: SafeArea(child: DeskTasksSkeletonView()),
         ),
       ),
       error: (e, st) => Scaffold(
         backgroundColor: Colors.transparent,
         body: FilmicMetalMeshBackground(
+          subtle: true,
           child: SafeArea(
             child: AppErrorStateView(
               error: e,
@@ -62,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: FilmicMetalMeshBackground(
+            subtle: true,
             child: SafeArea(
               bottom: false,
               child: RefreshIndicator(

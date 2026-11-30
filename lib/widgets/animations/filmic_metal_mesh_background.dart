@@ -21,10 +21,12 @@ import '../../theme/modulix_theme.dart';
 ///    if FragmentProgram is unavailable in headless CI test runners.
 class FilmicMetalMeshBackground extends StatefulWidget {
   final Widget child;
+  final bool subtle;
 
   const FilmicMetalMeshBackground({
     super.key,
     required this.child,
+    this.subtle = false,
   });
 
   @override
@@ -177,12 +179,13 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
           child: ValueListenableBuilder<double>(
             valueListenable: _elapsedNotifier,
             builder: (context, elapsed, _) {
+              final motionTime = widget.subtle ? elapsed * 0.4 : elapsed;
               // 24 FPS cinema cadence for film grain jitter
-              final double grainSeed = (elapsed * 24.0).floor() % 1000.0;
+              final double grainSeed = (motionTime * 24.0).floor() % 1000.0;
 
               return CustomPaint(
                 painter: _FilmicMetalMeshPainter(
-                  elapsedSeconds: elapsed,
+                  elapsedSeconds: motionTime,
                   grainSeed: grainSeed,
                   isDark: isDark,
                   baseColor: canvasColor,
@@ -196,6 +199,11 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
             },
           ),
         ),
+
+        if (widget.subtle)
+          IgnorePointer(
+            child: ColoredBox(color: canvasColor.withValues(alpha: 0.58)),
+          ),
 
         // Foreground content layer
         widget.child,

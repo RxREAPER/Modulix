@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-203]` — Soften Home's animated atmosphere
+- **Category:** UI
+- **Files:** `lib/screens/home/home_screen.dart`, `lib/widgets/animations/filmic_metal_mesh_background.dart`, app-shell and verification notes.
+- **Summary:** Blend Home's theme-reactive motion into the canvas and slow the animation and grain; retain the existing background elsewhere.
+- **Verification:** `flutter analyze --no-pub` passed. Hot reload succeeded on Oppo CPH2691. Visual assessment across themes remains pending.
+- **Status:** Pending APK Build; live debug update only.
+
 ### `[CKPT-202]` — Resume feature QA and recover quiet, provider-safe sync
 - **Category:** Quality / Sync / Data reliability
 - **Files:** `database_service.dart`, `sync_service.dart`, new `sync_payload_comparison.dart`; payload, provider-entry and outbox compaction regressions; working/backend/feature context and verification ledgers.
