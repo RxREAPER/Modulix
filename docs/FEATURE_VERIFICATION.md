@@ -10,8 +10,10 @@
   Catalyst. CKPT-208 further reduces Home-only motion and strengthens its canvas
   blend. Analysis passed. The changed source has not been loaded on the phone:
   Flutter attach failed, and the phone subsequently displayed a call screen.
-- The phone was left on Catalyst after theme inspection; restore the prior
-  Academic palette when it is safe to resume. Naturalist remains unchecked.
+- The prior Academic palette was restored and its active selection confirmed.
+  Naturalist remains unchecked. A clean app relaunch and second Flutter attach
+  attempt reached file sync but lost the device connection before hot reload;
+  CKPT-208 remains unverified on the phone.
 - Score integrity, broad profile visibility, locked-screen alarm delivery,
   two-device sync and other ledger items remain open; do not claim release-ready.
 
