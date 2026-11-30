@@ -9,6 +9,17 @@ work and seven study-day completion history. It groups tasks once by project.
 `time_log_provider.dart` owns focus records; project totals use SQL grouping and
 an auto-disposed provider watching time-log changes, not repeated full Dart scans.
 
+Project review uses the existing AppTypography, TasksTheme surfaces and subject
+sketch artwork. Progress shows task totals and the most relevant project insight.
+The review overview shows seven study-day completions, remaining active work and
+lifetime focus attributed to active projects. Pending projects appear before
+completed ones, ordered by overdue work/deadline, setup needs and creation time.
+Empty projects are never labelled complete. Tapping a card opens a scrollable
+insights sheet with actual task counts, recorded focus, deadline, a suggested
+daily task pace where applicable, and the next task or completed task titles.
+Actions reuse the existing task timer, quick-add and project routes; completed
+projects can be archived without changing task completion records.
+
 `MetricsService` owns study-day/week/month boundaries, syllabus metrics, daily
 batch/ETA and streak calculations. `leaderboard_provider.dart` owns authenticated
 rank fetch/state. `AnalyticsService` is Firebase event instrumentation, not the

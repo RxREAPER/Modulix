@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:modulix/models/task_item.dart';
 import 'package:modulix/models/task_project.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
@@ -19,6 +20,12 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
   final addedTasks = <TaskItem>[];
   final updatedTasks = <TaskItem>[];
+  final archivedProjects = <String>[];
+
+  @override
+  Future<void> toggleArchiveProject(String projectId) async {
+    archivedProjects.add(projectId);
+  }
 
   @override
   Future<void> addTask(TaskItem task) async => addedTasks.add(task);
@@ -29,6 +36,60 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('empty project review fits large text and offers a real setup action', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final now = DateTime(2026, 11, 30);
+    final notifier = _MockTasksHubNotifier(TasksHubState(projects: [TaskProject(
+      id: 'empty', name: 'A longer personal revision project', mode: 'self_study',
+      subjectName: 'Community Medicine', createdAt: now)]));
+    await tester.pumpWidget(ProviderScope(overrides: [
+      tasksHubProvider.overrideWith(() => notifier),
+      projectFocusTotalsProvider.overrideWith((ref) async => {}),
+    ], child: MaterialApp(builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
+      home: const ProjectsAnalyticsPage())));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('A longer personal revision project').hitTestable(), 250,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A longer personal revision project'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project insights'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Add first task').hitTestable(), 250,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('Add first task'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('completed project insights can archive without changing its tasks', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.now();
+    final notifier = _MockTasksHubNotifier(TasksHubState(projects: [TaskProject(
+      id: 'complete', name: 'Finished revision', createdAt: now)], tasks: [TaskItem(
+      id: 'finished', title: 'Reviewed topic', projectId: 'complete',
+      isCompleted: true, completedAt: now, createdAt: now, updatedAt: now)]));
+    await tester.pumpWidget(ProviderScope(overrides: [
+      tasksHubProvider.overrideWith(() => notifier),
+      projectFocusTotalsProvider.overrideWith((ref) async => {'complete': 30}),
+    ], child: const MaterialApp(home: ProjectsAnalyticsPage())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finished revision'));
+    await tester.pumpAndSettle();
+    expect(find.text('30s'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Archive completed project').hitTestable(), 200,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archive completed project'));
+    await tester.pumpAndSettle();
+    expect(notifier.archivedProjects, ['complete']);
+    expect(notifier.updatedTasks, isEmpty);
+  });
 
   testWidgets('Project progress counts active project tasks and shows the subject', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -44,14 +105,22 @@ void main() {
       ],
     ));
     await tester.pumpWidget(ProviderScope(
-      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      overrides: [tasksHubProvider.overrideWith(() => notifier),
+        projectFocusTotalsProvider.overrideWith((ref) async => {'active': 82})],
       child: const MaterialApp(home: ProjectsAnalyticsPage()),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('1 active project · 1 archived'), findsOneWidget);
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Where to focus'), findsOneWidget);
+    expect(find.text('1 of 2 done · 1 left'), findsOneWidget);
+    expect(find.text('1m focus'), findsOneWidget);
     expect(find.text('Pathology'), findsOneWidget);
     expect(find.text('Old'), findsNothing);
+    await tester.tap(find.text('Renal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project insights'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Focus on next task'), findsOneWidget);
   });
 
   testWidgets('Editing a task preserves its existing details', (tester) async {

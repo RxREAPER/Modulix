@@ -622,20 +622,36 @@ class _ProjectsProgressCard extends StatelessWidget {
     final review = state == null ? null : ProjectAnalytics.fromState(state!);
     final total = review?.total ?? 0;
     final done = review?.completed ?? 0;
-    final detail = review == null
-        ? 'Loading projects…'
-        : review.projects.isEmpty
-            ? 'No active projects yet'
-            : '${review.projects.length} active · $done of $total tasks complete';
-    final supporting = review == null
-        ? null
-        : review.projects.isEmpty
-            ? (review.archivedCount == 0 ? null : '${review.completedLastSevenDays} completed in 7 days · ${review.archivedCount} archived')
-            : '${review.completedLastSevenDays} completed in 7 days · ${review.overdue} overdue';
-    return _ProgressInsightCard(
-      title: 'Projects', detail: detail, supporting: supporting,
-      progress: total == 0 ? null : done / total, onTap: onTap,
-    );
+    final insight = review == null ? 'Loading your review…'
+        : review.projects.isEmpty ? 'Start your next study project'
+        : review.overdue > 0 ? '${review.overdue} overdue ${review.overdue == 1 ? 'task needs' : 'tasks need'} attention'
+        : review.needsSetup > 0 ? '${review.needsSetup} ${review.needsSetup == 1 ? 'project needs' : 'projects need'} a first task'
+        : review.remaining == 0 ? 'All project tasks are complete'
+        : '${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} left to move forward';
+    Widget metric(String value, String label) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+      children: [Text(value, style: AppTypography.metricValue(fontSize: 23)),
+        const SizedBox(height: 3), Text(label, style: AppTypography.cardSubtitle(fontSize: 11))]);
+    return Material(color: AppTheme.cardBackground, borderRadius: BorderRadius.circular(20),
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20),
+        child: Container(padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Expanded(child: Text('Projects', style: AppTypography.sectionHeading())),
+              if (total > 0) Text('$done/$total done', style: AppTypography.cardMeta()),
+              const SizedBox(width: 8), Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText)]),
+            const SizedBox(height: 12),
+            Text(insight, style: AppTypography.cardTitle(fontSize: 14)),
+            if (review != null && review.projects.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Wrap(spacing: 30, runSpacing: 14, children: [
+                metric('${review.projects.length}', 'Active projects'),
+                metric('${review.completedLastSevenDays}', 'Done in 7 days'),
+                metric('${review.remaining}', 'Tasks left'),
+              ]),
+            ],
+          ])),
+      ));
   }
 }
 

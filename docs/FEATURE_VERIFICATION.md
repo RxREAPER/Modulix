@@ -5,7 +5,48 @@ automated tests, device observations and hosted checks. Feature ownership and
 contracts are in [features/README.md](features/README.md). No claim here establishes
 that every possible feature/platform/account scenario has passed.
 
-## Current run
+## November 30 verification and review refinement
+
+- CKPT-200 debug APK `1.39.0+144` was built November 29 and installed with
+  `adb install -r` on the Oppo CPH2691 November 30, preserving application data.
+  ZIP integrity, debuggable manifest and signing certificate were verified;
+  runtime evaluation confirmed both Projects/Tasks cloud flags enabled. APK
+  SHA256: `4e7d034fbbc6e479c4a23e10cebc976bb52bd67f9979fe40b46a7288519cb531`.
+- Fresh five-file regression run passed 28/28 tests: automatic pause break,
+  account data cleanup, storage save queue, edition sync comparison and tour.
+  Log: `/home/safi/Documents/modulix-ckpt200-regressions-20261130.log`.
+- Device automatic-break check: focus stayed at 21 seconds during pause; the
+  automatic break advanced to 33 seconds; Resume returned to 24:39 remaining
+  focus and retained the separate break total. Mini timer reflected break state.
+  The temporary resumed timer was reset without saving another study session.
+- CKPT-201 improves the Progress Projects card, Project review overview and
+  per-project insights sheet using existing fonts, theme surfaces and subject
+  artwork. The final combined run passed all 11 model/widget tests in 36 seconds, including 360px-wide
+  layout at 2x text scale, next-task selection, study-day pacing and archive.
+  Final analysis is clean (46.7 seconds). Logs are
+  `/home/safi/Documents/modulix-project-review-analysis.log` and
+  `/home/safi/Documents/modulix-project-review-final-tests.log`.
+- Updated the running debug app with hot restart/reload; no additional APK build.
+  A fresh attachment initially missed the new model getter during incremental
+  reload; hot restart loaded the complete model and restored normal navigation.
+  Visually inspected Progress, review overview, empty-project and completed-project
+  insights, scrolling and the archive action. Archiving the temporary project
+  removed it from active review while preserving its completion history.
+- Removed the temporary project/task through the provider and confirmed hosted
+  empty-payload deletion tombstones. Removed the exact temporary focus log from
+  local and hosted stores and its 82-second idempotency credit; profile total
+  returned to the original 4,078 seconds. A scoped, idempotent correction adjusted
+  only that QA credit's matching study periods. All six original project/task
+  cloud fingerprints still match their pretest values, with no original deletion.
+- Normal authenticated sync succeeded. The initial diagnostic incorrectly used
+  a provider's own Ref and caused a debug self-dependency assertion; switching the
+  diagnostic to a mounted screen WidgetRef resolved it without app code changes.
+  Idle counters still increased after successful sync, so the edition comparison
+  fix alone is **not** verified to eliminate all sync echoes. Profile timestamp
+  comparisons and legacy daily-task serialization remain investigation targets.
+  Do not claim the entire optimization effort has no remaining integration gaps.
+
+## November 29 baseline (historical pending notes)
 
 - Installed baseline: CKPT-199, debug `1.39.0+144`, both project/task cloud flags
   enabled. A private pretest backup was exported through the running app's backup

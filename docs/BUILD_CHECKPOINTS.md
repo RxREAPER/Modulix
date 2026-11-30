@@ -4,12 +4,19 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-201]` — Useful project review and insights
+- **Category:** UI / Analytics
+- **Files:** `lib/models/project_analytics.dart`, `lib/screens/analytics/analytics_screen.dart`, `lib/screens/analytics/projects_analytics_page.dart`, two project analytics/widget regression files, working context, progress reference and verification/checkpoint ledgers.
+- **Summary:** Replace sparse project review rows with a useful overview, seven study-day activity chart and attention-ordered cards. Add project insights with task/focus/deadline metrics, next work, completed task titles and contextual timer/add/archive actions. Reuse existing typography, subject artwork and theme surfaces. Improve the Projects summary on Progress and handle empty projects and large text.
+- **Verification:** Analysis clean; final combined model/widget run passed 11/11 tests in 36 seconds, including large-text layout and archive. Updated the connected Oppo debug session through hot restart/reload; visually checked Progress, overview, empty/completed insights and temporary-project archive. Removed QA records and confirmed original cloud task/project fingerprints unchanged.
+- **Status:** Pending APK Build. Live debug update only; no rebuild, reinstall or release for this refinement.
+
 ### `[CKPT-200]` — Feature context, logic audit and automatic pause breaks
 - **Category:** Quality / Timer / Data reliability
 - **Files:** `AGENTS.md`; working/ecosystem context; `docs/features/` references and `FEATURE_VERIFICATION.md`; edition sync comparison and sync service; auth/storage cleanup; timer provider, main/fullscreen/mini views and task launcher; portal Supabase export/deletion; focused regression tests and tour assertions.
 - **Summary:** Persist feature ownership, data paths, invariants and verification gaps for future work. Avoid curriculum sync echo uploads by comparing outgoing/server content. Include Projects/Tasks in cloud data cleanup and portal export/deletion; prevent legacy app-state fallback after clear. Pausing focus starts an automatic count-up break, Resume preserves remaining focus time, background/restart break time stays separate from study credit, and active pause breaks retain task-switch protection. Preserve existing design tokens/icons.
-- **Verification:** Broad baseline 530 passed / 3 failed, with stale tour expectations and legacy-clear regression corrected in follow-up. Ten-file regression run 70 passed / 4 failed; new cleanup fixture and break ticker cancellation corrected, final affected two-file rerun 5/5 passed. Flutter analysis clean; portal lint/build passed. Final debug APK/device confirmation pending; exact run evidence in `docs/FEATURE_VERIFICATION.md`.
-- **Status:** Pending APK Build. Planned manifest: this checkpoint only, on top of installed CKPT-199 debug `1.39.0+144`, retaining both cloud rollout flags. No portal publishing or backend migration in this checkpoint.
+- **Verification:** Broad baseline 530 passed / 3 failed; affected regressions corrected and rerun. Fresh November 30 five-file run passed 28/28 tests; Flutter analysis and portal lint/build passed. Debug APK verified and installed; automatic break counted while focus stayed frozen and Resume preserved the remainder. Exact evidence and remaining checks are in `docs/FEATURE_VERIFICATION.md`.
+- **Status:** Included in debug build `1.39.0+144`, source commit `0efa709`. APK SHA256 `4e7d034fbbc6e479c4a23e10cebc976bb52bd67f9979fe40b46a7288519cb531`, 250,051,884 bytes; built November 29, installed November 30 with both cloud rollout flags verified at runtime. No portal publishing or backend migration in this checkpoint.
 
 ### `[CKPT-192]` — Ordered app-state saves
 - **Category:** Data reliability

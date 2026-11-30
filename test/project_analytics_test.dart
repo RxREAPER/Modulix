@@ -6,6 +6,80 @@ import 'package:modulix/providers/tasks_hub_provider.dart';
 
 void main() {
   test(
+      'review prioritizes overdue work and never treats empty projects as done',
+      () {
+    final now = DateTime(2026, 11, 30, 8);
+    TaskProject project(String id, {DateTime? due}) =>
+        TaskProject(id: id, name: id, deadline: due, createdAt: now);
+    TaskItem task(String id, String projectId,
+            {bool done = false, DateTime? due}) =>
+        TaskItem(
+            id: id,
+            title: id,
+            projectId: projectId,
+            isCompleted: done,
+            dueDate: due,
+            createdAt: now,
+            updatedAt: now);
+    final state = TasksHubState(projects: [
+      project('finished', due: now.subtract(const Duration(days: 2))),
+      project('empty'),
+      project('urgent'),
+      project('soon', due: now),
+    ], tasks: [
+      task('done', 'finished', done: true),
+      task('overdue', 'urgent', due: now.subtract(const Duration(days: 1))),
+      task('next', 'soon'),
+    ]);
+    final result = ProjectAnalytics.fromState(state, now: now);
+    expect(result.needsSetup, 1);
+    expect(result.finishedProjects, 1);
+    expect(result.remaining, 2);
+    expect(result.prioritizedProjects.map((p) => p.project.id),
+        ['urgent', 'soon', 'empty', 'finished']);
+    expect(result.projects.first.statusLabel, 'Complete');
+    expect(result.projects[1].isComplete, isFalse);
+  });
+
+  test('next task favors overdue work and pacing uses the study-day boundary',
+      () {
+    final now = DateTime(2026, 11, 30, 4);
+    final review = ProjectReview(
+      project: TaskProject(
+          id: 'p', name: 'P', createdAt: now, deadline: DateTime(2026, 11, 30)),
+      tasks: [
+        TaskItem(
+            id: 'future',
+            title: 'Future',
+            projectId: 'p',
+            priority: TaskItemPriority.p1urgent,
+            dueDate: DateTime(2026, 12, 3),
+            createdAt: now,
+            updatedAt: now),
+        TaskItem(
+            id: 'late',
+            title: 'Overdue',
+            projectId: 'p',
+            dueDate: DateTime(2026, 11, 28),
+            createdAt: now,
+            updatedAt: now),
+        TaskItem(
+            id: 'later',
+            title: 'Later',
+            projectId: 'p',
+            createdAt: now,
+            updatedAt: now),
+      ],
+      dayStartHour: 5,
+      now: now,
+    );
+    expect(review.daysUntilDeadline, 1);
+    expect(review.nextTask?.id, 'late');
+    expect(review.suggestedTasksPerDay, 2);
+    expect(review.statusLabel, '1 overdue');
+  });
+
+  test(
       'review uses completion times, study-day boundaries and archived history',
       () {
     final now = DateTime(2026, 11, 28, 8);

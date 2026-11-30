@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-29 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-199`
+> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; project review updated live through `CKPT-201`
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -57,7 +57,7 @@ Two local persistence mechanisms coexist intentionally:
 
 `SyncService` listens to auth changes, protects against account crossover by wiping local data on a different sign-in, puts profile/edition/daily-task mutations into `sync_outbox`, retries cloud mutations, marks poison entries failed after five retries, uses a single-active-device lease, and can consume Supabase Realtime events. Do not add a direct remote write from UI code: mutate the provider/service that owns local persistence so the outbox and conflict handling remain involved.
 
-`TaskSyncService` replicates Projects/Tasks through owner-scoped `task_records` with durable tombstones, revision-aware acknowledgements, paginated pulls and project-before-task apply. `TASKS_CLOUD_SYNC_ENABLED` and `PROJECT_FOCUS_CLOUD_ENABLED` are enabled in the installed CKPT-199 debug build. Preserve the active-device lock. Project focus totals use explicit log attribution and SQL grouping.
+`TaskSyncService` replicates Projects/Tasks through owner-scoped `task_records` with durable tombstones, revision-aware acknowledgements, paginated pulls and project-before-task apply. `TASKS_CLOUD_SYNC_ENABLED` and `PROJECT_FOCUS_CLOUD_ENABLED` are enabled in the installed CKPT-200 debug build. Preserve the active-device lock. Project focus totals use explicit log attribution and SQL grouping. The CKPT-201 review refinement is live in the debug session; the existing APK does not yet include it.
 
 `StorageService` serializes/coalesces app-state saves and propagates failures. `BackupService` validates sections and journals local state before restore; `RestoreJournal` recovers interrupted writes before providers/auth start. Recovery includes dirty/outbox state but excludes auth credentials. A pending recovery blocks sync. Explicit backup restore may intentionally restore task records otherwise protected by remote tombstones.
 
