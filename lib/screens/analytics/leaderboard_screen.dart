@@ -148,6 +148,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 _AuthLeaderboardStatusBanner(
                   isAuthenticated: isAuthenticated,
                   user: user,
+                  hasRemoteData: leaderboardState.hasRemoteData,
                 ),
 
                 // ── 1. Tactile 4-Way Spring Switcher ─────────────────────────
@@ -196,7 +197,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
-                                    'No Standings Recorded Yet',
+                                    leaderboardState.hasRemoteData
+                                        ? 'No Standings Recorded Yet'
+                                        : 'Leaderboard Unavailable',
                                     style: AppTheme.headingStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
@@ -206,7 +209,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Complete focus sessions to log study time and appear in the community rankings.',
+                                    leaderboardState.hasRemoteData
+                                        ? 'No visible study records are available yet.'
+                                        : 'Connect to refresh the leaderboard.',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: AppTheme.mutedText,
@@ -307,7 +312,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           ),
 
           // ── 6. Sticky Personal Standing Dock (If outside Top 20) ───────────
-          if (!standing.isInTop20)
+          if (standing.rank > 0 && !standing.isInTop20)
             Positioned(
               left: 0,
               right: 0,
@@ -424,48 +429,24 @@ class _ResetReminderBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     final String countdownText;
     final IconData icon;
 
     switch (activeScale) {
       case LeaderboardScale.daily:
-        final tomorrow = DateTime(now.year, now.month, now.day + 1);
-        final diff = tomorrow.difference(now);
-        final hours = diff.inHours;
-        final mins = diff.inMinutes % 60;
-        countdownText = 'Daily board resets in ${hours}h ${mins}m • Tomorrow at 12:00 AM';
+        countdownText = 'Daily board resets at 5:00 AM India time';
         icon = Icons.access_time_rounded;
         break;
-
       case LeaderboardScale.weekly:
-        final daysUntilMonday = ((8 - now.weekday) % 7);
-        final nextMonday = DateTime(now.year, now.month, now.day + (daysUntilMonday == 0 ? 7 : daysUntilMonday));
-        final diff = nextMonday.difference(now);
-        final days = diff.inDays;
-        final hours = diff.inHours % 24;
-        final monthName = _monthAbbr(nextMonday.month);
-        countdownText = 'Week ends in ${days}d ${hours}h • Resets Monday, $monthName ${nextMonday.day}';
+        countdownText = 'Weekly board resets Monday at 5:00 AM India time';
         icon = Icons.date_range_rounded;
         break;
-
       case LeaderboardScale.monthly:
-        final nextMonth = (now.month == 12)
-            ? DateTime(now.year + 1, 1, 1)
-            : DateTime(now.year, now.month + 1, 1);
-        final diff = nextMonth.difference(now);
-        final days = diff.inDays;
-        final hours = diff.inHours % 24;
-        final nextMonthName = _monthName(nextMonth.month);
-        countdownText = 'Month ends in ${days}d ${hours}h • Resets $nextMonthName 1';
+        countdownText = 'Monthly board resets on the 1st at 5:00 AM India time';
         icon = Icons.calendar_month_rounded;
         break;
-
       case LeaderboardScale.yearly:
-        final nextYear = DateTime(now.year + 1, 1, 1);
-        final diff = nextYear.difference(now);
-        final days = diff.inDays;
-        countdownText = 'Season ends in $days days • Resets Jan 1, ${nextYear.year}';
+        countdownText = 'Global career standings use all-time study totals';
         icon = Icons.timer_outlined;
         break;
     }
@@ -494,16 +475,6 @@ class _ResetReminderBanner extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String _monthAbbr(int month) {
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return m[(month - 1).clamp(0, 11)];
-  }
-
-  static String _monthName(int month) {
-    const m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    return m[(month - 1).clamp(0, 11)];
   }
 }
 
@@ -658,10 +629,12 @@ class _LeaderboardRow extends StatelessWidget {
 class _AuthLeaderboardStatusBanner extends StatelessWidget {
   final bool isAuthenticated;
   final dynamic user;
+  final bool hasRemoteData;
 
   const _AuthLeaderboardStatusBanner({
     required this.isAuthenticated,
     required this.user,
+    required this.hasRemoteData,
   });
 
   @override
@@ -707,7 +680,7 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Sign in to post your verified study hours live.',
+                    'Sign in to share your study hours.',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppTheme.mutedText,
@@ -768,7 +741,9 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Global Ranking Active • Signed in as $email',
+              hasRemoteData
+                  ? 'Global Ranking Active • Signed in as $email'
+                  : 'Leaderboard unavailable • Signed in as $email',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -779,7 +754,7 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
             ),
           ),
           const Icon(
-            Icons.verified_rounded,
+            Icons.cloud_done_outlined,
             size: 14,
             color: Color(0xFF10B981),
           ),

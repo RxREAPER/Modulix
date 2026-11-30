@@ -7,6 +7,22 @@ that every possible feature/platform/account scenario has passed.
 
 ## November 30 continued checks — CKPT-203
 
+- Leaderboard data audit: ten fixed-ID seed profiles identified by the legacy
+  server test were hidden using exact ID/name and no-log guards. All ten became
+  invisible; six other profiles remained visible, and the hosted bundle returned
+  six rows. No profiles or logs were deleted. A separate profile named TEST 01
+  has ten logs and awaits owner identification. Server and Realtime tests that
+  used production are skipped until isolated fixtures exist.
+- The device loaded the six hosted profiles after hot restart; confirmed seed
+  names disappeared, All time and 05:00 India-time labels appeared, and no new
+  podium overflow was logged. A temporary native alarm delivered notification
+  2001 and was cleared, but lock state was not established at delivery.
+- The hosted `profiles` policy permits owners to update aggregate counters, and
+  `record_focus_session` accepts client-provided positive and negative durations.
+  Its idempotency check/insert also needs a concurrent-call audit. This is not a
+  tamper-resistant leaderboard; coordinated backend/client design and isolated
+  verification remain release blockers. No schema change was deployed.
+
 - After a cold launch of installed CKPT-200, Home showed existing records and
   Settings showed the persisted account as connected. This does not establish
   that startup sync ran or that account switching is safe. Supabase initialized;

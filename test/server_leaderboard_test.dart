@@ -25,51 +25,51 @@ void main() {
 
   late SupabaseClient client;
 
-  setUpAll(() async {
-    HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({});
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await StorageService.init();
-
-    // Reset any previous testing overrides
-    SupabaseConfig.resetOverrides();
-
-    // Instantiate Supabase client with production config
-    client = SupabaseClient(
-      SupabaseConfig.url,
-      SupabaseConfig.anonKey,
-    );
-    AuthService.instance.setTestClient(client);
-  });
-
-  tearDownAll(() async {
-    try {
-      await client.auth.signOut();
-    } catch (_) {}
-    AuthService.instance.setTestClient(null);
-  });
-
   group('Server App User Connection & Leaderboard Hierarchy Tests', () {
-    test('1. Supabase credentials are valid and live connection succeeds', () async {
+    setUpAll(() async {
+      HttpOverrides.global = null;
+      SharedPreferences.setMockInitialValues({});
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      await StorageService.init();
+
+      // Reset any previous testing overrides
+      SupabaseConfig.resetOverrides();
+
+      // Instantiate Supabase client with production config
+      client = SupabaseClient(
+        SupabaseConfig.url,
+        SupabaseConfig.anonKey,
+      );
+      AuthService.instance.setTestClient(client);
+    });
+
+    tearDownAll(() async {
+      try {
+        await client.auth.signOut();
+      } catch (_) {}
+      AuthService.instance.setTestClient(null);
+    });
+
+    test('1. Supabase credentials are valid and live connection succeeds',
+        () async {
       expect(SupabaseConfig.isConfigured, isTrue);
       expect(SupabaseConfig.url, contains('supabase.co'));
       expect(SupabaseConfig.anonKey, isNotEmpty);
 
       // Perform real probe against Supabase profiles table
-      final response = await client
-          .from('profiles')
-          .select('id')
-          .limit(1);
+      final response = await client.from('profiles').select('id').limit(1);
 
       expect(response, isNotNull);
       expect(response, isA<List>());
     });
 
-    test('2. Retrieve server leaderboard and verify 10-tier career hierarchy', () async {
+    test('2. Retrieve server leaderboard and verify 10-tier career hierarchy',
+        () async {
       final res = await client
           .from('profiles')
-          .select('id, doctor_name, display_name, daily_study_secs, weekly_study_secs, monthly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
+          .select(
+              'id, doctor_name, display_name, daily_study_secs, weekly_study_secs, monthly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
           .eq('leaderboard_visible', true)
           .order('total_study_secs', ascending: false)
           .limit(20);
@@ -77,30 +77,44 @@ void main() {
       expect(res, isNotEmpty);
       expect(res.length, greaterThanOrEqualTo(10));
 
-      final entries = res.map((item) => LeaderboardEntry.fromJson(item)).toList();
+      final entries =
+          res.map((item) => LeaderboardEntry.fromJson(item)).toList();
 
       // Find each of our 10 hierarchy tier doctors
-      final house = entries.firstWhere((e) => e.displayName == 'Dr. Gregory House');
-      final kapoor = entries.firstWhere((e) => e.displayName == 'Dr. Sunita Kapoor');
+      final house =
+          entries.firstWhere((e) => e.displayName == 'Dr. Gregory House');
+      final kapoor =
+          entries.firstWhere((e) => e.displayName == 'Dr. Sunita Kapoor');
       final chen = entries.firstWhere((e) => e.displayName == 'Dr. David Chen');
-      final rostova = entries.firstWhere((e) => e.displayName == 'Dr. Elena Rostova');
-      final vance = entries.firstWhere((e) => e.displayName == 'Dr. Marcus Vance');
+      final rostova =
+          entries.firstWhere((e) => e.displayName == 'Dr. Elena Rostova');
+      final vance =
+          entries.firstWhere((e) => e.displayName == 'Dr. Marcus Vance');
       final khan = entries.firstWhere((e) => e.displayName == 'Dr. Aisha Khan');
-      final verma = entries.firstWhere((e) => e.displayName == 'Dr. Rohan Verma');
+      final verma =
+          entries.firstWhere((e) => e.displayName == 'Dr. Rohan Verma');
       final sen = entries.firstWhere((e) => e.displayName == 'Dr. Ananya Sen');
-      final joshi = entries.firstWhere((e) => e.displayName == 'Dr. Vikram Joshi');
+      final joshi =
+          entries.firstWhere((e) => e.displayName == 'Dr. Vikram Joshi');
       final reid = entries.firstWhere((e) => e.displayName == 'Dr. Tara Reid');
 
       // Assert all 10 Medical Career Progression Tiers are exact
-      expect(house.level, UserLevel.professor, reason: '2600h must be Professor');
-      expect(kapoor.level, UserLevel.assocProfessor, reason: '1600h must be Assoc. Professor');
-      expect(chen.level, UserLevel.consultant, reason: '1100h must be Consultant');
-      expect(rostova.level, UserLevel.specialist, reason: '800h must be Specialist');
+      expect(house.level, UserLevel.professor,
+          reason: '2600h must be Professor');
+      expect(kapoor.level, UserLevel.assocProfessor,
+          reason: '1600h must be Assoc. Professor');
+      expect(chen.level, UserLevel.consultant,
+          reason: '1100h must be Consultant');
+      expect(rostova.level, UserLevel.specialist,
+          reason: '800h must be Specialist');
       expect(vance.level, UserLevel.fellow, reason: '550h must be Fellow');
       expect(khan.level, UserLevel.registrar, reason: '350h must be Registrar');
-      expect(verma.level, UserLevel.seniorResident, reason: '180h must be Senior Resident');
-      expect(sen.level, UserLevel.juniorResident, reason: '90h must be Junior Resident');
-      expect(joshi.level, UserLevel.houseOfficer, reason: '35h must be House Officer');
+      expect(verma.level, UserLevel.seniorResident,
+          reason: '180h must be Senior Resident');
+      expect(sen.level, UserLevel.juniorResident,
+          reason: '90h must be Junior Resident');
+      expect(joshi.level, UserLevel.houseOfficer,
+          reason: '35h must be House Officer');
       expect(reid.level, UserLevel.intern, reason: '10h must be Intern');
 
       // Verify tier numbers follow strict 10 to 1 descending order
@@ -116,7 +130,9 @@ void main() {
       expect(reid.level.tier, 1);
     });
 
-    test('3. Verify server ordering across Daily, Weekly, Monthly, and Yearly scales', () async {
+    test(
+        '3. Verify server ordering across Daily, Weekly, Monthly, and Yearly scales',
+        () async {
       // Daily scale query
       final dailyRes = await client
           .from('profiles')
@@ -125,7 +141,8 @@ void main() {
           .order('daily_study_secs', ascending: false)
           .limit(10);
 
-      final dailyList = dailyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
+      final dailyList =
+          dailyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
       for (int i = 0; i < dailyList.length - 1; i++) {
         expect(
           dailyList[i].totalSeconds,
@@ -142,7 +159,8 @@ void main() {
           .order('weekly_study_secs', ascending: false)
           .limit(10);
 
-      final weeklyList = weeklyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
+      final weeklyList =
+          weeklyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
       for (int i = 0; i < weeklyList.length - 1; i++) {
         expect(
           weeklyList[i].totalSeconds,
@@ -159,7 +177,8 @@ void main() {
           .order('monthly_study_secs', ascending: false)
           .limit(10);
 
-      final monthlyList = monthlyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
+      final monthlyList =
+          monthlyRes.map((i) => LeaderboardEntry.fromJson(i)).toList();
       for (int i = 0; i < monthlyList.length - 1; i++) {
         expect(
           monthlyList[i].totalSeconds,
@@ -169,7 +188,9 @@ void main() {
       }
     });
 
-    test('4. LeaderboardNotifier correctly integrates server cohort and current doctor', () async {
+    test(
+        '4. LeaderboardNotifier correctly integrates server cohort and current doctor',
+        () async {
       final container = ProviderContainer(
         overrides: [
           appStateProvider.overrideWith(
@@ -209,7 +230,9 @@ void main() {
       expect(state.userDailyStanding.level, UserLevel.intern);
     });
 
-    test('5. Verify setting up user, adding focus hours, and checking status promotion on the server', () async {
+    test(
+        '5. Verify setting up user, adding focus hours, and checking status promotion on the server',
+        () async {
       const testUserId = '00000000-0000-0000-0000-000000000001';
 
       // 1. Fetch current profile before session
@@ -255,7 +278,8 @@ void main() {
             .eq('leaderboard_visible', true)
             .order('total_study_secs', ascending: false);
 
-        final reidRaw = (updatedLeaderboard as List).firstWhere((e) => e['id'] == testUserId);
+        final reidRaw = (updatedLeaderboard as List)
+            .firstWhere((e) => e['id'] == testUserId);
         final reidEntry = LeaderboardEntry.fromJson(reidRaw);
         expect(reidEntry.level, UserLevel.houseOfficer);
 
@@ -273,14 +297,19 @@ void main() {
             .select('total_study_secs')
             .eq('id', testUserId)
             .single();
-        expect(UserLevel.fromSeconds((restoredRes['total_study_secs'] as num).toInt()), UserLevel.intern);
+        expect(
+            UserLevel.fromSeconds(
+                (restoredRes['total_study_secs'] as num).toInt()),
+            UserLevel.intern);
       } on PostgrestException catch (e) {
         // Migration 008 hardened security definer functions against unauthenticated anon execution
         expect(e.code, '42501');
       }
     });
 
-    test('6. Verify single-roundtrip get_leaderboard_bundle returns compact micro-payload for all 4 scales', () async {
+    test(
+        '6. Verify single-roundtrip get_leaderboard_bundle returns compact micro-payload for all 4 scales',
+        () async {
       const testUserId = '00000000-0000-0000-0000-000000000001';
 
       final bundleRes = await client.rpc(
@@ -322,9 +351,12 @@ void main() {
       expect(standing['yearly_rank'], isNotNull);
     });
 
-    test('7. Verify idempotent focus session logging prevents duplicate double-counting on network dropouts', () async {
+    test(
+        '7. Verify idempotent focus session logging prevents duplicate double-counting on network dropouts',
+        () async {
       const testUserId = '00000000-0000-0000-0000-000000000001';
-      final uniqueSessionId = 'idemp_session_${DateTime.now().millisecondsSinceEpoch}';
+      final uniqueSessionId =
+          'idemp_session_${DateTime.now().millisecondsSinceEpoch}';
 
       try {
         // 1. Initial logging of a 45-minute focus session
@@ -369,7 +401,9 @@ void main() {
       }
     });
 
-    test('8. Automated Leaderboard Rollover RPC executes with structured report', () async {
+    test(
+        '8. Automated Leaderboard Rollover RPC executes with structured report',
+        () async {
       try {
         final rolloverRes = await client.rpc(
           'rollover_leaderboards',
@@ -394,7 +428,9 @@ void main() {
       }
     });
 
-    test('9. Defensive 5 AM period rollover resets daily counter when last session was yesterday', () async {
+    test(
+        '9. Defensive 5 AM period rollover resets daily counter when last session was yesterday',
+        () async {
       const testUserId = '00000000-0000-0000-0000-000000000001';
 
       try {
@@ -442,7 +478,9 @@ void main() {
       }
     });
 
-    test('10. pg_cron schedule is registered and active for 05:00 AM IST daily rollover', () async {
+    test(
+        '10. pg_cron schedule is registered and active for 05:00 AM IST daily rollover',
+        () async {
       try {
         final res = await client.rpc(
           'get_cron_job_status',
@@ -460,5 +498,7 @@ void main() {
         expect(e.code, '42501');
       }
     });
-  });
+  },
+      skip:
+          'Requires an isolated backend and test-owned fixtures; never run against production.');
 }

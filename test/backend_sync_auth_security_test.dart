@@ -355,7 +355,8 @@ void main() {
       final state = container.read(leaderboardProvider);
       expect(state.isLoading, isFalse);
       expect(state.userDailyStanding.totalSeconds, equals(0));
-      expect(state.dailyEntries.isNotEmpty, isTrue);
+      expect(state.dailyEntries, isEmpty);
+      expect(state.userDailyStanding.rank, 0);
 
       // Now log focus time via timeLogsProvider
       final testLog = TimeLog(

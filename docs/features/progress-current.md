@@ -26,6 +26,15 @@ rank fetch/state. `AnalyticsService` is Firebase event instrumentation, not the
 user-facing analytics calculation engine. `BackendMetrics` is debug-only local
 performance counters; do not describe either as the other.
 
+Leaderboard lists use returned server rows only; empty and unavailable results
+must not create peers or inferred ranks. Rank is shown only when the user appears
+in the returned visible top 20; otherwise it is unavailable. The cloud's legacy
+`yearly` scale is all-time, not a calendar-year total. Hosted rollover is
+scheduled for 05:00 India time. Leaderboard reads do not write profile totals.
+Production-backed leaderboard and presence tests are disabled until replaced by
+isolated fixtures. Hosted aggregate columns remain client-writable, so scores are
+not tamper-resistant and must not be described as verified.
+
 ## Invariants and edge cases
 
 - Use completion timestamps for historical completions. Ignore future completion

@@ -1016,7 +1016,9 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CheerfulAnimatedTrophy(
-                      rank: dailyStanding.rank <= 3 ? dailyStanding.rank : 1,
+                      rank: dailyStanding.rank > 0 && dailyStanding.rank <= 3
+                          ? dailyStanding.rank
+                          : 1,
                       size: 28,
                     ),
                     const SizedBox(width: 8),
@@ -1060,7 +1062,7 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '#${dailyStanding.rank}',
+                          dailyStanding.rank > 0 ? '#${dailyStanding.rank}' : '—',
                           style: const TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 19,

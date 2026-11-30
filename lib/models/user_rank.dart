@@ -144,7 +144,7 @@ enum LeaderboardScale {
       case LeaderboardScale.monthly:
         return 'Monthly';
       case LeaderboardScale.yearly:
-        return 'Yearly';
+        return 'All time';
     }
   }
 }

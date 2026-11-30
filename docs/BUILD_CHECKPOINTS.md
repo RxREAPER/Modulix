@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-205]` — Remove fabricated leaderboard results
+- **Category:** Data integrity / UI / Quality
+- **Files:** leaderboard provider, models and screens; integrity and legacy server/presence tests; feature and verification notes.
+- **Summary:** Display only returned server entries, show unavailable ranks without inventing peers or positions, remove leaderboard-triggered aggregate writes, identify all-time totals and 05:00 India-time rollover. Disable tests targeting production pending isolated replacements. Hide ten positively identified seed profiles without deleting records.
+- **Verification:** Focused integrity and related checks passed 25 with 10 production tests skipped; final analysis passed before the last test-only edits. Current source loaded by hot restart; phone showed the six hosted profiles and corrected labels. Full suite is running, not yet a pass. Server score integrity remains an open release blocker; see verification ledger.
+- **Status:** Pending APK Build; no schema deployment.
+
 ### `[CKPT-204]` — Fit leaderboard podium contents during animation
 - **Category:** UI / Quality
 - **Files:** `lib/widgets/analytics/editorial_podium.dart`, `test/editorial_podium_layout_test.dart`, verification ledger.

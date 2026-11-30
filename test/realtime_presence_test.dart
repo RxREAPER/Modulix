@@ -11,23 +11,26 @@ void main() {
 
   late SupabaseClient client;
 
-  setUpAll(() {
-    HttpOverrides.global = null;
-    SupabaseConfig.resetOverrides();
-    client = SupabaseClient(
-      SupabaseConfig.url,
-      SupabaseConfig.anonKey,
-    );
-    AuthService.instance.setTestClient(client);
-  });
-
-  tearDownAll(() {
-    AuthService.instance.setTestClient(null);
-  });
-
   group('Supabase Realtime Presence & Study Lounge Tests', () {
-    test('1. Direct Realtime Presence Channel connects, tracks peer, and untracks cleanly', () async {
-      final channelName = 'study_lounge_test_${DateTime.now().millisecondsSinceEpoch}';
+    setUpAll(() {
+      HttpOverrides.global = null;
+      SupabaseConfig.resetOverrides();
+      client = SupabaseClient(
+        SupabaseConfig.url,
+        SupabaseConfig.anonKey,
+      );
+      AuthService.instance.setTestClient(client);
+    });
+
+    tearDownAll(() {
+      AuthService.instance.setTestClient(null);
+    });
+
+    test(
+        '1. Direct Realtime Presence Channel connects, tracks peer, and untracks cleanly',
+        () async {
+      final channelName =
+          'study_lounge_test_${DateTime.now().millisecondsSinceEpoch}';
       final channel = client.channel(channelName);
 
       final completer = Completer<void>();
@@ -37,13 +40,15 @@ void main() {
 
       final subCompleter = Completer<RealtimeSubscribeStatus>();
       channel.subscribe((status, [error]) {
-        if (status == RealtimeSubscribeStatus.subscribed && !subCompleter.isCompleted) {
+        if (status == RealtimeSubscribeStatus.subscribed &&
+            !subCompleter.isCompleted) {
           subCompleter.complete(status);
         }
       });
 
       try {
-        final status = await subCompleter.future.timeout(const Duration(seconds: 5));
+        final status =
+            await subCompleter.future.timeout(const Duration(seconds: 5));
         expect(status, RealtimeSubscribeStatus.subscribed);
 
         await channel.track({
@@ -72,7 +77,9 @@ void main() {
       }
     });
 
-    test('2. StudyPresenceService manages live focus session tracking and Riverpod state', () async {
+    test(
+        '2. StudyPresenceService manages live focus session tracking and Riverpod state',
+        () async {
       StudyPresenceService.resetInstanceForTesting();
       final service = StudyPresenceService.instance;
       service.init();
@@ -97,5 +104,7 @@ void main() {
 
       service.dispose();
     });
-  });
+  },
+      skip:
+          'Requires an isolated backend; never publish test presence to production.');
 }

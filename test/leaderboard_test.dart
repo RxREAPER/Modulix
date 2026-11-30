@@ -54,7 +54,7 @@ void main() {
       expect(LeaderboardScale.daily.label, 'Daily');
       expect(LeaderboardScale.weekly.label, 'Weekly');
       expect(LeaderboardScale.monthly.label, 'Monthly');
-      expect(LeaderboardScale.yearly.label, 'Yearly');
+      expect(LeaderboardScale.yearly.label, 'All time');
     });
   });
 
