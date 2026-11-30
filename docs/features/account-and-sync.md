@@ -24,11 +24,22 @@ purging, standby behavior and failed-outbox/DLQ controls.
 - Time logs use incremental cursors, stable IDs and RPC/outbox idempotency.
   Project attribution has a per-user backfill and a nullable column.
 - Compile-time rollout flags are `TASKS_CLOUD_SYNC_ENABLED` and
-  `PROJECT_FOCUS_CLOUD_ENABLED`; installed debug build CKPT-199 enables both.
+  `PROJECT_FOCUS_CLOUD_ENABLED`; installed debug build CKPT-200 enables both.
 - Acquire sync lock before network awaits; block sync during restore/recovery.
   Retry is bounded/exponential; sign-out cancels pending retry/debounce.
 - Incremental cursors represent sync start, not finish. Paginate without
   silently truncating records. Realtime echoes must not create write loops.
+- Provider-triggered sync uses the provider's container for imperative reads;
+  reading the triggering provider through its own Ref creates a self-dependency.
+- Compare profile preferences, aggregate fields and daily-task payload contents
+  before writing. JSON object key order, set order, fresh object identity and
+  matching timestamps do not constitute local changes. Task order still matters.
+- Before dispatch, compact only identical pending, untried UPSERT snapshots for
+  profiles, editions and legacy daily tasks, ignoring their transport updated_at.
+  Keep the newest identical copy. Distinct edits, owner/edition scopes, deletes,
+  malformed payloads, in-flight rows, retries and failed/DLQ rows remain intact.
+  The transaction reads 500-row keyset pages and retains at most 500 comparison
+  values; it does not load an unbounded legacy queue or change SQLite schema.
 
 ## Hosted contract and checks
 

@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; project review updated live through `CKPT-201`
+> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; live Dart refinements through `CKPT-202`
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -61,6 +61,14 @@ Two local persistence mechanisms coexist intentionally:
 
 `StorageService` serializes/coalesces app-state saves and propagates failures. `BackupService` validates sections and journals local state before restore; `RestoreJournal` recovers interrupted writes before providers/auth start. Recovery includes dirty/outbox state but excludes auth credentials. A pending recovery blocks sync. Explicit backup restore may intentionally restore task records otherwise protected by remote tombstones.
 
+CKPT-202 resumes feature verification and handles an observed legacy outbox
+backlog. Sync compares profile, study aggregate and normalized daily-task values
+before writes; provider entry points use container reads. The dispatcher compacts
+identical pending untried snapshot UPSERTs with bounded memory while preserving
+distinct values and all retry/DLQ/deletion operations. It removed 66,115 identical
+snapshots on the QA phone; the queue subsequently drained. This is a live Dart
+update, not a new APK. See the verification ledger for exact integration evidence.
+
 ## Complete source map
 
 ### Core and configuration
@@ -115,6 +123,35 @@ fallback works after the user added the callback URL in Supabase; do not infer
 that Android's native Google certificate registration has also been repaired.
 
 ## Known context and maintenance debt
+
+### Compact handoff — next session
+
+- Current project: `/home/safi/Downloads/modulix main project`; branch `main`.
+  Read this file, `AGENTS.md`, feature index and `FEATURE_VERIFICATION.md` first.
+- User wants existing Modulix fonts/icons/design preserved, little clutter, and
+  hot reload for small Dart changes. Slow 4 GB PC: avoid duplicate compilers,
+  full test reruns and repeated APK builds. Builds requested by the user are debug.
+- Completed: seven-area backend implementation documented in
+  `BACKEND_OPTIMIZATION.md`; deployed task/project sync migrations and OAuth
+  fallback; feature references; automatic pause → break → resume; CKPT-201 review
+  redesign; CKPT-202 sync/queue fixes and resumed device checks above.
+- Installed binary remains CKPT-200 `1.39.0+144`; CKPT-201/202 require a future
+  debug build for persistence beyond restarting the installed app. Retain both
+  cloud dart-defines. Latest short device idle sample is quiet and queue empty.
+- Next priorities: investigate startup auth/sync readiness (mount can precede
+  background Auth initialization); cold launch/session and process-kill recovery;
+  audio playback and light/dark/settings checks; locked-screen timer delivery;
+  isolated backup/restore and account-switch checks; two-device convergence and
+  longer network/battery measurements. Do not erase this connected account.
+- Known product gaps: native Google certificate registration still needs repair
+  (browser fallback works); app-data cleanup does not erase the Auth identity;
+  legacy daily deletion IDs bounded at 100; portal export pagination and account
+  cache races need verification. Portal audit changes are not deployed.
+- Phone Oppo CPH2691, serial `ba009d81`; debug attachment may disconnect when
+  backgrounded. Check current VM/session state afresh; old ports/session IDs are
+  not reliable. Temporary offline QA records are deleted/tombstoned; lecture,
+  QBank and Notes checks restored. Test alarm notification cleared. Private
+  backups are inside the app sandbox; do not export credentials or broad data.
 
 - `docs/ARCHITECTURE.md` is an older snapshot. It describes SharedPreferences-only storage and an obsolete route map; use the current code, this document, and `docs/ECOSYSTEM.md` for persistence and sync decisions.
 - Several prose files retain the old filesystem location `antigravity/flowmd_flutter`; the canonical working tree is `/home/safi/Downloads/modulix main project`.

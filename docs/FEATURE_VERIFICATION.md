@@ -5,6 +5,60 @@ automated tests, device observations and hosted checks. Feature ownership and
 contracts are in [features/README.md](features/README.md). No claim here establishes
 that every possible feature/platform/account scenario has passed.
 
+## November 30 resumed QA — CKPT-202
+
+- Continued the pre-analytics feature audit. Fixed profile equal-timestamp echoes,
+  unconditional aggregate writes, JSON-order daily-task echoes and provider-self
+  reads in sync. A mocked authenticated provider-entry regression succeeds and
+  verifies a clean second sync performs no HTTP writes while a changed study day
+  still updates aggregates. Four payload and four edition tests, 15 security
+  checks, 11 resilience checks and the provider-entry test passed. The final
+  compaction/provider run passed both tests; compaction spans 1,001 duplicate
+  rows and preserves distinct edits, owner/edition scopes, ordering, malformed
+  entries, deletion, in-flight, retried and failed rows. Final analysis clean
+  (50.8 seconds). The initial resilience-file compile failure was a dynamic-list
+  type inference issue, fixed before the successful 11-test follow-up.
+- Logs: `/home/safi/Documents/modulix-resumed-sync-tests.log`,
+  `modulix-resumed-sync-followup.log`, `modulix-sync-entry-test.log`,
+  `modulix-outbox-entry-tests.log` and `modulix-resumed-final-analysis.log`.
+- A narrow on-device query exposed an old pending queue with over 66,000 profile
+  and edition snapshots from before this session. Bounded exact-content
+  compaction removed 66,115 identical untried pending snapshots; eight pending
+  entries remained and normal sync drained the queue, including in-flight rows.
+  A subsequent untouched 20-second sample measured zero sync attempts and zero
+  task requests, status synced. This supersedes the earlier unresolved idle
+  observation below; it is not a long battery/network benchmark.
+- App-only connectivity simulation: created `qa_recovery_project_20261130` and
+  `qa_recovery_task_20261130` offline, verified two local dirty rows and no hosted
+  records; restored connectivity and verified hosted live records. Deleted the
+  temporary project/task offline, verified the cloud was unchanged while offline,
+  then restored connectivity and confirmed both empty-payload tombstones. Probe
+  restored to null. No user's original project/task was deleted.
+- SQLite v7 integrity_check returned ok, task dirty count zero and pending outbox
+  zero after recovery. A fresh private app backup contains the original four
+  projects, two tasks and two focus records. No private backup is in the repo.
+  A broad host database-copy attempt was rejected by automatic review; no copy
+  was made. Counts-only diagnostics on the phone supplied the required evidence.
+- Library → Anatomy → Embryology: video completion changed 0/4 → 1/4 → 0/4;
+  hosted `anatomy__v1` completion true then false; other edition remained
+  unmarked. QBank changed 0/10 → 1/10 and was restored; Notes state changed
+  0 → 1 and was restored. Final hosted video/QBank/Notes values confirm cleanup.
+- Notification and exact-alarm permissions granted. A real native alarm scheduled
+  15 seconds ahead delivered notification 2001 while Modulix was backgrounded.
+  Returned to Modulix and invoked its existing cancellation methods; notification
+  2001 was confirmed absent. This was not a locked-screen/Doze/process-kill test,
+  and notification metadata does not prove audible playback.
+- Legacy retries restored the old QA-inflated lifetime total after the prior QA
+  cleanup. After the queue drained, confirmed both QA focus log and credit absent,
+  real logs sum to 4,078 seconds and monthly total is 4,078. A guarded idempotent
+  correction removed only the known 82-second excess from lifetime total.
+- All CKPT-202 changes are source/live Dart updates, not included in the installed
+  CKPT-200 APK. No new APK, account deletion or backend migration was performed.
+- Final original-record comparison: five fingerprints unchanged; original project
+  `proj_1795657584849255_7114` is now archived, with a hosted update at 08:04 IST,
+  before this resumed QA flow. Preserve that intervening change; do not restore
+  old backup visibility over it. No original task/project was deleted by QA.
+
 ## November 30 verification and review refinement
 
 - CKPT-200 debug APK `1.39.0+144` was built November 29 and installed with

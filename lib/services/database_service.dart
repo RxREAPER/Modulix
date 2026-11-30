@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:collection/collection.dart';
 import 'dart:io';
 
 import 'dart:math' as math;
@@ -579,6 +580,67 @@ class DatabaseService {
       },
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
+  }
+
+  /// Collapse identical full snapshots left by older clients. Keep the newest
+  /// copy, every distinct value, and all in-flight/retried/failed operations.
+  /// Keyset pages and a bounded comparison cache avoid loading a large backlog.
+  Future<int> compactDuplicatePendingSnapshots() async {
+    final db = await database;
+    const equality = DeepCollectionEquality();
+    return db.transaction((txn) async {
+      final seen = <int, List<Map<String, dynamic>>>{};
+      var cached = 0;
+      var removed = 0;
+      int? cursorTime;
+      String? cursorId;
+      while (true) {
+        final rows = await txn.query('sync_outbox',
+            columns: ['id', 'table_name', 'payload', 'created_at'],
+            where:
+                "status = 'pending' AND retry_count = 0 AND operation = 'UPSERT' "
+                "AND table_name IN ('profiles','study_editions','daily_tasks')"
+                '${cursorTime == null ? '' : ' AND (created_at < ? OR (created_at = ? AND id < ?))'}',
+            whereArgs:
+                cursorTime == null ? null : [cursorTime, cursorTime, cursorId],
+            orderBy: 'created_at DESC, id DESC',
+            limit: 500);
+        if (rows.isEmpty) break;
+        final duplicateIds = <String>[];
+        for (final row in rows) {
+          try {
+            final decoded = jsonDecode(row['payload'].toString());
+            if (decoded is! Map<String, dynamic>) continue;
+            final content = Map<String, dynamic>.from(decoded)
+              ..remove('updated_at');
+            final snapshot = <String, dynamic>{
+              'table': row['table_name'],
+              'content': content,
+            };
+            final hash = equality.hash(snapshot);
+            final bucket = seen[hash];
+            if (bucket != null &&
+                bucket.any((entry) => equality.equals(entry, snapshot))) {
+              duplicateIds.add(row['id'].toString());
+            } else if (cached < 500) {
+              (seen[hash] ??= []).add(snapshot);
+              cached++;
+            }
+          } catch (_) {
+            // Malformed entries remain available to normal retry/DLQ handling.
+          }
+        }
+        if (duplicateIds.isNotEmpty) {
+          removed += await txn.delete('sync_outbox',
+              where:
+                  'id IN (${List.filled(duplicateIds.length, '?').join(',')})',
+              whereArgs: duplicateIds);
+        }
+        cursorTime = (rows.last['created_at'] as num).toInt();
+        cursorId = rows.last['id'].toString();
+      }
+      return removed;
+    });
   }
 
   /// Retrieves pending outbox mutations ordered chronologically (FIFO).

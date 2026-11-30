@@ -4,6 +4,13 @@ This ledger tracks every incremental change made during development. Every featu
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-202]` — Resume feature QA and recover quiet, provider-safe sync
+- **Category:** Quality / Sync / Data reliability
+- **Files:** `database_service.dart`, `sync_service.dart`, new `sync_payload_comparison.dart`; payload, provider-entry and outbox compaction regressions; working/backend/feature context and verification ledgers.
+- **Summary:** Compare profile/aggregate/daily-task contents before cloud writes; ignore transport timestamps and JSON key/set ordering. Read through the provider container when sync is triggered by a provider. Compact only identical pending untried profile/edition/daily UPSERT snapshots in bounded keyset pages, preserving distinct values, ownership, deletes and all retry/DLQ state. Continue non-destructive device QA and remove its temporary records.
+- **Verification:** Payload/edition/security tests passed 23 checks; resilience follow-up passed 11; provider-entry regression passed; final compaction/provider run passed 2 checks. Analysis clean (50.8 seconds). Live hot reload removed 66,115 identical legacy snapshots and the queue drained. Offline create/upload and delete/tombstone round trips passed on the phone and hosted cloud. Untouched 20-second sample: zero sync attempts/task requests. Detailed feature evidence and open boundaries are in `FEATURE_VERIFICATION.md`.
+- **Status:** Pending APK Build. Dart fixes applied to the running debug session; no new APK or backend deployment.
+
 ### `[CKPT-201]` — Useful project review and insights
 - **Category:** UI / Analytics
 - **Files:** `lib/models/project_analytics.dart`, `lib/screens/analytics/analytics_screen.dart`, `lib/screens/analytics/projects_analytics_page.dart`, two project analytics/widget regression files, working context, progress reference and verification/checkpoint ledgers.

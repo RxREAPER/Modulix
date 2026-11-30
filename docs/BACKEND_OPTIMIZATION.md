@@ -1,5 +1,18 @@
 # Backend optimization implementation
 
+## November 30 resumed verification
+
+CKPT-202 adds content comparisons for profiles, study aggregates and normalized
+daily tasks, and uses container reads when sync is triggered from a provider.
+A device check exposed over 66,000 legacy duplicate profile/edition snapshots.
+Bounded duplicate compaction removed 66,115 identical pending untried snapshots,
+preserving distinct edits and retry/DLQ/deletion state. The queue then drained.
+An untouched 20-second device sample showed zero sync attempts and zero task
+requests. Offline project/task creation uploaded on reconnect; offline deletion
+later produced hosted empty-payload tombstones. These are single-phone observations,
+not evidence for two-device conflicts or a long battery benchmark. The fixes are
+hot-reloaded Dart changes and are not in the existing APK yet.
+
 ## Data and synchronization
 
 App-state saves are serialized, errors propagate, and clearing waits for queued saves. Profile and active-edition changes are compared before outbox mutations are queued. Focus logs are committed before observers are notified.

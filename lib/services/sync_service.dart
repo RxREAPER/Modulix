@@ -20,6 +20,7 @@ import 'storage_service.dart';
 import 'task_sync_service.dart';
 import 'backend_metrics.dart';
 import 'edition_sync_comparison.dart';
+import 'sync_payload_comparison.dart';
 import '../providers/tasks_hub_provider.dart';
 
 import 'dart:io' show Platform;
@@ -358,6 +359,10 @@ class SyncService {
 
   /// Full bi-directional sync (pull remote changes, merge, push unified state)
   Future<bool> syncFull(dynamic ref, {bool forceFull = false}) async {
+    // Provider-triggered sync reads the triggering provider too. Reading through
+    // its own Ref creates a forbidden self-dependency; the container performs
+    // these imperative reads without adding provider dependency edges.
+    if (ref is Ref) ref = ref.container;
     final auth = AuthService.instance;
     if (!auth.isAuthenticated || auth.client == null) {
       statusNotifier.value = SyncStatus.idle;
@@ -460,8 +465,9 @@ class SyncService {
             ? (DateTime.tryParse(remoteUpdatedStr)?.millisecondsSinceEpoch ?? 0)
             : 0;
 
-        // If local preferences were modified more recently or equal, OR if we have pending profile mutations in outbox, push local to Supabase
-        if (hasLocalProfileOutbox || localProfileUpdatedMs >= remoteUpdatedMs) {
+        // Equal timestamps and equal values are clean, not another local edit.
+        if ((hasLocalProfileOutbox || localProfileUpdatedMs > remoteUpdatedMs) &&
+            syncFieldsDiffer(profileSyncFields(workingState), profileRes)) {
           await client.from('profiles').update({
             'doctor_name': workingState.doctorName,
             'display_name': workingState.publicDisplayName,
@@ -869,15 +875,20 @@ class SyncService {
           effectiveTotalSecs = math.max(totalSecs, remoteTotalSecs);
         }
 
-        await client.from('profiles').update({
+        final aggregateFields = <String, dynamic>{
           'total_study_secs': effectiveTotalSecs,
           'daily_study_secs': dailySecs,
           'weekly_study_secs': weeklySecs,
           'monthly_study_secs': monthlySecs,
           'last_study_day': dayKey,
           'last_study_month': monthKey,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        }).eq('id', userId);
+        };
+        if (syncFieldsDiffer(aggregateFields, profileRes ?? const {})) {
+          await client.from('profiles').update({
+            ...aggregateFields,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }).eq('id', userId);
+        }
       } catch (e) {
         debugPrint('[SyncService] Leaderboard stats aggregate update: $e');
       }
@@ -920,7 +931,7 @@ class SyncService {
         final remoteLastDate =
             remoteDailyRes['last_active_date']?.toString() ?? '';
 
-        final localTasks = dailyState.tasks;
+        final List<DailyDeskTask> localTasks = dailyState.tasks;
         final localCompleted = dailyState.completedIds;
 
         // Union of deleted tombstones to permanently prevent zombie task resurrection
@@ -971,17 +982,13 @@ class SyncService {
         final deletedJson = jsonEncode(boundedDeleted.toList());
         final histJson = jsonEncode(mergedDailyHist);
 
-        final localTasksJson =
-            jsonEncode(localTasks.map((t) => t.toMap()).toList());
-        final localCompletedJson = jsonEncode(localCompleted.toList());
-
-        if (tasksJson != jsonEncode(remoteTasksRaw) ||
-            completedJson != jsonEncode(remoteDailyRes['completed_ids']) ||
-            boundedDeleted.length != remoteDeletedIds.length ||
-            localTasksJson != tasksJson ||
-            localCompletedJson != completedJson) {
-          dailyTasksDirty = true;
-        }
+        dailyTasksDirty = dailyTasksNeedUpload(
+          tasks: taskMap.values.toList(),
+          completedIds: mergedCompleted,
+          deletedIds: boundedDeleted,
+          history: mergedDailyHist,
+          remote: remoteDailyRes,
+        );
 
         await prefs.setString('modulix_daily_tasks_v1', tasksJson);
         await prefs.setString('flowmd_daily_tasks_v2', tasksJson);
@@ -1070,6 +1077,9 @@ class SyncService {
 
   Future<void> _flushOutbox(SupabaseClient client, String userId) async {
     try {
+      final compacted =
+          await DatabaseService.instance.compactDuplicatePendingSnapshots();
+      BackendMetrics.add('outbox_duplicate_snapshots_removed', compacted);
       final pendingMutations =
           await DatabaseService.instance.getPendingOutboxMutations(limit: 50);
       if (pendingMutations.isEmpty) return;
@@ -1317,7 +1327,8 @@ class SyncService {
         dayStartHour: startHour,
       );
 
-      if (updated != current) {
+      if (syncFieldsDiffer(
+          profileSyncFields(updated), profileSyncFields(current))) {
         unawaited(StorageService.instance.save(updated));
         try {
           ref.read(appStateProvider.notifier).applySyncedState(updated);
