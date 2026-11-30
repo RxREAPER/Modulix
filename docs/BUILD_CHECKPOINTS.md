@@ -2,7 +2,30 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Pending Debug Build Manifest — 1.39.0+144
+
+Build target: debug universal APK. Preserve both rollout defines:
+`PROJECT_FOCUS_CLOUD_ENABLED=true` and `TASKS_CLOUD_SYNC_ENABLED=true`.
+
+- CKPT-201: project review and insight UI.
+- CKPT-202: provider-safe sync comparisons and bounded legacy outbox compaction.
+- CKPT-203: slower, subtler animated Home background.
+- CKPT-204: fit leaderboard podium during animation.
+- CKPT-205: remove synthetic ranked leaderboard rows and score writes.
+- CKPT-207: disclose 30 sample names in separate unranked strip.
+
+CKPT-206 is a hosted privilege migration and is already applied; it does not
+ship in the APK. Do not claim release readiness from this debug build: server
+score integrity and public profile privacy remain open.
+
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
+
+### `[CKPT-207]` — Add name-only community strip
+- **Category:** UI / Leaderboard
+- **Files:** `community_names_strip.dart`, leaderboard screen, strip widget test, context and verification notes.
+- **Summary:** Add 30 shuffled sample first names under a visible sample label in a separate, unranked horizontal strip without server records, scores or effects on genuine leaderboard data. Clarify scheduled reset copy.
+- **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. The strip layout test passed at 2x text; final analysis clean. Device check pending.
+- **Status:** Pending APK Build; device check pending.
 
 ### `[CKPT-206]` — Revoke unsafe whole-table client privileges
 - **Category:** Backend / Data safety

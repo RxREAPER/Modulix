@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; live Dart refinements through `CKPT-202`
+> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; later Dart refinements require a new build
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -68,6 +68,12 @@ identical pending untried snapshot UPSERTs with bounded memory while preserving
 distinct values and all retry/DLQ/deletion operations. It removed 66,115 identical
 snapshots on the QA phone; the queue subsequently drained. This is a live Dart
 update, not a new APK. See the verification ledger for exact integration evidence.
+
+CKPT-205 removes invented leaderboard standings, CKPT-206 revokes unsafe
+client TRUNCATE grants on six legacy tables, and CKPT-207 adds a visibly marked
+sample-name strip outside rankings. Eleven confirmed test profiles are hidden
+from the hosted leaderboard. Score integrity and public profile privacy are
+still release blockers; see the verification ledger before backend changes.
 
 ## Complete source map
 

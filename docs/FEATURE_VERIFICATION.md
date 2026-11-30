@@ -1,5 +1,22 @@
 # Feature logic and device verification
 
+## November 30 final leaderboard and checkpoint validation — CKPT-207
+
+- Final serialized Flutter suite passed **539 checks** with **12 production-backed
+  leaderboard/Realtime checks skipped**. Log:
+  `/home/safi/Documents/modulix-final-full-suite.log`. The full run included the
+  community strip before its heading was changed to explicitly say “Sample Study
+  Community”; the revised heading then passed the focused community, leaderboard
+  and podium run (11/11). Final `flutter analyze --no-pub` is clean.
+- The strip presents 30 shuffled, name-only sample entries in a separate
+  unranked area. Its visible heading identifies the names as samples. It has no
+  server data, scores, IDs or impact on leaderboard totals/ranks.
+- A debug APK build and install on Oppo CPH2691 is the next verification step;
+  device launch/screenshot has not yet been observed for CKPT-207. Hosted test
+  accounts remain hidden by reversible visibility changes, with their records
+  retained. The hosted leaderboard is still not release-ready: aggregate score
+  writes and broad profile visibility require a compatible backend/client design.
+
 Audit started 2026-11-29. This ledger distinguishes implementation review,
 automated tests, device observations and hosted checks. Feature ownership and
 contracts are in [features/README.md](features/README.md). No claim here establishes
@@ -24,13 +41,22 @@ that every possible feature/platform/account scenario has passed.
   tamper-resistant leaderboard; coordinated backend/client design and isolated
   verification remain release blockers. No schema change was deployed.
 - The current visible-profile SELECT policy applies to whole profile rows, which
-  include device and preference columns beyond leaderboard needs. Verify grants
-  for each API role and replace broad access with a minimal public projection in
+  include device and preference columns beyond leaderboard needs. Both client
+  roles have table SELECT; replace broad access with a minimal public projection in
   a backwards-compatible rollout; do not claim leaderboard privacy is complete.
 - Hosted migration `20261130074209` revoked TRUNCATE from `public`, `anon` and
   `authenticated` on the six legacy public tables. Queries confirmed zero
   effective TRUNCATE grants for client roles, unchanged SELECT access, and
   retained service-role TRUNCATE. Ordinary DML and RLS were not changed.
+- Post-migration security advisor still flags the authenticated executable
+  security-definer focus RPC and disabled leaked-password protection. RPC
+  ownership checks exist, but its counters and concurrency need further work.
+- Broad Flutter run passed 538 checks with 12 production-backed tests skipped
+  (`modulix-leaderboard-full-suite.log`). It began before the name strip was
+  added. The subsequent focused run passed 25 checks including strip layout,
+  leaderboard empty/outage handling, podium animation and Progress rules
+  (`modulix-community-rerun.log`). Its first attempt failed to compile a Dart
+  callback; that was corrected before the successful rerun.
 
 - After a cold launch of installed CKPT-200, Home showed existing records and
   Settings showed the persisted account as connected. This does not establish

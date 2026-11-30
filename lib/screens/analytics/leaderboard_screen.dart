@@ -7,6 +7,7 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/analytics/editorial_podium.dart';
+import '../../widgets/analytics/community_names_strip.dart';
 import '../../widgets/analytics/personal_standing_dock.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/profile/profile_customization.dart';
@@ -307,6 +308,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 28),
+                const CommunityNamesStrip(),
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -434,15 +438,15 @@ class _ResetReminderBanner extends StatelessWidget {
 
     switch (activeScale) {
       case LeaderboardScale.daily:
-        countdownText = 'Daily board resets at 5:00 AM India time';
+        countdownText = 'Scheduled daily reset: 5:00 AM India time';
         icon = Icons.access_time_rounded;
         break;
       case LeaderboardScale.weekly:
-        countdownText = 'Weekly board resets Monday at 5:00 AM India time';
+        countdownText = 'Scheduled weekly reset: Monday, 5:00 AM India time';
         icon = Icons.date_range_rounded;
         break;
       case LeaderboardScale.monthly:
-        countdownText = 'Monthly board resets on the 1st at 5:00 AM India time';
+        countdownText = 'Scheduled monthly reset: 1st, 5:00 AM India time';
         icon = Icons.calendar_month_rounded;
         break;
       case LeaderboardScale.yearly:

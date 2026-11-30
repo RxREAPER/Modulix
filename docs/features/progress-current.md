@@ -35,6 +35,10 @@ Production-backed leaderboard and presence tests are disabled until replaced by
 isolated fixtures. Hosted aggregate columns remain client-writable, so scores are
 not tamper-resistant and must not be described as verified.
 
+The separate name-only strip displays 30 fictional local names under a visible
+“Sample Study Community” label. It has no scores, IDs, server records or effect
+on leaderboard ranks and counts.
+
 ## Invariants and edge cases
 
 - Use completion timestamps for historical completions. Ignore future completion
