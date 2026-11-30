@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-200`; later Dart refinements require a new build
+> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-201–205` and `CKPT-207` from source commit `3ad80ae`; hosted-only `CKPT-206` is separate
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -57,7 +57,7 @@ Two local persistence mechanisms coexist intentionally:
 
 `SyncService` listens to auth changes, protects against account crossover by wiping local data on a different sign-in, puts profile/edition/daily-task mutations into `sync_outbox`, retries cloud mutations, marks poison entries failed after five retries, uses a single-active-device lease, and can consume Supabase Realtime events. Do not add a direct remote write from UI code: mutate the provider/service that owns local persistence so the outbox and conflict handling remain involved.
 
-`TaskSyncService` replicates Projects/Tasks through owner-scoped `task_records` with durable tombstones, revision-aware acknowledgements, paginated pulls and project-before-task apply. `TASKS_CLOUD_SYNC_ENABLED` and `PROJECT_FOCUS_CLOUD_ENABLED` are enabled in the installed CKPT-200 debug build. Preserve the active-device lock. Project focus totals use explicit log attribution and SQL grouping. The CKPT-201 review refinement is live in the debug session; the existing APK does not yet include it.
+`TaskSyncService` replicates Projects/Tasks through owner-scoped `task_records` with durable tombstones, revision-aware acknowledgements, paginated pulls and project-before-task apply. `TASKS_CLOUD_SYNC_ENABLED` and `PROJECT_FOCUS_CLOUD_ENABLED` are enabled in the installed debug build. Preserve the active-device lock. Project focus totals use explicit log attribution and SQL grouping. The CKPT-201 review refinement is included in the installed APK.
 
 `StorageService` serializes/coalesces app-state saves and propagates failures. `BackupService` validates sections and journals local state before restore; `RestoreJournal` recovers interrupted writes before providers/auth start. Recovery includes dirty/outbox state but excludes auth credentials. A pending recovery blocks sync. Explicit backup restore may intentionally restore task records otherwise protected by remote tombstones.
 
@@ -66,8 +66,8 @@ backlog. Sync compares profile, study aggregate and normalized daily-task values
 before writes; provider entry points use container reads. The dispatcher compacts
 identical pending untried snapshot UPSERTs with bounded memory while preserving
 distinct values and all retry/DLQ/deletion operations. It removed 66,115 identical
-snapshots on the QA phone; the queue subsequently drained. This is a live Dart
-update, not a new APK. See the verification ledger for exact integration evidence.
+snapshots on the QA phone; the queue subsequently drained. CKPT-202 is included
+in the installed debug APK. See the verification ledger for exact integration evidence.
 
 CKPT-205 removes invented leaderboard standings, CKPT-206 revokes unsafe
 client TRUNCATE grants on six legacy tables, and CKPT-207 adds a visibly marked
@@ -141,9 +141,9 @@ that Android's native Google certificate registration has also been repaired.
   `BACKEND_OPTIMIZATION.md`; deployed task/project sync migrations and OAuth
   fallback; feature references; automatic pause → break → resume; CKPT-201 review
   redesign; CKPT-202 sync/queue fixes and resumed device checks above.
-- Installed binary remains CKPT-200 `1.39.0+144`; CKPT-201/202 require a future
-  debug build for persistence beyond restarting the installed app. Retain both
-  cloud dart-defines. Latest short device idle sample is quiet and queue empty.
+- Installed binary is debug `1.39.0+144` from source commit `3ad80ae`, containing
+  CKPT-201–205 and CKPT-207. Both cloud dart-defines are enabled. CKPT-206 is a
+  hosted-only migration. Latest short device idle sample is quiet and queue empty.
 - Next priorities: investigate startup auth/sync readiness (mount can precede
   background Auth initialization); cold launch/session and process-kill recovery;
   audio playback and light/dark/settings checks; locked-screen timer delivery;

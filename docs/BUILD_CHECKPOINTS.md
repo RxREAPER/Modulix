@@ -24,8 +24,12 @@ score integrity and public profile privacy remain open.
 - ZIP integrity passed; package `com.modulix.app`, version `1.39.0+144`,
   debuggable manifest and v2 APK signature verified. Certificate SHA-256:
   `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
-- Installation/device launch pending: the Oppo was absent from `adb devices`
-  after the build. Preserve this state until the same device is available.
+- Installed on Oppo CPH2691 using `adb install -r` after confirming its current
+  package certificate matched. Launch reached `MainActivity`; Home displayed
+  existing study/task data. Home screenshot:
+  `/home/safi/Documents/modulix-ckpt207-device.png`.
+- The leaderboard screen itself was not checked after install: an active Android
+  call screen appeared during navigation, so device interaction stopped.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
@@ -33,8 +37,8 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Category:** UI / Leaderboard
 - **Files:** `community_names_strip.dart`, leaderboard screen, strip widget test, context and verification notes.
 - **Summary:** Add 30 shuffled sample first names under a visible sample label in a separate, unranked horizontal strip without server records, scores or effects on genuine leaderboard data. Clarify scheduled reset copy.
-- **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. The final visible sample heading passed the focused community/leaderboard/podium run (11/11); final analysis clean. APK verified; device install pending.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); device install pending.
+- **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. The final visible sample heading passed the focused community/leaderboard/podium run (11/11); final analysis clean. APK verified, installed and launched on Oppo CPH2691. Home showed existing data. Leaderboard navigation stopped when an active Android call screen appeared.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); leaderboard device check pending.
 
 ### `[CKPT-206]` — Revoke unsafe whole-table client privileges
 - **Category:** Backend / Data safety
@@ -47,36 +51,36 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Category:** Data integrity / UI / Quality
 - **Files:** leaderboard provider, models and screens; integrity and legacy server/presence tests; feature and verification notes.
 - **Summary:** Display only returned server entries, show unavailable ranks without inventing peers or positions, remove leaderboard-triggered aggregate writes, identify all-time totals and 05:00 India-time rollover. Disable tests targeting production pending isolated replacements. Hide ten positively identified seed profiles without deleting records.
-- **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. Current source had previously loaded by hot restart; phone showed genuine hosted profiles and corrected reset labels. APK verified; device install pending. Server score integrity remains an open release blocker; see verification ledger.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); no schema deployment.
+- **Verification:** Full Flutter suite passed 539 checks with 12 production-backed tests skipped. Before install, phone showed genuine hosted profiles and corrected reset labels; APK verified and installed with matching signature. Server score integrity remains an open release blocker; see verification ledger.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); no schema deployment.
 
 ### `[CKPT-204]` — Fit leaderboard podium contents during animation
 - **Category:** UI / Quality
 - **Files:** `lib/widgets/analytics/editorial_podium.dart`, `test/editorial_podium_layout_test.dart`, verification ledger.
 - **Summary:** Scale the trophy and rank badge down when the animated podium is too short, preventing a device-observed vertical overflow.
 - **Verification:** Focused widget test sampled the rise animation and passed; `flutter analyze --no-pub` passed. Device recheck pending after debug disconnection.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); device recheck pending.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); podium device recheck pending.
 
 ### `[CKPT-203]` — Soften Home's animated atmosphere
 - **Category:** UI
 - **Files:** `lib/screens/home/home_screen.dart`, `lib/widgets/animations/filmic_metal_mesh_background.dart`, app-shell and verification notes.
 - **Summary:** Blend Home's theme-reactive motion into the canvas and slow the animation and grain; retain the existing background elsewhere.
 - **Verification:** `flutter analyze --no-pub` passed. Hot reload succeeded on Oppo CPH2691. Visual assessment across themes remains pending.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); visual assessment across themes pending.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); visual assessment across themes pending.
 
 ### `[CKPT-202]` — Resume feature QA and recover quiet, provider-safe sync
 - **Category:** Quality / Sync / Data reliability
 - **Files:** `database_service.dart`, `sync_service.dart`, new `sync_payload_comparison.dart`; payload, provider-entry and outbox compaction regressions; working/backend/feature context and verification ledgers.
 - **Summary:** Compare profile/aggregate/daily-task contents before cloud writes; ignore transport timestamps and JSON key/set ordering. Read through the provider container when sync is triggered by a provider. Compact only identical pending untried profile/edition/daily UPSERT snapshots in bounded keyset pages, preserving distinct values, ownership, deletes and all retry/DLQ state. Continue non-destructive device QA and remove its temporary records.
 - **Verification:** Payload/edition/security tests passed 23 checks; resilience follow-up passed 11; provider-entry regression passed; final compaction/provider run passed 2 checks. Analysis clean (50.8 seconds). Live hot reload removed 66,115 identical legacy snapshots and the queue drained. Offline create/upload and delete/tombstone round trips passed on the phone and hosted cloud. Untouched 20-second sample: zero sync attempts/task requests. Detailed feature evidence and open boundaries are in `FEATURE_VERIFICATION.md`.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); no backend deployment.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); no backend deployment.
 
 ### `[CKPT-201]` — Useful project review and insights
 - **Category:** UI / Analytics
 - **Files:** `lib/models/project_analytics.dart`, `lib/screens/analytics/analytics_screen.dart`, `lib/screens/analytics/projects_analytics_page.dart`, two project analytics/widget regression files, working context, progress reference and verification/checkpoint ledgers.
 - **Summary:** Replace sparse project review rows with a useful overview, seven study-day activity chart and attention-ordered cards. Add project insights with task/focus/deadline metrics, next work, completed task titles and contextual timer/add/archive actions. Reuse existing typography, subject artwork and theme surfaces. Improve the Projects summary on Progress and handle empty projects and large text.
 - **Verification:** Analysis clean; final combined model/widget run passed 11/11 tests in 36 seconds, including large-text layout and archive. Updated the connected Oppo debug session through hot restart/reload; visually checked Progress, overview, empty/completed insights and temporary-project archive. Removed QA records and confirmed original cloud task/project fingerprints unchanged.
-- **Status:** ✅ Included in debug APK `1.39.0+144` (source commit `3ad80ae`); device install pending. No release.
+- **Status:** ✅ Included in and installed from debug APK `1.39.0+144` (source commit `3ad80ae`); no release.
 
 ### `[CKPT-200]` — Feature context, logic audit and automatic pause breaks
 - **Category:** Quality / Timer / Data reliability

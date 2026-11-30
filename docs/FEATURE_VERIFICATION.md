@@ -17,8 +17,11 @@
   `5c6f1124467b9bf5a15c1f188c7620fa348f2e6a5e6de1dc37e29162f113cebb`;
   signer certificate SHA-256:
   `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
-  Install and device launch/screenshot are pending because the phone was absent
-  from ADB after the build. Hosted test
+  `adb install -r` succeeded after matching the installed and new signing
+  certificates. The app launched to `MainActivity`, and Home showed existing
+  data. Screenshot: `/home/safi/Documents/modulix-ckpt207-device.png`. During
+  leaderboard navigation, an active Android call screen appeared, so the device
+  check stopped before confirming the strip on phone. Hosted test
   accounts remain hidden by reversible visibility changes, with their records
   retained. The hosted leaderboard is still not release-ready: aggregate score
   writes and broad profile visibility require a compatible backend/client design.
