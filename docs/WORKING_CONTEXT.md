@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-11-30 | **Release line:** `1.39.0+144` | **Installed debug build:** `CKPT-201–205` and `CKPT-207` from source commit `3ad80ae`; hosted-only `CKPT-206` is separate
+> **Reviewed:** 2026-12-04 | **Release line:** `1.39.0+144` | **Installed debug build:** source commit `05c99df`, including CKPT-208–210 UI; backend migrations CKPT-206 and CKPT-210–213 deployed separately
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -76,10 +76,10 @@ from the hosted leaderboard. CKPT-210 limits direct profile reads to owners and
 uses a public leaderboard projection. Score integrity remains a release blocker;
 see the verification ledger before further backend changes.
 
-CKPT-208 further softens the Home mesh and CKPT-209 wraps the reset text. Both
-were hot reloaded and checked on the phone, but are not in the installed APK.
-All five Home palettes were inspected, and Academic restored. CKPT-210 improves
-greeting contrast and is also pending the final APK. See the verification ledger.
+CKPT-208 further softens the Home mesh, CKPT-209 wraps the reset text and
+CKPT-210 improves greeting contrast. They are included in the installed debug
+APK. All five Home palettes were inspected in the live session and Academic was
+restored; an incoming-call overlay prevented the final post-install visual check.
 
 CKPT-211 deploys input checks and per-profile serialization for the focus RPC;
 CKPT-212 removes client TRIGGER privileges on six legacy tables. CKPT-213 makes
@@ -155,9 +155,10 @@ that Android's native Google certificate registration has also been repaired.
   `BACKEND_OPTIMIZATION.md`; deployed task/project sync migrations and OAuth
   fallback; feature references; automatic pause → break → resume; CKPT-201 review
   redesign; CKPT-202 sync/queue fixes and resumed device checks above.
-- Installed binary is debug `1.39.0+144` from source commit `3ad80ae`, containing
-  CKPT-201–205 and CKPT-207. Both cloud dart-defines are enabled. CKPT-206 is a
-  hosted-only migration. Latest short device idle sample is quiet and queue empty.
+- Installed binary is debug `1.39.0+144` from source commit `05c99df`, containing
+  CKPT-201–205 and CKPT-207–210 UI. Both cloud dart-defines are enabled. Hosted
+  migrations CKPT-206 and CKPT-210–213 are separate. The last short device idle
+  sample was quiet and queue empty; it predates the December 4 install.
 - Next priorities: investigate startup auth/sync readiness (mount can precede
   background Auth initialization); cold launch/session and process-kill recovery;
   audio playback and light/dark/settings checks; locked-screen timer delivery;

@@ -27,8 +27,10 @@
 - Final debug APK built from source commit `05c99df` with both cloud flags. ZIP,
   package/version and v2 signature checks passed; SHA-256
   `31f9e1187fd104ff71dc6e78512b2d95207f13b5c00948207dbde75b48e74b18`.
-  Final analysis passed. APK install and launch verification are pending because
-  Android reported an active call; existing installed app data was not touched.
+  Final analysis passed. After user asked to continue, `adb install -r` succeeded
+  on the Oppo and Android reported `MainActivity` resumed with version
+  `1.39.0+144`. An incoming-call overlay obscured the screen, so post-install
+  visual verification remains pending; call controls were untouched.
 
 ## December 4 post-migration phone check
 
