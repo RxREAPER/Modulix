@@ -1,5 +1,20 @@
 # Feature logic and device verification
 
+## December 4 focus credit hardening — CKPT-211
+
+- Hosted migration `20261204064123` validates session ID and duration, locks the
+  profile before the duplicate check and handles an insert conflict without
+  crediting twice. An isolated PGlite fixture checks invalid input, ownership,
+  sequential duplicate IDs and accumulation. PostgreSQL row locking is used for
+  concurrent calls, but a separate concurrent integration test remains pending.
+- Hosted rollback-only checks rejected negative, missing-ID and foreign-owner
+  calls. Anonymous execution remains denied. Sessions longer than 86400 seconds
+  or older clients omitting session IDs now receive an error from the RPC; normal
+  local log persistence/sync still runs separately. This changes legacy RPC
+  behavior and should be verified with representative older clients.
+- Direct authenticated profile aggregate writes remain permitted, and a device
+  can submit self-reported sessions. Score integrity remains a release blocker.
+
 ## November 30 privacy and theme follow-up — CKPT-210
 
 - Hosted migration `20261130095454` replaces public profile-row SELECT with

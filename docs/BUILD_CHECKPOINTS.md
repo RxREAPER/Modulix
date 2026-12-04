@@ -33,6 +33,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-211]` — Harden focus credit RPC
+- **Category:** Backend / Data integrity
+- **Files:** `supabase/migrations/20261204064123_harden_focus_credit.sql`, `tool/database_verification/focus_credit.mjs`, verification notes.
+- **Summary:** Serialize credits per profile and reject missing IDs and durations outside 1–86400 seconds before inserting the idempotency record. Preserve existing profile totals and offline sync.
+- **Verification:** Isolated PGlite fixture passed invalid input, foreign user, sequential duplicate and accumulation checks; concurrency was reasoned from row locking but not independently exercised. Hosted migration applied; transactional checks rejected negative, missing-ID and foreign-user requests; anonymous execute remains denied. Direct profile aggregate writes remain possible and score integrity is not complete. This RPC is not proof of real study.
+- **Status:** Backend migration deployed; no APK build required for this migration.
+
 ### `[CKPT-210]` — Restrict public profile access and improve Home contrast
 - **Category:** Security / UI
 - **Files:** `supabase/migrations/20261130095454_leaderboard_profile_privacy.sql`, `lib/screens/home/home_screen.dart`, verification notes.
