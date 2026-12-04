@@ -14,9 +14,16 @@
   mismatch fixture verified cutover rejection. A 102-profile / 10,000-log PGlite
   bundle measured 329 ms; this is not a production load benchmark. A hosted
   read-only preflight found five visible profiles and no score/log mismatches.
+- Hosted migration `20261204070721` applied. All four five-entry leaderboard
+  content digests matched before/after. Anonymous role saw zero profiles, five
+  leaderboard entries and no hidden standing; anon and authenticated roles lack
+  private schema access; a hidden account could read its own unchanged historic
+  total. Connected phone displayed the five entries after cutover. Its active
+  call indicator appeared, so further device interaction stopped.
 - Focus durations remain client-reported; this design prevents editing profile
   counters from changing standings, not fabrication of time logs or proof of
-  actual study. Hosted migration and integration verification are pending.
+  actual study. A real-device offline/online scoring round trip, real concurrency
+  checks and production load measurements remain pending.
 
 ## December 4 post-migration phone check
 

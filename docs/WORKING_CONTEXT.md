@@ -82,10 +82,12 @@ All five Home palettes were inspected, and Academic restored. CKPT-210 improves
 greeting contrast and is also pending the final APK. See the verification ledger.
 
 CKPT-211 deploys input checks and per-profile serialization for the focus RPC;
-CKPT-212 removes client TRIGGER privileges on six legacy tables. Direct profile
-counter updates and client-supplied session claims still permit score tampering.
-Do not revoke aggregate writes without a tested offline, deletion and legacy-client
-replacement. The user requested the debug build as the last step after this work.
+CKPT-212 removes client TRIGGER privileges on six legacy tables. CKPT-213 makes
+leaderboard scores derive from synced time logs and a protected historical offset,
+so direct profile counter updates do not change standings. Study sessions remain
+client-reported and can be fabricated; a real-device offline/online score round
+trip and concurrency/load checks remain pending. The user requested the debug
+build as the last step after this work.
 
 ## Complete source map
 

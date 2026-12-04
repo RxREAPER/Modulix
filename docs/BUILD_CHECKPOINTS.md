@@ -2,6 +2,16 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Pending debug build manifest — December 4
+
+- CKPT-208: slower and softer Home background.
+- CKPT-209: wrap the leaderboard reset schedule.
+- CKPT-210: theme-aware Home greeting contrast (privacy migration already deployed).
+- CKPT-211–213: backend migrations already deployed; no APK content for those SQL changes.
+- Build debug `1.39.0+144` with `PROJECT_FOCUS_CLOUD_ENABLED=true` and
+  `TASKS_CLOUD_SYNC_ENABLED=true`. Verify APK integrity/signature and install
+  with `adb install -r` when the phone is free.
+
 ## Debug Build Manifest — 1.39.0+144
 
 Built from source commit `3ad80ae`. Build target: debug universal APK. Both
@@ -35,10 +45,10 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 
 ### `[CKPT-213]` — Calculate leaderboard from synced sessions
 - **Category:** Backend / Leaderboard integrity
-- **Files:** `supabase/migrations/20261204065926_leaderboard_from_synced_sessions.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.
+- **Files:** `supabase/migrations/20261204070721_leaderboard_from_synced_sessions.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.
 - **Summary:** Prepare a leaderboard projection from synced online/offline time logs, separate from client-editable profile counters. Preserve legacy differences in a private baseline, clear it with cleared history, and abort cutover if visible totals disagree with logs. Study sessions remain device-reported.
 - **Verification:** Isolated PGlite checks passed for historical baseline, direct profile edits, offline and online uploads, idempotent upsert, hidden/owner/anonymous privacy, future/negative logs, expired daily offset and clearing; mismatch guard rejected an inconsistent visible profile. Synthetic 102-profile/10,000-log bundle took 329 ms on local PGlite. No real concurrency/load test. Hosted preflight found five visible profiles and zero period/lifetime mismatches.
-- **Status:** Prepared for hosted migration; no production deployment yet.
+- **Status:** Hosted migration `20261204070721` applied. All four five-entry leaderboard content digests matched before/after; anonymous profile access remained zero, private schema inaccessible, hidden standing null, and a hidden account's own historic total was preserved. Connected phone loaded five rows. Focus durations remain self-reported; separate real-device offline/online scoring round trip and concurrency/load tests remain pending.
 
 ### `[CKPT-212]` — Restrict legacy table trigger privileges
 - **Category:** Backend / Security
