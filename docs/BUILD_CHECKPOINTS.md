@@ -2,6 +2,17 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Debug build manifest — December 5 focus redesign
+
+- Source commit `96bde29`; includes CKPT-218–219, the redesigned setup and
+  simplified ambient page, requested icons and attribution. Both cloud flags on.
+- Debug `1.39.0+144`, 250,472,932 bytes; SHA-256
+  `106e56bcca4be3ddd3f9957a79f20bdcfd16ee88f3e24bded42fb8fa8cd4bb57`.
+  ZIP integrity and signature passed; signer SHA-256
+  `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
+- Device was not visible to ADB after build; install and installed-device check
+  pending. The redesigned UI and icons were previously inspected via hot reload.
+
 ## Debug build manifest — December 4 focus update
 
 - Source commit `382b62b`; CKPT-215–217, including leaderboard wording, focus
@@ -69,14 +80,14 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/screens/timer/focus_timer_screen.dart`, `lib/screens/settings/about_screen.dart`, `assets/icons/focus_setup/`, `pubspec.yaml`, ambient widget tests.
 - **Summary:** Replace the crowded ambient list with categorized tap-to-select cards, a fixed volume control, and optional quick mixes and per-sound adjustments. Apply the requested Flaticon Pomodoro, timer and coffee-break icons to session setup, with author attribution in About.
 - **Verification:** Ambient and theme widget tests passed 14; Flutter analysis passed. Hot reload displayed the simplified ambient layout, category switching, and requested setup icons on the Oppo, preserving its existing mix. Installed-device check pending.
-- **Status:** ⏳ Pending APK Build
+- **Status:** ✅ Included in debug build from `96bde29`; install pending.
 
 ### `[CKPT-218]` — Redesign session setup controls
 - **Category:** UI / Focus timer
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`, focus verification notes.
 - **Summary:** Replace the old stacked mode selectors and two-column steppers with a new target card, side-by-side mode cards and labeled rhythm controls; keep the existing provider actions and target picker. Distinguish a chosen target from a timer mode being ready.
 - **Verification:** `flutter analyze --no-pub` passed; focused timer/audio tests passed 42. Hot reload on Oppo showed the new sheet; count-up and Pomodoro mode changes worked, target placeholder stayed accurate, and focus increment/decrement returned 25 → 26 → 25 minutes. Final APK pending.
-- **Status:** ⏳ Pending APK Build
+- **Status:** ✅ Included in debug build from `96bde29`; install pending.
 
 ### `[CKPT-217]` — Shorten session setup guidance
 - **Category:** UI / Copy

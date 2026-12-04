@@ -1,5 +1,17 @@
 # Feature logic and device verification
 
+## December 5 redesigned focus debug build
+
+- Debug APK built from `96bde29` with both cloud flags. ZIP and signature checks
+  passed; SHA-256 `106e56bcca4be3ddd3f9957a79f20bdcfd16ee88f3e24bded42fb8fa8cd4bb57`.
+  Device was not visible to ADB; installation remains pending.
+- A temporary timer showed center focus time 24:57 while the Total Break subtitle
+  advanced to 00:00:13. Reset succeeded and no temporary QA focus log was present.
+- The phone previously showed the redesigned setup, chosen icons and simplified
+  ambient page via hot reload. A rain track registered an Android stream, but
+  listening feedback on its loop point remains pending. Individual loop listening
+  and battery-exemption enable/disable transitions have not been confirmed.
+
 ## December 4 simplified ambient page and icons — CKPT-219
 
 - Replaced the ambient page with categorized sound cards, a persistent overall
