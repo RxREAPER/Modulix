@@ -1,5 +1,23 @@
 # Feature logic and device verification
 
+## December 4 session-derived leaderboard — CKPT-213
+
+- User selected counting online and offline sessions. The prepared migration
+  derives public standings from synced logs and a private one-time historical
+  offset rather than editable profile counters. The migration locks both source
+  tables and refuses cutover if visible accounts' daily, weekly, monthly or
+  lifetime profile totals disagree with their synced logs. It preserves hidden
+  legacy differences and clears their offset when study history is cleared.
+- Isolated PGlite checks passed baseline retention, profile-counter tampering,
+  online/offline inserts, duplicate upsert, owner/anonymous/hidden privacy,
+  future/negative values, daily offset expiration and clearing. A separate
+  mismatch fixture verified cutover rejection. A 102-profile / 10,000-log PGlite
+  bundle measured 329 ms; this is not a production load benchmark. A hosted
+  read-only preflight found five visible profiles and no score/log mismatches.
+- Focus durations remain client-reported; this design prevents editing profile
+  counters from changing standings, not fabrication of time logs or proof of
+  actual study. Hosted migration and integration verification are pending.
+
 ## December 4 post-migration phone check
 
 - The connected Oppo launched the installed debug app, retained its signed-in

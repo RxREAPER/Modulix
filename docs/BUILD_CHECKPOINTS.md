@@ -33,6 +33,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-213]` — Calculate leaderboard from synced sessions
+- **Category:** Backend / Leaderboard integrity
+- **Files:** `supabase/migrations/20261204065926_leaderboard_from_synced_sessions.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.
+- **Summary:** Prepare a leaderboard projection from synced online/offline time logs, separate from client-editable profile counters. Preserve legacy differences in a private baseline, clear it with cleared history, and abort cutover if visible totals disagree with logs. Study sessions remain device-reported.
+- **Verification:** Isolated PGlite checks passed for historical baseline, direct profile edits, offline and online uploads, idempotent upsert, hidden/owner/anonymous privacy, future/negative logs, expired daily offset and clearing; mismatch guard rejected an inconsistent visible profile. Synthetic 102-profile/10,000-log bundle took 329 ms on local PGlite. No real concurrency/load test. Hosted preflight found five visible profiles and zero period/lifetime mismatches.
+- **Status:** Prepared for hosted migration; no production deployment yet.
+
 ### `[CKPT-212]` — Restrict legacy table trigger privileges
 - **Category:** Backend / Security
 - **Files:** `supabase/migrations/20261204064437_restrict_legacy_trigger_privileges.sql`, verification notes.
