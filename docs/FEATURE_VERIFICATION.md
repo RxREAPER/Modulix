@@ -4,7 +4,9 @@
 
 - The connected Oppo launched the installed debug app, retained its signed-in
   session and loaded five visible server leaderboard rows through the deployed
-  privacy projection. This was a read-only navigation check; no focus sessions
+  privacy projection. Settings also displayed Account & Sync as Connected. This
+  is a status observation, not proof of a full sync cycle. This was a read-only
+  navigation check; no focus sessions
   or profile values were created or changed. The installed APK still precedes
   CKPT-208–210; their Dart UI changes require the final debug build.
 
