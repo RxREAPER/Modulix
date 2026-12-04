@@ -52,6 +52,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-217]` — Shorten session setup guidance
+- **Category:** UI / Copy
+- **Files:** `lib/screens/timer/focus_timer_screen.dart`.
+- **Summary:** Shorten the setup introduction and target hint after the installed build showed wrapping and truncation on the Oppo.
+- **Verification:** `flutter analyze --no-pub` passed; final APK/device recheck pending.
+- **Status:** ⏳ Pending APK Build
+
 ### `[CKPT-216]` — Focus timer, audio and setup improvements
 - **Category:** Feature / UI / Audio
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`, `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/services/ambient_audio_service.dart`, `lib/providers/focus_timer_provider.dart`, `lib/models/timer_theme.dart`, `assets/audio/seamless/`, `tool/audio/prepare_ambient_loops.sh`, `pubspec.yaml`, `pubspec.lock`, relevant tests and feature notes.

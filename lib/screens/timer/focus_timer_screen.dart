@@ -1110,7 +1110,7 @@ class _SessionConfigSheet extends ConsumerWidget {
                               color: ink),
                         ),
                         Text(
-                          'Choose what to study and how to time it',
+                          'Choose your target and timer',
                           style: TextStyle(fontSize: 12, color: secondary),
                         ),
                       ],
@@ -1214,7 +1214,7 @@ class _SessionConfigSheet extends ConsumerWidget {
                                     ? (timer.chapterName.isNotEmpty
                                         ? '${timer.chapterName} · ${timer.topicTitle}'
                                         : timer.topicTitle)
-                                    : 'Choose a task or a topic from your library',
+                                    : 'Choose a task or topic',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
