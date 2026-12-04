@@ -156,12 +156,11 @@ that Android's native Google certificate registration has also been repaired.
   `BACKEND_OPTIMIZATION.md`; deployed task/project sync migrations and OAuth
   fallback; feature references; automatic pause → break → resume; CKPT-201 review
   redesign; CKPT-202 sync/queue fixes and resumed device checks above.
-- Installed binary is debug `1.39.0+144` from source commit `05c99df`, containing
-  CKPT-201–205 and CKPT-207–210 UI. Both cloud dart-defines are enabled. Hosted
-  migrations CKPT-206 and CKPT-210–213 are separate. The last short device idle
-  sample was quiet and queue empty; it predates the December 4 install.
+- Installed binary is debug `1.39.0+144` from source commit `382b62b`, with
+  CKPT-215–217; both cloud dart-defines are enabled. Hosted migrations through
+  CKPT-214 are separate. The last short device idle sample predates this install.
 - CKPT-218/219 redesign and requested icons are in debug APK source `96bde29` (SHA-256 `106e56bcca4be3ddd3f9957a79f20bdcfd16ee88f3e24bded42fb8fa8cd4bb57`); device disconnected before installation. Previous APK installed `382b62b`. See `FEATURE_VERIFICATION.md` for checks and open listening/battery tests.
-- Latest checks: offline and online focus logs synced exactly once into the leaderboard; temporary records were removed. Force-stop/relaunch restored an active timer. CKPT-215 corrects leaderboard boundary wording and is pending an APK build. Audible playback, two-device takeover, isolated-account switching, long-term Doze and production load remain unverified.
+- Latest checks: offline and online focus logs synced exactly once into the leaderboard; temporary records were removed. Force-stop/relaunch restored an active timer. CKPT-215 leaderboard wording is included in the installed APK. Audible playback, two-device takeover, isolated-account switching, long-term Doze and production load remain unverified.
 - Next priorities: investigate startup auth/sync readiness (mount can precede
   background Auth initialization); cold launch/session and process-kill recovery;
   audio playback and light/dark/settings checks; locked-screen timer delivery;

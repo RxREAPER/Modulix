@@ -108,7 +108,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** `lib/screens/analytics/leaderboard_screen.dart`, progress and verification context.
 - **Summary:** Describe daily, weekly and monthly boundaries using each member’s configured study-day start in India time; allow text to wrap.
 - **Verification:** `flutter analyze --no-pub` passed; hot reload succeeded and the weekly text wrapped correctly on the connected Oppo.
-- **Status:** ⏳ Pending APK Build; live debug session only.
+- **Status:** ✅ Included in installed debug build from `382b62b`.
 
 ### `[CKPT-214]` — Optimize leaderboard period calculations
 - **Category:** Backend / Performance
