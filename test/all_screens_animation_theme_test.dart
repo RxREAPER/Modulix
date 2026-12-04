@@ -125,11 +125,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Ambient sounds'), findsOneWidget);
-      expect(find.text('Overall volume'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsWidgets);
-      await tester.scrollUntilVisible(find.text('Forest Canopy'), 200,
-          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Find your focus'), findsOneWidget);
+      expect(find.text('Volume'), findsOneWidget);
+      await tester.tap(find.text('Nature'));
+      await tester.pumpAndSettle();
       expect(find.text('Forest Canopy'), findsOneWidget);
       expect(find.byIcon(Icons.forest_rounded), findsOneWidget);
     });

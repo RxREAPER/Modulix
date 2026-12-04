@@ -64,6 +64,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-219]` — Simplify ambient sounds and apply requested icons
+- **Category:** UI / Focus timer
+- **Files:** `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/screens/timer/focus_timer_screen.dart`, `lib/screens/settings/about_screen.dart`, `assets/icons/focus_setup/`, `pubspec.yaml`, ambient widget tests.
+- **Summary:** Replace the crowded ambient list with categorized tap-to-select cards, a fixed volume control, and optional quick mixes and per-sound adjustments. Apply the requested Flaticon Pomodoro, timer and coffee-break icons to session setup, with author attribution in About.
+- **Verification:** Ambient and theme widget tests passed 14; Flutter analysis passed. Hot reload displayed the simplified ambient layout, category switching, and requested setup icons on the Oppo, preserving its existing mix. Installed-device check pending.
+- **Status:** ⏳ Pending APK Build
+
 ### `[CKPT-218]` — Redesign session setup controls
 - **Category:** UI / Focus timer
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`, focus verification notes.

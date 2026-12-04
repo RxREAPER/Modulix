@@ -118,6 +118,7 @@ class AmbientSoundSheet extends StatefulWidget {
 
 class _AmbientSoundSheetState extends State<AmbientSoundSheet> {
   final AmbientAudioService _service = AmbientAudioService.instance;
+  AmbientCategory _category = AmbientCategory.weather;
 
   @override
   void initState() {
@@ -145,206 +146,343 @@ class _AmbientSoundSheetState extends State<AmbientSoundSheet> {
     final accent = AppTheme.primaryBlue;
     final ink = AppTheme.inkForeground;
     final muted = AppTheme.mutedText;
+    final line = AppTheme.borderLight;
+    final surface = AppTheme.cardWhite;
     final active = _service.activeTrackIds;
+    final sounds =
+        kAmbientSounds.where((sound) => sound.category == _category).toList();
+    String categoryName(AmbientCategory category) => switch (category) {
+          AmbientCategory.weather => 'Weather',
+          AmbientCategory.nature => 'Nature',
+          AmbientCategory.focus => 'Focus',
+        };
+
     return Container(
       height: MediaQuery.sizeOf(context).height * .86,
       decoration: BoxDecoration(
           color: AppTheme.paperBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30))),
       child: SafeArea(
           top: false,
-          child: Column(children: [
-            const SizedBox(height: 12),
-            Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: AppTheme.borderLight,
-                    borderRadius: BorderRadius.circular(4))),
-            Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 12, 8),
-                child: Row(children: [
-                  Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                          color: accent.withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(15)),
-                      child: SoundHumIcon(
-                          isActive: _service.isPlaying,
-                          color: accent,
-                          size: 21)),
-                  const SizedBox(width: 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: Column(children: [
+              Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: line, borderRadius: BorderRadius.circular(4))),
+              const SizedBox(height: 16),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text('YOUR SOUND SPACE',
+                          style: TextStyle(
+                              color: accent,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 10,
+                              letterSpacing: 1.3)),
+                      const SizedBox(height: 4),
+                      Text('Find your focus',
+                          style: TextStyle(
+                              color: ink,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.5)),
+                      const SizedBox(height: 3),
+                      Text('Choose a sound, or layer a few.',
+                          style: TextStyle(color: muted, fontSize: 12)),
+                    ])),
+                IconButton.filledTonal(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded, size: 19)),
+              ]),
+              const SizedBox(height: 20),
+              Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: line)),
+                  child: Row(children: [
+                    for (final category in AmbientCategory.values)
+                      Expanded(
+                          child: Semantics(
+                              button: true,
+                              selected: category == _category,
+                              child: InkWell(
+                                  onTap: () =>
+                                      setState(() => _category = category),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 160),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 11),
+                                      decoration: BoxDecoration(
+                                          color: category == _category
+                                              ? accent.withValues(alpha: .13)
+                                              : Colors.transparent,
+                                          borderRadius:
+                                              BorderRadius.circular(12)),
+                                      child: Text(categoryName(category),
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                              color: category == _category
+                                                  ? accent
+                                                  : muted,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800)))))),
+                  ])),
+              const SizedBox(height: 16),
+              Expanded(
+                  child: ListView(padding: EdgeInsets.zero, children: [
+                Row(children: [
                   Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text('Ambient sounds',
-                            style: TextStyle(
-                                color: ink,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800)),
-                        Text(
-                            active.isEmpty
-                                ? 'Choose sounds for your focus session'
-                                : '${active.length} sound${active.length == 1 ? '' : 's'} in your mix',
-                            style: TextStyle(color: muted, fontSize: 12)),
-                      ])),
-                  IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(Icons.close_rounded, color: ink)),
-                ])),
-            Expanded(
-                child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                    children: [
-                  Text('QUICK MIXES',
-                      style: TextStyle(
-                          color: muted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1)),
-                  const SizedBox(height: 9),
-                  SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(children: [
-                        for (final preset in kAmbientPresets)
-                          Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(preset.name),
-                                avatar: Icon(preset.icon, size: 17),
-                                selected: _service.activePresetId == preset.id,
-                                onSelected: (_) async {
-                                  await _service.applyPreset(preset);
-                                  widget.onSelectSound?.call(_service.activeId);
-                                },
-                              )),
-                      ])),
-                  const SizedBox(height: 18),
+                      child: Text(categoryName(_category),
+                          style: TextStyle(
+                              color: ink,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800))),
+                  Text(
+                      active.isEmpty
+                          ? 'Tap to play'
+                          : '${active.length} selected',
+                      style: TextStyle(color: muted, fontSize: 11)),
+                ]),
+                const SizedBox(height: 10),
+                LayoutBuilder(builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 300 &&
+                          MediaQuery.textScalerOf(context).scale(1) < 1.5
+                      ? 2
+                      : 1;
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * 10) / columns;
+                  return Wrap(spacing: 10, runSpacing: 10, children: [
+                    for (final sound in sounds)
+                      SizedBox(
+                          width: width,
+                          child: Semantics(
+                              button: true,
+                              selected: active.contains(sound.id),
+                              label:
+                                  '${sound.label}, ${active.contains(sound.id) ? 'selected' : 'not selected'}',
+                              child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                      onTap: () => _toggle(sound.id),
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 160),
+                                          constraints: const BoxConstraints(
+                                              minHeight: 108),
+                                          padding: const EdgeInsets.all(14),
+                                          decoration: BoxDecoration(
+                                              color: active.contains(sound.id)
+                                                  ? accent.withValues(
+                                                      alpha: .10)
+                                                  : surface,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                  color:
+                                                      active.contains(sound.id)
+                                                          ? accent
+                                                          : line,
+                                                  width:
+                                                      active.contains(sound.id)
+                                                          ? 1.5
+                                                          : 1)),
+                                          child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(children: [
+                                                  Container(
+                                                      width: 34,
+                                                      height: 34,
+                                                      decoration: BoxDecoration(
+                                                          color:
+                                                              accent.withValues(
+                                                                  alpha: .11),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(
+                                                                      11)),
+                                                      child: Icon(sound.icon,
+                                                          color: accent,
+                                                          size: 18)),
+                                                  const Spacer(),
+                                                  Icon(
+                                                      active.contains(sound.id)
+                                                          ? Icons
+                                                              .check_circle_rounded
+                                                          : Icons
+                                                              .add_circle_outline_rounded,
+                                                      color: active.contains(
+                                                              sound.id)
+                                                          ? accent
+                                                          : muted,
+                                                      size: 20)
+                                                ]),
+                                                const SizedBox(height: 10),
+                                                Text(sound.label,
+                                                    style: TextStyle(
+                                                        color: ink,
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w800)),
+                                                const SizedBox(height: 2),
+                                                Text(sound.subtitle,
+                                                    style: TextStyle(
+                                                        color: muted,
+                                                        fontSize: 10.5),
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis),
+                                              ])))))),
+                  ]);
+                }),
+                const SizedBox(height: 16),
+                Container(
+                    decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: line)),
+                    child: Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: Material(
+                            color: Colors.transparent,
+                            child: ExpansionTile(
+                                title: Text('Explore quick mixes',
+                                    style: TextStyle(
+                                        color: ink,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800)),
+                                subtitle: Text('Ready-made combinations',
+                                    style:
+                                        TextStyle(color: muted, fontSize: 11)),
+                                leading: Icon(Icons.auto_awesome_outlined,
+                                    color: accent),
+                                children: [
+                                  for (final preset in kAmbientPresets)
+                                    ListTile(
+                                        leading:
+                                            Icon(preset.icon, color: accent),
+                                        title: Text(preset.name),
+                                        trailing:
+                                            _service.activePresetId == preset.id
+                                                ? Icon(Icons.check_rounded,
+                                                    color: accent)
+                                                : null,
+                                        onTap: () async {
+                                          await _service.applyPreset(preset);
+                                          widget.onSelectSound
+                                              ?.call(_service.activeId);
+                                        }),
+                                ])))),
+                if (active.isNotEmpty) ...[
+                  const SizedBox(height: 10),
                   Container(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 12, 4),
                       decoration: BoxDecoration(
-                          color: AppTheme.cardWhite,
+                          color: surface,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppTheme.borderLight)),
-                      child: Column(children: [
-                        Row(children: [
-                          Icon(Icons.volume_up_rounded,
-                              color: accent, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: Text('Overall volume',
-                                  style: TextStyle(
-                                      color: ink,
-                                      fontWeight: FontWeight.w800))),
-                          Text('${(_service.masterVolume * 100).round()}%',
-                              style: TextStyle(color: muted)),
-                          IconButton(
-                              tooltip: _service.isMuted
-                                  ? 'Unmute sounds'
-                                  : 'Mute sounds',
-                              onPressed:
-                                  active.isEmpty ? null : _service.toggleMute,
-                              icon: Icon(_service.isMuted
-                                  ? Icons.volume_off_rounded
-                                  : Icons.volume_up_outlined)),
-                        ]),
-                        Slider(
-                            value: _service.masterVolume,
-                            onChanged: _service.setMasterVolume,
-                            activeColor: accent,
-                            semanticFormatterCallback: (value) =>
-                                'Overall volume ${(value * 100).round()} percent'),
-                      ])),
-                  const SizedBox(height: 20),
-                  Row(children: [
-                    Expanded(
-                        child: Text('SOUNDS',
-                            style: TextStyle(
-                                color: muted,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1))),
-                    if (active.isNotEmpty)
-                      TextButton(
-                          onPressed: () async {
-                            await _service.clearAll();
-                            widget.onSelectSound?.call('none');
-                          },
-                          child: const Text('Clear mix'))
-                  ]),
-                  for (final category in AmbientCategory.values) ...[
-                    Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 8),
-                        child: Text(
-                            switch (category) {
-                              AmbientCategory.weather => 'Weather',
-                              AmbientCategory.nature => 'Nature',
-                              AmbientCategory.focus => 'Focus',
+                          border: Border.all(color: line)),
+                      child: Theme(
+                          data: Theme.of(context)
+                              .copyWith(dividerColor: Colors.transparent),
+                          child: Material(
+                              color: Colors.transparent,
+                              child: ExpansionTile(
+                                  title: Text('Adjust individual sounds',
+                                      style: TextStyle(
+                                          color: ink,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800)),
+                                  leading:
+                                      Icon(Icons.tune_rounded, color: accent),
+                                  children: [
+                                    for (final sound in kAmbientSounds
+                                        .where((s) => active.contains(s.id)))
+                                      Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14),
+                                          child: Row(children: [
+                                            SizedBox(
+                                                width: 100,
+                                                child: Text(sound.label,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                        color: ink,
+                                                        fontSize: 11))),
+                                            Expanded(
+                                                child: Slider(
+                                                    value:
+                                                        _service.getTrackVolume(
+                                                            sound.id),
+                                                    activeColor: accent,
+                                                    onChanged: (v) =>
+                                                        _service.setTrackVolume(
+                                                            sound.id, v),
+                                                    semanticFormatterCallback:
+                                                        (v) =>
+                                                            '${sound.label} volume ${(v * 100).round()} percent')),
+                                          ])),
+                                  ])))),
+                ],
+                const SizedBox(height: 12),
+              ])),
+              Container(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 10, 4),
+                  decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: line)),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Row(children: [
+                      Icon(Icons.volume_up_rounded, color: accent, size: 19),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Text('Volume',
+                              style: TextStyle(
+                                  color: ink,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13))),
+                      if (active.isNotEmpty)
+                        TextButton(
+                            onPressed: () async {
+                              await _service.clearAll();
+                              widget.onSelectSound?.call('none');
                             },
-                            style: TextStyle(
-                                color: ink,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800))),
-                    for (final sound
-                        in kAmbientSounds.where((s) => s.category == category))
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Container(
-                              decoration: BoxDecoration(
-                                  color: AppTheme.cardWhite,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                      color: active.contains(sound.id)
-                                          ? accent
-                                          : AppTheme.borderLight)),
-                              child: Column(children: [
-                                Material(
-                                    color: Colors.transparent,
-                                    child: SwitchListTile.adaptive(
-                                        value: active.contains(sound.id),
-                                        onChanged: (_) => _toggle(sound.id),
-                                        secondary: Icon(sound.icon,
-                                            color: active.contains(sound.id)
-                                                ? accent
-                                                : muted),
-                                        title: Text(sound.label,
-                                            style: TextStyle(
-                                                color: ink,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700)),
-                                        subtitle: Text(sound.subtitle,
-                                            style: TextStyle(
-                                                color: muted, fontSize: 12)),
-                                        activeTrackColor: accent)),
-                                if (active.contains(sound.id))
-                                  Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          16, 0, 16, 4),
-                                      child: Row(children: [
-                                        Icon(Icons.volume_down_rounded,
-                                            size: 18, color: muted),
-                                        Expanded(
-                                            child: Slider(
-                                                value: _service
-                                                    .getTrackVolume(sound.id),
-                                                onChanged: (value) =>
-                                                    _service.setTrackVolume(
-                                                        sound.id, value),
-                                                activeColor: accent,
-                                                semanticFormatterCallback:
-                                                    (value) =>
-                                                        '${sound.label} volume ${(value * 100).round()} percent')),
-                                        Text(
-                                            '${(_service.getTrackVolume(sound.id) * 100).round()}%',
-                                            style: TextStyle(
-                                                color: muted, fontSize: 12)),
-                                      ])),
-                              ]))),
-                  ],
-                ])),
-          ])),
+                            child: const Text('Clear')),
+                      IconButton(
+                          tooltip: _service.isMuted
+                              ? 'Unmute sounds'
+                              : 'Mute sounds',
+                          onPressed:
+                              active.isEmpty ? null : _service.toggleMute,
+                          icon: Icon(
+                              _service.isMuted
+                                  ? Icons.volume_off_rounded
+                                  : Icons.volume_up_outlined,
+                              size: 20)),
+                    ]),
+                    Slider(
+                        value: _service.masterVolume,
+                        onChanged: _service.setMasterVolume,
+                        activeColor: accent,
+                        semanticFormatterCallback: (v) =>
+                            'Volume ${(v * 100).round()} percent'),
+                  ])),
+            ]),
+          )),
     );
   }
 }

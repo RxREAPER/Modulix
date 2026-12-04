@@ -220,6 +220,16 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: AppTheme.mutedText, height: 1.5),
             ),
           ),
+          for (final credit in const [
+            ('Pomodoro icon by nangicon', 'https://www.flaticon.com/free-icon/pomodoro-technique_12238205'),
+            ('Timer icon by JessHG', 'https://www.flaticon.com/free-icon/timer_4991388'),
+            ('Coffee break icon by Magnific', 'https://www.flaticon.com/free-icon/coffee-break_2972464'),
+          ])
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse(credit.$2), mode: LaunchMode.externalApplication),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+              child: Text('${credit.$1} on Flaticon', style: TextStyle(fontSize: 12, color: AppTheme.mutedText)),
+            ),
           const SizedBox(height: 24),
 
           // ── Community & Share ──────────────────────────────────────────────

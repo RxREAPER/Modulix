@@ -1,5 +1,15 @@
 # Feature logic and device verification
 
+## December 4 simplified ambient page and icons — CKPT-219
+
+- Replaced the ambient page with categorized sound cards, a persistent overall
+  volume and collapsed quick-mix and per-track controls. Hot reload displayed the
+  layout and Nature category on the Oppo; existing selected sounds were preserved.
+- The user-selected Flaticon Pomodoro, timer and coffee-break assets are included
+  with individual author/source links in About. Ambient/theme widget tests passed
+  14 and analysis passed. Hot reload showed the selected icons on the Oppo.
+  Final APK/device verification remains pending.
+
 ## December 4 session setup redesign — CKPT-218
 
 - Responding to the requested major redesign, replaced the target, mode and

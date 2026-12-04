@@ -77,6 +77,7 @@ flutter:
     - assets/icons/navbar/
     - assets/icons/subjects/
     - assets/icons/projects/
+    - assets/icons/focus_setup/
     - assets/audio/
     - assets/audio/seamless/
     - assets/images/

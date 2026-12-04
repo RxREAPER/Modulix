@@ -1048,7 +1048,7 @@ class _SessionConfigSheet extends ConsumerWidget {
       });
     }
 
-    Widget modeCard(TimerMode mode, IconData icon, String title, String detail) {
+    Widget modeCard(TimerMode mode, String asset, String title, String detail) {
       final selected = timer.mode == mode;
       return Expanded(child: Semantics(
         button: true, selected: selected, label: '$title. $detail',
@@ -1069,7 +1069,7 @@ class _SessionConfigSheet extends ConsumerWidget {
                 Container(width: 37, height: 37, decoration: BoxDecoration(
                   color: selected ? accent : AppTheme.parchmentSurface,
                   borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, size: 19, color: selected ? Colors.white : muted)),
+                  child: Padding(padding: const EdgeInsets.all(7), child: Image.asset(asset, color: mode == TimerMode.pomodoro ? null : (selected ? Colors.white : muted)))),
                 const Spacer(),
                 Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                   color: selected ? accent : line, size: 20),
@@ -1084,14 +1084,14 @@ class _SessionConfigSheet extends ConsumerWidget {
       ));
     }
 
-    Widget settingRow({required IconData icon, required String title,
+    Widget settingRow({required String asset, required String title,
       required String detail, required int value, required String unit,
       required VoidCallback decrease, required VoidCallback increase,
       required VoidCallback edit}) {
       return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
         Container(width: 36, height: 36, decoration: BoxDecoration(
           color: accent.withValues(alpha: .09), borderRadius: BorderRadius.circular(11)),
-          child: Icon(icon, color: accent, size: 18)),
+          child: Padding(padding: const EdgeInsets.all(9), child: Image.asset(asset, color: accent))),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 13)),
@@ -1163,9 +1163,9 @@ class _SessionConfigSheet extends ConsumerWidget {
             const SizedBox(height: 22),
             section('How will you focus?', 'Select a timer'),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              modeCard(TimerMode.pomodoro, Icons.timelapse_rounded, 'Pomodoro', 'Focus in timed cycles'),
+              modeCard(TimerMode.pomodoro, 'assets/icons/focus_setup/pomodoro.png', 'Pomodoro', 'Focus in timed cycles'),
               const SizedBox(width: 10),
-              modeCard(TimerMode.countUp, Icons.trending_up_rounded, 'Count up', 'Go at your own pace'),
+              modeCard(TimerMode.countUp, 'assets/icons/focus_setup/timer.png', 'Count up', 'Go at your own pace'),
             ]),
             if (timer.mode == TimerMode.pomodoro) ...[
               const SizedBox(height: 22),
@@ -1173,19 +1173,19 @@ class _SessionConfigSheet extends ConsumerWidget {
               Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
                 child: Column(children: [
-                  settingRow(icon: Icons.center_focus_strong_rounded, title: 'Focus', detail: 'Time per session', value: timer.pomodoroMinutes, unit: 'min',
+                  settingRow(asset: 'assets/icons/focus_setup/timer.png', title: 'Focus', detail: 'Time per session', value: timer.pomodoroMinutes, unit: 'min',
                     decrease: () => notifier.adjustPomodoroMinutes(-1), increase: () => notifier.adjustPomodoroMinutes(1),
                     edit: () => onShowCustomDialog(context: context, title: 'Focus duration', currentMins: timer.pomodoroMinutes, minMins: 1, maxMins: 180, onSave: notifier.setPomodoroMinutes)),
                   Divider(height: 1, color: line),
-                  settingRow(icon: Icons.coffee_outlined, title: 'Short break', detail: 'Between sessions', value: timer.pomodoroBreakMins, unit: 'min',
+                  settingRow(asset: 'assets/icons/focus_setup/break.png', title: 'Short break', detail: 'Between sessions', value: timer.pomodoroBreakMins, unit: 'min',
                     decrease: () => notifier.adjustPomodoroBreakMinutes(-1), increase: () => notifier.adjustPomodoroBreakMinutes(1),
                     edit: () => onShowCustomDialog(context: context, title: 'Short break', currentMins: timer.pomodoroBreakMins, minMins: 1, maxMins: 30, onSave: notifier.setPomodoroBreakMinutes)),
                   Divider(height: 1, color: line),
-                  settingRow(icon: Icons.spa_outlined, title: 'Long break', detail: 'After a full set', value: timer.pomodoroLongBreakMins, unit: 'min',
+                  settingRow(asset: 'assets/icons/focus_setup/break.png', title: 'Long break', detail: 'After a full set', value: timer.pomodoroLongBreakMins, unit: 'min',
                     decrease: () => notifier.adjustPomodoroLongBreakMinutes(-1), increase: () => notifier.adjustPomodoroLongBreakMinutes(1),
                     edit: () => onShowCustomDialog(context: context, title: 'Long break', currentMins: timer.pomodoroLongBreakMins, minMins: 1, maxMins: 60, onSave: notifier.setPomodoroLongBreakMinutes)),
                   Divider(height: 1, color: line),
-                  settingRow(icon: Icons.repeat_rounded, title: 'Sessions', detail: 'Focus cycles in your set', value: timer.pomodoroTotalCycles, unit: '',
+                  settingRow(asset: 'assets/icons/focus_setup/break.png', title: 'Sessions', detail: 'Focus cycles in your set', value: timer.pomodoroTotalCycles, unit: '',
                     decrease: () => notifier.adjustPomodoroTotalCycles(-1), increase: () => notifier.adjustPomodoroTotalCycles(1),
                     edit: () => onShowCustomDialog(context: context, title: 'Sessions', currentMins: timer.pomodoroTotalCycles, minMins: 1, maxMins: 12, onSave: notifier.setPomodoroTotalCycles)),
                 ])),

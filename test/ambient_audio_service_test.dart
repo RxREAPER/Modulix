@@ -150,14 +150,14 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Ambient sounds'), findsOneWidget);
-      expect(find.text('Overall volume'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Rain on Window'), 250, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Find your focus'), findsOneWidget);
+      expect(find.text('Volume'), findsOneWidget);
       expect(find.text('Rain on Window'), findsOneWidget);
-
-      // Verify preset buttons exist
+      expect(find.text('Rainy Library'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Explore quick mixes'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Explore quick mixes'));
+      await tester.pumpAndSettle();
       expect(find.text('Rainy Library'), findsOneWidget);
-
     });
   });
 }
