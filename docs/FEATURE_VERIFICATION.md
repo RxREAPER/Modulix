@@ -1,5 +1,14 @@
 # Feature logic and device verification
 
+## December 4 leaderboard boundary copy — CKPT-215
+
+- Analysis passed and hot reload applied the corrected per-member India-time
+  study-day wording. Weekly copy visibly wrapped on the connected Oppo. The
+  installed APK predates this small copy fix; the live debug session has it.
+- Post-optimization hosted read-only role check: anonymous profiles visible 0;
+  anonymous and authenticated roles have no private-schema usage or profiles
+  TRIGGER privilege. The public leaderboard bundle remained callable by anon.
+
 ## December 4 final device and concurrency checks — CKPT-214
 
 - Installed debug APK opened to Home with the softened Catalyst background,

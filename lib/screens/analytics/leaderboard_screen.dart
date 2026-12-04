@@ -438,15 +438,15 @@ class _ResetReminderBanner extends StatelessWidget {
 
     switch (activeScale) {
       case LeaderboardScale.daily:
-        countdownText = 'Scheduled daily reset: 5:00 AM India time';
+        countdownText = 'Daily: each member’s study-day start (India time)';
         icon = Icons.access_time_rounded;
         break;
       case LeaderboardScale.weekly:
-        countdownText = 'Scheduled weekly reset: Monday, 5:00 AM India time';
+        countdownText = 'Week: Monday at each member’s study-day start (India time)';
         icon = Icons.date_range_rounded;
         break;
       case LeaderboardScale.monthly:
-        countdownText = 'Scheduled monthly reset: 1st, 5:00 AM India time';
+        countdownText = 'Month: 1st at each member’s study-day start (India time)';
         icon = Icons.calendar_month_rounded;
         break;
       case LeaderboardScale.yearly:
@@ -465,7 +465,6 @@ class _ResetReminderBanner extends StatelessWidget {
           Flexible(
             child: Text(
               countdownText,
-              maxLines: 2,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.5,

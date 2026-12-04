@@ -29,11 +29,12 @@ performance counters; do not describe either as the other.
 Leaderboard lists use returned server rows only; empty and unavailable results
 must not create peers or inferred ranks. Rank is shown only when the user appears
 in the returned visible top 20; otherwise it is unavailable. The cloud's legacy
-`yearly` scale is all-time, not a calendar-year total. Hosted rollover is
-scheduled for 05:00 India time. Leaderboard reads do not write profile totals.
-Production-backed leaderboard and presence tests are disabled until replaced by
-isolated fixtures. Hosted aggregate columns remain client-writable, so scores are
-not tamper-resistant and must not be described as verified.
+`yearly` scale is all-time, not a calendar-year total. Daily, weekly and monthly scores use each member’s configured study-day start
+in India time (normally 05:00). Leaderboard reads do not write profile totals.
+Scores derive from synced focus logs and a private historical baseline, rather
+than editable profile aggregate columns. Logs are device-reported and can be
+fabricated; scores are not proof of actual study. Production-backed leaderboard
+and presence tests remain disabled until replaced by isolated fixtures.
 
 The separate name-only strip displays 30 fictional local names under a visible
 “Sample Study Community” label. It has no scores, IDs, server records or effect

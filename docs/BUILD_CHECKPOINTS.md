@@ -52,6 +52,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-215]` — Clarify leaderboard study-day boundaries
+- **Category:** UI
+- **Files:** `lib/screens/analytics/leaderboard_screen.dart`, progress and verification context.
+- **Summary:** Describe daily, weekly and monthly boundaries using each member’s configured study-day start in India time; allow text to wrap.
+- **Verification:** `flutter analyze --no-pub` passed; hot reload succeeded and the weekly text wrapped correctly on the connected Oppo.
+- **Status:** ⏳ Pending APK Build; live debug session only.
+
 ### `[CKPT-214]` — Optimize leaderboard period calculations
 - **Category:** Backend / Performance
 - **Files:** `supabase/migrations/20261204074643_optimize_leaderboard_period_bounds.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.
