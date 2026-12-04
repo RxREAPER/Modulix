@@ -22,6 +22,9 @@
   behavior and should be verified with representative older clients.
 - Direct authenticated profile aggregate writes remain permitted, and a device
   can submit self-reported sessions. Score integrity remains a release blocker.
+- Focused client leaderboard, model, podium and community checks passed 12/12
+  after the hosted changes. The `focus_credit.mjs` fixture can be run with
+  `PGLITE_MODULE` pointing to an installed PGlite module and the migration path.
 
 ## November 30 privacy and theme follow-up — CKPT-210
 

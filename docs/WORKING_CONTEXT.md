@@ -81,6 +81,12 @@ were hot reloaded and checked on the phone, but are not in the installed APK.
 All five Home palettes were inspected, and Academic restored. CKPT-210 improves
 greeting contrast and is also pending the final APK. See the verification ledger.
 
+CKPT-211 deploys input checks and per-profile serialization for the focus RPC;
+CKPT-212 removes client TRIGGER privileges on six legacy tables. Direct profile
+counter updates and client-supplied session claims still permit score tampering.
+Do not revoke aggregate writes without a tested offline, deletion and legacy-client
+replacement. The user requested the debug build as the last step after this work.
+
 ## Complete source map
 
 ### Core and configuration
