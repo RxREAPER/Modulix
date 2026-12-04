@@ -33,6 +33,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-212]` — Restrict legacy table trigger privileges
+- **Category:** Backend / Security
+- **Files:** `supabase/migrations/20261204064437_restrict_legacy_trigger_privileges.sql`, verification notes.
+- **Summary:** Revoke TRIGGER from public, anon and authenticated on six legacy tables while preserving ordinary app data privileges and service-role access.
+- **Verification:** Isolated PGlite grant fixture passed. Hosted checks confirmed zero client TRIGGER grants across the six tables, all six authenticated SELECT grants and all six service-role TRIGGER grants retained. Security advisor warnings unchanged.
+- **Status:** Backend migration deployed; no APK build required for this change.
+
 ### `[CKPT-211]` — Harden focus credit RPC
 - **Category:** Backend / Data integrity
 - **Files:** `supabase/migrations/20261204064123_harden_focus_credit.sql`, `tool/database_verification/focus_credit.mjs`, verification notes.

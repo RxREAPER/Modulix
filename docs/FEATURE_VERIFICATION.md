@@ -1,5 +1,13 @@
 # Feature logic and device verification
 
+## December 4 trigger privilege hardening — CKPT-212
+
+- Hosted migration `20261204064437` revoked TRIGGER on the six legacy public
+  tables from public, anon and authenticated. Isolated grant fixture passed.
+  Hosted privilege checks found zero client TRIGGER grants, all six service-role
+  TRIGGER grants and all six authenticated SELECT grants retained. Existing
+  security advisor warnings remained. RLS and ordinary app DML were unchanged.
+
 ## December 4 focus credit hardening — CKPT-211
 
 - Hosted migration `20261204064123` validates session ID and duration, locks the
