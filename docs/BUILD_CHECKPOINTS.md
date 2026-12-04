@@ -2,7 +2,7 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
-## Pending debug build manifest — December 4
+## Debug build manifest — December 4
 
 - CKPT-208: slower and softer Home background.
 - CKPT-209: wrap the leaderboard reset schedule.
@@ -11,6 +11,12 @@ This ledger tracks every incremental change made during development. Every featu
 - Build debug `1.39.0+144` with `PROJECT_FOCUS_CLOUD_ENABLED=true` and
   `TASKS_CLOUD_SYNC_ENABLED=true`. Verify APK integrity/signature and install
   with `adb install -r` when the phone is free.
+- Built from source commit `05c99df`; artifact
+  `build/app/outputs/flutter-apk/app-debug.apk`, 250,056,909 bytes, SHA-256
+  `31f9e1187fd104ff71dc6e78512b2d95207f13b5c00948207dbde75b48e74b18`.
+  ZIP integrity, package/version and v2 signature passed; signer certificate
+  SHA-256 `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`
+  matches the earlier installed package. Install pending while phone call active.
 
 ## Debug Build Manifest — 1.39.0+144
 
@@ -69,21 +75,21 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** `supabase/migrations/20261130095454_leaderboard_profile_privacy.sql`, `lib/screens/home/home_screen.dart`, verification notes.
 - **Summary:** Restrict direct profile reads to owners and expose the existing limited leaderboard bundle through an explicitly scoped function. Only the authenticated owner may request a private standing. Use theme foreground for the Home greeting.
 - **Verification:** Isolated PGlite fixture passed anonymous/owner/foreign/hidden projection checks. Hosted migration applied; anonymous profile count 0, public leaderboard count 5, hidden standing null; authenticated owner sees one own row and zero foreign rows. Advisor flags public security-definer leaderboard and existing scoring function. Flutter analysis passed and Home hot reload succeeded. Five palette backgrounds inspected; Academic restored. Score integrity remains open.
-- **Status:** Privacy migration deployed; Home contrast pending APK build.
+- **Status:** Privacy migration deployed; Home contrast included in debug APK from `05c99df`, device install pending.
 
 ### `[CKPT-209]` — Allow reset schedule to wrap
 - **Category:** UI / Leaderboard
 - **Files:** `lib/screens/analytics/leaderboard_screen.dart`, verification ledger.
 - **Summary:** Allow the scheduled leaderboard reset reminder two lines so its time zone is readable on the observed phone layout.
 - **Verification:** `flutter analyze --no-pub` passed. Device verification pending; the change is not in the installed APK.
-- **Status:** Pending APK build.
+- **Status:** Included in debug APK from `05c99df`; device install pending.
 
 ### `[CKPT-208]` — Further soften Home motion
 - **Category:** UI
 - **Files:** `lib/widgets/animations/filmic_metal_mesh_background.dart`, verification and context notes.
 - **Summary:** Reduce Home-only mesh motion to 28% speed and blend it 78% into the theme canvas after the installed effect appeared too prominent on Midnight and Catalyst.
 - **Verification:** `flutter analyze --no-pub` passed. Flutter attach failed to connect; revised effect has not been observed on device. Phone displayed a call screen, so interaction stopped.
-- **Status:** Pending APK build; device verification pending.
+- **Status:** Included in debug APK from `05c99df`; device install pending. Academic and Midnight were checked by hot reload; all five palettes were inspected in the live session.
 
 ### `[CKPT-207]` — Add name-only community strip
 - **Category:** UI / Leaderboard
