@@ -64,6 +64,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-218]` — Redesign session setup controls
+- **Category:** UI / Focus timer
+- **Files:** `lib/screens/timer/focus_timer_screen.dart`, focus verification notes.
+- **Summary:** Replace the old stacked mode selectors and two-column steppers with a new target card, side-by-side mode cards and labeled rhythm controls; keep the existing provider actions and target picker. Distinguish a chosen target from a timer mode being ready.
+- **Verification:** `flutter analyze --no-pub` passed; focused timer/audio tests passed 42. Hot reload on Oppo showed the new sheet; count-up and Pomodoro mode changes worked, target placeholder stayed accurate, and focus increment/decrement returned 25 → 26 → 25 minutes. Final APK pending.
+- **Status:** ⏳ Pending APK Build
+
 ### `[CKPT-217]` — Shorten session setup guidance
 - **Category:** UI / Copy
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`.

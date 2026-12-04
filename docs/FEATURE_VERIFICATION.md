@@ -1,5 +1,15 @@
 # Feature logic and device verification
 
+## December 4 session setup redesign — CKPT-218
+
+- Responding to the requested major redesign, replaced the target, mode and
+  duration controls with new card and rhythm layouts. Analysis and the focused
+  42-test run passed. On the attached Oppo, hot reload displayed the redesign;
+  both modes switched, the target placeholder remained accurate after mode change,
+  and focus increments were restored 25 → 26 → 25 minutes. No session was saved.
+- This is live debug source; the installed APK predates CKPT-218. Final build and
+  installed-device verification remain pending.
+
 ## December 4 focus timer changes — CKPT-216 (in progress)
 
 - Ten source tracks were processed into nonempty Vorbis loops with end trimming

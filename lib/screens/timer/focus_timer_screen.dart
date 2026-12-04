@@ -1024,522 +1024,185 @@ class _SessionConfigSheet extends ConsumerWidget {
     );
   }
 
-  IconData _topicIcon(String type) {
-    switch (type) {
-      case 'video':
-        return Icons.play_arrow_rounded;
-      case 'qbank':
-        return Icons.quiz_outlined;
-      case 'notes':
-        return Icons.menu_book_outlined;
-      default:
-        return Icons.task_alt_rounded;
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final timer = ref.watch(focusTimerProvider);
     final notifier = ref.read(focusTimerProvider.notifier);
-    final theme = timer.theme;
-
-    final bg = AppTheme.paperBackground;
-    final cardBg = AppTheme.cardWhite;
-    final border = AppTheme.borderLight;
+    final hasStudyTarget = timer.subjectId.isNotEmpty ||
+        (timer.topicId?.isNotEmpty ?? false) ||
+        (timer.boundTaskId?.isNotEmpty ?? false);
+    final accent = timer.theme.accentColor;
     final ink = AppTheme.inkForeground;
-    final secondary = AppTheme.mutedText;
-    final accent = theme.accentColor;
+    final muted = AppTheme.mutedText;
+    final surface = AppTheme.cardWhite;
+    final line = AppTheme.borderLight;
+
+    void chooseTarget() {
+      Navigator.pop(context);
+      if (!parentContext.mounted) return;
+      TaskPickerSheet.show(parentContext, theme: timer.theme, onSelect: (task) {
+        notifier.setTask(subjectId: task.subjectId, subjectName: task.subjectName,
+          topicId: task.topicId, topicTitle: task.topicTitle,
+          chapterName: task.chapterName, topicType: task.topicType,
+          durationMins: task.presetDurationMins);
+      });
+    }
+
+    Widget modeCard(TimerMode mode, IconData icon, String title, String detail) {
+      final selected = timer.mode == mode;
+      return Expanded(child: Semantics(
+        button: true, selected: selected, label: '$title. $detail',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => notifier.changeMode(mode),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 130),
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: selected ? accent.withValues(alpha: .13) : surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: selected ? accent : line, width: selected ? 1.5 : 1),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(width: 37, height: 37, decoration: BoxDecoration(
+                  color: selected ? accent : AppTheme.parchmentSurface,
+                  borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, size: 19, color: selected ? Colors.white : muted)),
+                const Spacer(),
+                Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  color: selected ? accent : line, size: 20),
+              ]),
+              const SizedBox(height: 12),
+              Text(title, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(detail, style: TextStyle(color: muted, fontSize: 11, height: 1.3)),
+            ]),
+          ),
+        ),
+      ));
+    }
+
+    Widget settingRow({required IconData icon, required String title,
+      required String detail, required int value, required String unit,
+      required VoidCallback decrease, required VoidCallback increase,
+      required VoidCallback edit}) {
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(
+          color: accent.withValues(alpha: .09), borderRadius: BorderRadius.circular(11)),
+          child: Icon(icon, color: accent, size: 18)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 13)),
+          Text(detail, style: TextStyle(color: muted, fontSize: 10.5)),
+        ])),
+        IconButton(visualDensity: VisualDensity.compact, tooltip: 'Decrease $title',
+          onPressed: decrease, icon: Icon(Icons.remove_circle_outline_rounded, color: muted, size: 22)),
+        InkWell(onTap: edit, borderRadius: BorderRadius.circular(10), child: Container(
+          constraints: const BoxConstraints(minWidth: 46),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+          decoration: BoxDecoration(color: accent.withValues(alpha: .10), borderRadius: BorderRadius.circular(10)),
+          child: Text('$value $unit', textAlign: TextAlign.center,
+            style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12)))),
+        IconButton(visualDensity: VisualDensity.compact, tooltip: 'Increase $title',
+          onPressed: increase, icon: Icon(Icons.add_circle_rounded, color: accent, size: 22)),
+      ]));
+    }
+
+    Widget section(String title, String subtitle) => Padding(
+      padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
+        Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800))),
+        Text(subtitle, style: TextStyle(color: muted, fontSize: 11)),
+      ]));
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-          20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-              child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Drag handle
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: AppTheme.borderLight,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child:
-                            Icon(Icons.tune_rounded, color: accent, size: 18),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Session setup',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: ink),
-                        ),
-                        Text(
-                          'Choose your target and timer',
-                          style: TextStyle(fontSize: 12, color: secondary),
-                        ),
-                      ],
-                    )),
-                    IconButton(
-                        tooltip: 'Close',
-                        onPressed: () => Navigator.pop(context),
-                        icon: Icon(Icons.close_rounded, color: ink)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: accent.withValues(alpha: .22)),
-                  ),
-                  child: Row(children: [
-                    Icon(Icons.check_circle_outline_rounded,
-                        color: accent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: Text(
-                      timer.hasTarget
-                          ? 'Your study target is ready'
-                          : 'Start by choosing a study target',
-                      style: TextStyle(
-                          color: ink,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700),
-                    )),
-                  ]),
-                ),
-                const SizedBox(height: 14),
-
-                const InSituHintPill(
-                  prefKey: 'hint_timer_session_setup_seen',
-                  message: 'Choose a lecture to link your focus time to it.',
-                  icon: Icons.link_rounded,
-                  margin: EdgeInsets.only(bottom: 12),
-                ),
-
-                // ── SECTION 1: Topic ──────────────────────────────────────────────
-                _sectionLabel('1  STUDY TARGET', secondary),
-                const SizedBox(height: 8),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    Navigator.pop(context);
-                    if (parentContext.mounted) {
-                      TaskPickerSheet.show(parentContext, theme: theme,
-                          onSelect: (task) {
-                        notifier.setTask(
-                          subjectId: task.subjectId,
-                          subjectName: task.subjectName,
-                          topicId: task.topicId,
-                          topicTitle: task.topicTitle,
-                          chapterName: task.chapterName,
-                          topicType: task.topicType,
-                          durationMins: task.presetDurationMins,
-                        );
-                      });
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: border, width: 1.2),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(_topicIcon(timer.topicType),
-                            color: accent, size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                timer.hasTarget
-                                    ? timer.subjectName
-                                        .toUpperCase()
-                                        .replaceAll(' ', '.')
-                                    : 'CHOOSE A STUDY TARGET',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.0,
-                                  color: accent,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                timer.hasTarget
-                                    ? (timer.chapterName.isNotEmpty
-                                        ? '${timer.chapterName} · ${timer.topicTitle}'
-                                        : timer.topicTitle)
-                                    : 'Choose a task or topic',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded,
-                            color: secondary, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── SECTION 2: Mode ───────────────────────────────────────────────
-                _sectionLabel('2  TIMER MODE', secondary),
-                const SizedBox(height: 8),
-                ...[
-                  (
-                    TimerMode.pomodoro,
-                    Icons.timer_outlined,
-                    'Pomodoro',
-                    'Alternate focus sessions and breaks'
-                  ),
-                  (
-                    TimerMode.countUp,
-                    Icons.arrow_upward_rounded,
-                    'Count-Up',
-                    'Study at your own pace without a countdown'
-                  ),
-                ].map(
-                    ((TimerMode m, IconData icon, String name, String desc) r) {
-                  final sel = r.$1 == timer.mode;
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => notifier.changeMode(r.$1),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: sel ? accent.withValues(alpha: 0.06) : cardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: sel ? accent : border,
-                          width: sel ? 1.8 : 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(r.$2, size: 20, color: sel ? accent : secondary),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  r.$3,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: sel ? accent : ink,
-                                  ),
-                                ),
-                                Text(
-                                  r.$4,
-                                  style:
-                                      TextStyle(fontSize: 11, color: secondary),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (sel)
-                            Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                  shape: BoxShape.circle, color: accent),
-                              child: const Icon(Icons.check_rounded,
-                                  color: Colors.white, size: 13),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 16),
-
-                // ── SECTION 3: Variables (only for pomodoro) ─────
-                if (timer.mode == TimerMode.pomodoro) ...[
-                  _sectionLabel('3  CYCLE SETTINGS', secondary),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: border, width: 1.2),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            // 1. Focus Duration
-                            Expanded(
-                              child: _buildStepper(
-                                context: context,
-                                label: 'FOCUS DURATION',
-                                value: timer.pomodoroMinutes,
-                                unit: 'm',
-                                onDec: () => notifier.adjustPomodoroMinutes(-1),
-                                onInc: () => notifier.adjustPomodoroMinutes(1),
-                                onTap: () => onShowCustomDialog(
-                                  context: context,
-                                  title: 'Focus Duration',
-                                  currentMins: timer.pomodoroMinutes,
-                                  minMins: 1,
-                                  maxMins: 180,
-                                  onSave: notifier.setPomodoroMinutes,
-                                ),
-                              ),
-                            ),
-                            Container(
-                                width: 1,
-                                height: 40,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 12),
-                                color: border),
-                            // 2. Short Break
-                            Expanded(
-                              child: _buildStepper(
-                                context: context,
-                                label: 'SHORT BREAK',
-                                value: timer.pomodoroBreakMins,
-                                unit: 'm',
-                                onDec: () =>
-                                    notifier.adjustPomodoroBreakMinutes(-1),
-                                onInc: () =>
-                                    notifier.adjustPomodoroBreakMinutes(1),
-                                onTap: () => onShowCustomDialog(
-                                  context: context,
-                                  title: 'Short Break Duration',
-                                  currentMins: timer.pomodoroBreakMins,
-                                  minMins: 1,
-                                  maxMins: 30,
-                                  onSave: notifier.setPomodoroBreakMinutes,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Divider(height: 1, color: border),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            // 3. Long Break
-                            Expanded(
-                              child: _buildStepper(
-                                context: context,
-                                label: 'LONG BREAK',
-                                value: timer.pomodoroLongBreakMins,
-                                unit: 'm',
-                                onDec: () =>
-                                    notifier.adjustPomodoroLongBreakMinutes(-1),
-                                onInc: () =>
-                                    notifier.adjustPomodoroLongBreakMinutes(1),
-                                onTap: () => onShowCustomDialog(
-                                  context: context,
-                                  title: 'Long Break Duration',
-                                  currentMins: timer.pomodoroLongBreakMins,
-                                  minMins: 1,
-                                  maxMins: 60,
-                                  onSave: notifier.setPomodoroLongBreakMinutes,
-                                ),
-                              ),
-                            ),
-                            Container(
-                                width: 1,
-                                height: 40,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 12),
-                                color: border),
-                            // 4. Sessions
-                            Expanded(
-                              child: _buildStepper(
-                                context: context,
-                                label: 'SESSIONS',
-                                value: timer.pomodoroTotalCycles,
-                                unit: 'cyc',
-                                onDec: () =>
-                                    notifier.adjustPomodoroTotalCycles(-1),
-                                onInc: () =>
-                                    notifier.adjustPomodoroTotalCycles(1),
-                                onTap: () => onShowCustomDialog(
-                                  context: context,
-                                  title: 'Pomodoro Sessions',
-                                  currentMins: timer.pomodoroTotalCycles,
-                                  minMins: 1,
-                                  maxMins: 12,
-                                  onSave: notifier.setPomodoroTotalCycles,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          )),
-          const SizedBox(height: 12),
-          SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context),
-                style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    padding: const EdgeInsets.symmetric(vertical: 15)),
-                child: const Text('Done'),
-              )),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionLabel(String text, Color color) => Text(
-        text,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.0,
-          color: color,
-        ),
-      );
-
-  Widget _buildStepper({
-    required BuildContext context,
-    required String label,
-    required int value,
-    String unit = 'm',
-    required VoidCallback onDec,
-    required VoidCallback onInc,
-    required VoidCallback onTap,
-  }) {
-    final ink = AppTheme.inkForeground;
-    final secondary = AppTheme.mutedText;
-    final border = AppTheme.borderLight;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.7,
-                color: secondary)),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _SheetStepBtn(icon: Icons.remove_rounded, onTap: onDec),
-            const SizedBox(width: 8),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: Container(
-                width: 52,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppTheme.parchmentSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: border),
-                ),
-                child: Center(
-                  child: Text(
-                    '$value$unit',
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w900, color: ink),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _SheetStepBtn(icon: Icons.add_rounded, onTap: onInc),
-          ],
-        ),
-      ],
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .90),
+      decoration: BoxDecoration(color: AppTheme.paperBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30))),
+      child: SafeArea(top: false, child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(context).bottom + 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 38, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(4))),
+          const SizedBox(height: 16),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('YOUR FOCUS PLAN', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.3)),
+              const SizedBox(height: 4),
+              Text('Set up your session', style: TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: -.5)),
+              const SizedBox(height: 3),
+              Text('A little structure, more room to focus.', style: TextStyle(color: muted, fontSize: 12)),
+            ])),
+            IconButton.filledTonal(tooltip: 'Close', onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded, size: 19)),
+          ]),
+          const SizedBox(height: 18),
+          Flexible(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            section('Study target', hasStudyTarget ? 'Ready' : 'Choose one'),
+            Material(color: surface, borderRadius: BorderRadius.circular(20), child: InkWell(
+              onTap: chooseTarget, borderRadius: BorderRadius.circular(20),
+              child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+                child: Row(children: [
+                  Container(width: 44, height: 44, decoration: BoxDecoration(
+                    color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)),
+                    child: Icon(hasStudyTarget ? Icons.auto_stories_rounded : Icons.add_rounded, color: accent)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(hasStudyTarget ? timer.subjectName : 'Choose what to study',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                    const SizedBox(height: 3),
+                    Text(hasStudyTarget ? timer.topicTitle : 'Pick a task or topic',
+                      maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: muted, fontSize: 11.5)),
+                  ])),
+                  Icon(Icons.arrow_forward_rounded, color: accent, size: 19),
+                ])),
+            )),
+            const SizedBox(height: 22),
+            section('How will you focus?', 'Select a timer'),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              modeCard(TimerMode.pomodoro, Icons.timelapse_rounded, 'Pomodoro', 'Focus in timed cycles'),
+              const SizedBox(width: 10),
+              modeCard(TimerMode.countUp, Icons.trending_up_rounded, 'Count up', 'Go at your own pace'),
+            ]),
+            if (timer.mode == TimerMode.pomodoro) ...[
+              const SizedBox(height: 22),
+              section('Your rhythm', 'Tap a value to edit'),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+                child: Column(children: [
+                  settingRow(icon: Icons.center_focus_strong_rounded, title: 'Focus', detail: 'Time per session', value: timer.pomodoroMinutes, unit: 'min',
+                    decrease: () => notifier.adjustPomodoroMinutes(-1), increase: () => notifier.adjustPomodoroMinutes(1),
+                    edit: () => onShowCustomDialog(context: context, title: 'Focus duration', currentMins: timer.pomodoroMinutes, minMins: 1, maxMins: 180, onSave: notifier.setPomodoroMinutes)),
+                  Divider(height: 1, color: line),
+                  settingRow(icon: Icons.coffee_outlined, title: 'Short break', detail: 'Between sessions', value: timer.pomodoroBreakMins, unit: 'min',
+                    decrease: () => notifier.adjustPomodoroBreakMinutes(-1), increase: () => notifier.adjustPomodoroBreakMinutes(1),
+                    edit: () => onShowCustomDialog(context: context, title: 'Short break', currentMins: timer.pomodoroBreakMins, minMins: 1, maxMins: 30, onSave: notifier.setPomodoroBreakMinutes)),
+                  Divider(height: 1, color: line),
+                  settingRow(icon: Icons.spa_outlined, title: 'Long break', detail: 'After a full set', value: timer.pomodoroLongBreakMins, unit: 'min',
+                    decrease: () => notifier.adjustPomodoroLongBreakMinutes(-1), increase: () => notifier.adjustPomodoroLongBreakMinutes(1),
+                    edit: () => onShowCustomDialog(context: context, title: 'Long break', currentMins: timer.pomodoroLongBreakMins, minMins: 1, maxMins: 60, onSave: notifier.setPomodoroLongBreakMinutes)),
+                  Divider(height: 1, color: line),
+                  settingRow(icon: Icons.repeat_rounded, title: 'Sessions', detail: 'Focus cycles in your set', value: timer.pomodoroTotalCycles, unit: '',
+                    decrease: () => notifier.adjustPomodoroTotalCycles(-1), increase: () => notifier.adjustPomodoroTotalCycles(1),
+                    edit: () => onShowCustomDialog(context: context, title: 'Sessions', currentMins: timer.pomodoroTotalCycles, minMins: 1, maxMins: 12, onSave: notifier.setPomodoroTotalCycles)),
+                ])),
+            ],
+            const SizedBox(height: 14),
+          ]))),
+          const SizedBox(height: 10),
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: () => Navigator.pop(context),
+            style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800)))),
+        ]),
+      )),
     );
   }
 }
-
-// Small step button used inside _SessionConfigSheet
-class _SheetStepBtn extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  const _SheetStepBtn({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: AppTheme.cardWhite,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppTheme.borderLight),
-      ),
-      child: Center(child: Icon(icon, size: 16, color: AppTheme.inkForeground)),
-    ),
-  );
-}
-
-// ── Helper widget _buildTaskCard stub kept for compile safety ──────────────────
-// (All real task-picking logic moved into _SessionConfigSheet above)
 
 class _GlassBtn extends StatelessWidget {
   final IconData icon;
