@@ -7,7 +7,14 @@
   boundaries. This is not a substitute for listening on Android.
 - Full suite passed 539 with 12 skipped. A final four-file focused rerun passed
   42 checks, including the new break display regression; final Flutter analysis
-  passed. Debug APK and phone verification are pending.
+  passed. Debug APK from source `382b62b` installed successfully; SHA-256
+  `bd2b32888567ccdf4972c1be7b7f26bff19bf99738a1c14549d3ab8e71cb824a`.
+- The installed app retained Home data. Setup and ambient sheets opened; setup
+  copy was corrected, rebuilt and visually rechecked. The background picker
+  showed the six remaining backgrounds without Studio Light. Rain was selected,
+  Android reported an active stream, and the temporary mix was cleared. The
+  listener's assessment of the loop is pending. Real-device break display and
+  battery-setting change/recheck remain unverified.
 
 ## December 4 leaderboard boundary copy — CKPT-215
 

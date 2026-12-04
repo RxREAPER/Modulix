@@ -2,6 +2,18 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Debug build manifest — December 4 focus update
+
+- Source commit `382b62b`; CKPT-215–217, including leaderboard wording, focus
+  timer and audio changes, and setup copy correction. Both cloud flags enabled.
+- Debug `1.39.0+144`, 250,468,837 bytes; SHA-256
+  `bd2b32888567ccdf4972c1be7b7f26bff19bf99738a1c14549d3ab8e71cb824a`.
+  ZIP and v2 signing passed; signer SHA-256
+  `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
+  Installed with `adb install -r` on Oppo CPH2691.
+- First build attempt exhausted Gradle's 256 MiB Metaspace; retry succeeded with
+  a temporary 512 MiB limit. No project Gradle setting was changed.
+
 ## Debug build manifest — December 4
 
 - CKPT-208: slower and softer Home background.
@@ -57,14 +69,14 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`.
 - **Summary:** Shorten the setup introduction and target hint after the installed build showed wrapping and truncation on the Oppo.
 - **Verification:** `flutter analyze --no-pub` passed; final APK/device recheck pending.
-- **Status:** ⏳ Pending APK Build
+- **Status:** ✅ Included in debug build from `382b62b`; device copy check passed.
 
 ### `[CKPT-216]` — Focus timer, audio and setup improvements
 - **Category:** Feature / UI / Audio
 - **Files:** `lib/screens/timer/focus_timer_screen.dart`, `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/services/ambient_audio_service.dart`, `lib/providers/focus_timer_provider.dart`, `lib/models/timer_theme.dart`, `assets/audio/seamless/`, `tool/audio/prepare_ambient_loops.sh`, `pubspec.yaml`, `pubspec.lock`, relevant tests and feature notes.
 - **Summary:** Prepare trimmed, crossfaded recordings and gapless playback; redesign the ambient mixer and session setup; hide battery guidance when the Android exemption is enabled; remove Studio Light; preserve the regular focus display during breaks and continue ambient playback through focus pauses.
-- **Verification:** Full suite passed 539 with 12 skipped; final focused rerun passed 42; `flutter analyze --no-pub` passed after the final source correction. Debug build and device verification pending. Listen across each audio join on a device before claiming audible success.
-- **Status:** ⏳ Pending APK Build
+- **Verification:** Full suite passed 539 with 12 skipped; final focused rerun passed 42; `flutter analyze --no-pub` passed after the final source correction. Debug build installed; rain track activated an Android audio stream. Listening confirmation and remaining device checks pending.
+- **Status:** ✅ Included in debug build from `382b62b`; device checks ongoing.
 
 ### `[CKPT-215]` — Clarify leaderboard study-day boundaries
 - **Category:** UI
