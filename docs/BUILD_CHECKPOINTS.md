@@ -52,6 +52,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-214]` — Optimize leaderboard period calculations
+- **Category:** Backend / Performance
+- **Files:** `supabase/migrations/20261204074643_optimize_leaderboard_period_bounds.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.
+- **Summary:** Calculate each profile's day/week/month boundaries once per query rather than repeatedly for every focus log.
+- **Verification:** Isolated PostgreSQL 16 fixture with 1,001 profiles and 100,003 logs took 1,863 ms before and 607 ms after on this machine. Reference/optimized results matched for 1,001 profiles with varied day starts and 100,000 varied timestamps (zero differing rows). PGlite functional fixture passed after optimization. Hosted read-only reference comparison found zero differing rows; security advisor findings unchanged.
+- **Status:** Hosted migration deployed; no APK build needed.
+
 ### `[CKPT-213]` — Calculate leaderboard from synced sessions
 - **Category:** Backend / Leaderboard integrity
 - **Files:** `supabase/migrations/20261204070721_leaderboard_from_synced_sessions.sql`, `tool/database_verification/leaderboard_sessions.mjs`, verification notes.

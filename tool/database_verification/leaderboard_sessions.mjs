@@ -10,6 +10,7 @@ const migration=await readFile(process.argv[2],'utf8');
 if(process.env.QA_MISMATCH==='1') { await db.exec("update public.profiles set total_study_secs=101 where leaderboard_visible"); await assert.rejects(db.exec(migration),/Visible leaderboard totals and synced logs differ/); console.log('Cutover guard rejected mismatched visible totals'); await db.close(); process.exit(0); }
 await db.exec(migration);
 const bundle=async(id=null)=>(await db.query('select public.get_leaderboard_bundle($1,20) b',[id])).rows[0].b;
+if(process.argv[3]) { const before=await bundle(); await db.exec(await readFile(process.argv[3],'utf8')); assert.deepEqual(await bundle(),before); console.log('Optimized period calculation matches initial results'); }
 let b=await bundle(); assert.equal(b.total_users,1); assert.equal(b.yearly[0][2],100); assert.equal(b.user_standing,null);
 await db.exec("update public.profiles set total_study_secs=99999,daily_study_secs=99999 where id='00000000-0000-0000-0000-000000000001'"); b=await bundle(); assert.equal(b.yearly[0][2],100); assert.equal(b.daily[0][2],100);
 await db.exec("insert into public.time_logs values('online','00000000-0000-0000-0000-000000000001',50,(extract(epoch from now())*1000)::bigint),('offline','00000000-0000-0000-0000-000000000001',40,(extract(epoch from now()-interval '1 hour')*1000)::bigint)"); b=await bundle(); assert.equal(b.yearly[0][2],190);

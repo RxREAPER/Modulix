@@ -85,9 +85,10 @@ CKPT-211 deploys input checks and per-profile serialization for the focus RPC;
 CKPT-212 removes client TRIGGER privileges on six legacy tables. CKPT-213 makes
 leaderboard scores derive from synced time logs and a protected historical offset,
 so direct profile counter updates do not change standings. Study sessions remain
-client-reported and can be fabricated; a real-device offline/online score round
-trip and concurrency/load checks remain pending. The user requested the debug
-build as the last step after this work.
+client-reported and can be fabricated. A real-device offline/online round trip
+and isolated PostgreSQL concurrency checks passed, with test data removed.
+CKPT-214 optimizes query boundaries; synthetic local load checks passed, while
+production load measurement remains pending. See the verification ledger.
 
 ## Complete source map
 

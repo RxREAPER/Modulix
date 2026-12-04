@@ -1,5 +1,40 @@
 # Feature logic and device verification
 
+## December 4 final device and concurrency checks — CKPT-214
+
+- Installed debug APK opened to Home with the softened Catalyst background,
+  readable greeting and retained project data; Settings showed the account
+  connected. The installed leaderboard displayed the full weekly reset text.
+- Live scoring round trip used uniquely identified temporary records. With the
+  app's connectivity probe forced offline, a 41-second local record did not reach
+  the server or change its 4,078-second baseline. On restoring connectivity,
+  sync uploaded it once and the leaderboard reached 4,119. A 31-second online
+  record produced 4,150; two repeat syncs left one remote row and no extra credit.
+  Exact guarded cleanup removed both temporary local/remote rows and the one RPC
+  credit; a final forced sync confirmed original local/remote counts 2/2,
+  leaderboard total 4,078, daily 0 and pending outbox 0. Probe restored to null.
+- A temporary 25-minute focus timer was started from an idle timer and the app
+  force-stopped. After 12 seconds stopped and relaunch, the mini timer recovered
+  at 24:22 and later showed the temporary target and elapsed focus. The timer
+  was reset without finishing; zero QA logs and two original local logs remained,
+  pending outbox 0. This tests force-stop recovery, not OS background eviction or
+  alarm delivery while force-stopped.
+- An isolated PostgreSQL 16 instance tested overlapping focus RPC calls. Two
+  calls sharing an ID recorded once and returned duplicate for the other; two
+  different IDs both recorded, with four fixture records totaling 240 seconds.
+  Concurrent online/offline inserts resulted in 172 leaderboard seconds despite
+  the editable profile counter being set to 99,999.
+- Native PostgreSQL with 1,001 profiles and 100,003 logs measured 1,863 ms for
+  the leaderboard bundle. Materializing period boundaries per profile reduced
+  the same local query to 607 ms. On 1,001 synthetic profiles with varied start
+  hours and 100,000 varied timestamps, reference and optimized totals differed
+  in zero rows. Hosted migration `20261204074643` deployed; read-only reference
+  comparison also found zero differing rows and security advisor findings were
+  unchanged. These are local synthetic timings, not production load guarantees.
+- Audible playback awaits user listening confirmation. Two-device takeover,
+  isolated-account switching, long-term battery/Doze and production load tests
+  remain open; do not claim they have passed.
+
 ## December 4 session-derived leaderboard — CKPT-213
 
 - User selected counting online and offline sessions. The prepared migration
