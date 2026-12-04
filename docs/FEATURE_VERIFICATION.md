@@ -1,5 +1,13 @@
 # Feature logic and device verification
 
+## December 4 post-migration phone check
+
+- The connected Oppo launched the installed debug app, retained its signed-in
+  session and loaded five visible server leaderboard rows through the deployed
+  privacy projection. This was a read-only navigation check; no focus sessions
+  or profile values were created or changed. The installed APK still precedes
+  CKPT-208–210; their Dart UI changes require the final debug build.
+
 ## December 4 trigger privilege hardening — CKPT-212
 
 - Hosted migration `20261204064437` revoked TRIGGER on the six legacy public
