@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:audioplayers/audioplayers.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AmbientCategory { weather, nature, focus }
@@ -45,7 +46,7 @@ const kAmbientSounds = [
   AmbientSoundOption(
     id: 'rain_window',
     label: 'Rain on Window',
-    subtitle: 'Glass raindrops',
+    subtitle: 'Raindrops against glass',
     icon: Icons.water_drop_rounded,
     assetFileName: 'rain_on_window.mp3',
     category: AmbientCategory.weather,
@@ -61,7 +62,7 @@ const kAmbientSounds = [
   AmbientSoundOption(
     id: 'creek',
     label: 'Quiet Creek',
-    subtitle: 'Streaming stream',
+    subtitle: 'Gently flowing water',
     icon: Icons.water_rounded,
     assetFileName: 'forest_creek.mp3',
     category: AmbientCategory.weather,
@@ -79,7 +80,7 @@ const kAmbientSounds = [
   AmbientSoundOption(
     id: 'forest_birds',
     label: 'Forest Canopy',
-    subtitle: 'Leaves & birds',
+    subtitle: 'Leaves and birds',
     icon: Icons.forest_rounded,
     assetFileName: 'forest_birds.mp3',
     category: AmbientCategory.nature,
@@ -179,7 +180,8 @@ class AmbientAudioService extends ChangeNotifier {
     _initNoisyReceiver();
   }
 
-  static const MethodChannel _noisyChannel = MethodChannel('com.modulix.app/audio_becoming_noisy');
+  static const MethodChannel _noisyChannel =
+      MethodChannel('com.modulix.app/audio_becoming_noisy');
   static const _prefActiveTracksKey = 'modulix_ambient_active_tracks_v1';
   static const _prefVolumesKey = 'modulix_ambient_volumes_v1';
   static const _prefMasterVolumeKey = 'modulix_ambient_master_vol_v1';
@@ -189,7 +191,8 @@ class AmbientAudioService extends ChangeNotifier {
     try {
       _noisyChannel.setMethodCallHandler((call) async {
         if (call.method == 'onAudioBecomingNoisy') {
-          debugPrint('[AmbientAudioService] Audio becoming noisy (headphones unplugged). Auto-pausing ambient playback.');
+          debugPrint(
+              '[AmbientAudioService] Audio becoming noisy (headphones unplugged). Auto-pausing ambient playback.');
           await onTimerPause();
         }
       });
@@ -205,7 +208,6 @@ class AmbientAudioService extends ChangeNotifier {
   bool _isPlaying = false;
   bool _isMuted = false;
   String? _activePresetId;
-  bool _contextConfigured = false;
   bool bypassNativeAudio = false;
 
   // Getters
@@ -227,38 +229,10 @@ class AmbientAudioService extends ChangeNotifier {
     return _volumes[soundId] ?? 0.70;
   }
 
-  Future<void> _ensureAudioContext() async {
-    if (bypassNativeAudio || _contextConfigured) return;
-    try {
-      await AudioPlayer.global.setAudioContext(
-        AudioContext(
-          android: const AudioContextAndroid(
-            isSpeakerphoneOn: false,
-            stayAwake: true,
-            contentType: AndroidContentType.music,
-            usageType: AndroidUsageType.media,
-            audioFocus: AndroidAudioFocus.gainTransientMayDuck,
-          ),
-          iOS: AudioContextIOS(
-            category: AVAudioSessionCategory.playback,
-            options: const {
-              AVAudioSessionOptions.mixWithOthers,
-              AVAudioSessionOptions.duckOthers,
-            },
-          ),
-        ),
-      );
-      _contextConfigured = true;
-    } catch (_) {}
-  }
-
   AudioPlayer? _getOrCreatePlayer(String soundId) {
     if (bypassNativeAudio) return null;
-    return _players.putIfAbsent(soundId, () {
-      final p = AudioPlayer();
-      p.setReleaseMode(ReleaseMode.loop);
-      return p;
-    });
+    return _players.putIfAbsent(
+        soundId, () => AudioPlayer(handleInterruptions: false));
   }
 
   double _effectiveVolume(String soundId) {
@@ -333,8 +307,11 @@ class AmbientAudioService extends ChangeNotifier {
   /// Apply a pre-calibrated multi-track clinical atmosphere.
   Future<void> applyPreset(AmbientPreset preset) async {
     _activePresetId = preset.id;
+    _isMuted = false;
     // Stop tracks not in preset
-    final tracksToStop = _activeTrackIds.where((id) => !preset.trackVolumes.containsKey(id)).toList();
+    final tracksToStop = _activeTrackIds
+        .where((id) => !preset.trackVolumes.containsKey(id))
+        .toList();
     for (final id in tracksToStop) {
       await _stopTrack(id);
       _activeTrackIds.remove(id);
@@ -359,15 +336,19 @@ class AmbientAudioService extends ChangeNotifier {
     if (bypassNativeAudio) return;
 
     try {
-      await _ensureAudioContext();
       final player = _getOrCreatePlayer(soundId);
       if (player != null) {
         await player.setVolume(_effectiveVolume(soundId));
-        await player.setReleaseMode(ReleaseMode.loop);
-        if (player.state == PlayerState.paused) {
-          await player.resume();
-        } else if (player.state != PlayerState.playing) {
-          await player.play(AssetSource('audio/${match.assetFileName}'));
+        if (player.audioSource == null) {
+          final file = match.assetFileName.replaceAll('.mp3', '.ogg');
+          await player.setAsset('assets/audio/seamless/$file');
+          await player.setLoopMode(LoopMode.one);
+        }
+        if (!player.playing) {
+          unawaited(player.play().catchError((Object error) {
+            debugPrint(
+                '[AmbientAudioService] Playback failed for $soundId: $error');
+          }));
         }
       }
     } catch (_) {}
@@ -432,7 +413,7 @@ class AmbientAudioService extends ChangeNotifier {
     if (!bypassNativeAudio) {
       for (final soundId in _activeTrackIds) {
         final player = _players[soundId];
-        if (player != null && player.state == PlayerState.playing) {
+        if (player != null && player.playing) {
           try {
             final baseVol = _effectiveVolume(soundId);
             await player.setVolume(baseVol * 0.4);

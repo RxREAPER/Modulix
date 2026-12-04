@@ -52,26 +52,6 @@ const List<TimerThemeData> kTimerThemes = [
     ],
   ),
 
-  // 2. Studio Light (Crisp Modulix paper workspace)
-  TimerThemeData(
-    id: 'studio_light',
-    name: 'Studio Light',
-    description: 'Crisp paper workspace & medical brand purple',
-    backgroundColor: Color(0xFFFCFBF8),
-    cardColor: Color(0xFFFFFFFF),
-    inkColor: Color(0xFF0F172A),
-    accentColor: Color(0xFF6C3BAA),
-    secondaryColor: Color(0xFF8B5CF6),
-    videoAssetPath: null,
-    thumbnailAssetPath: null,
-    paletteColors: [
-      Color(0xFFFCFBF8),
-      Color(0xFF6C3BAA),
-      Color(0xFF8B5CF6),
-      Color(0xFF0F172A),
-    ],
-  ),
-
   // 3. Window Moon (Deep moonlight indigo / cyan)
   TimerThemeData(
     id: 'window_moon',

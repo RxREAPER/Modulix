@@ -365,16 +365,24 @@ void main() {
   });
 
   group('Focus Timer Pillar 4: Display & Waveform Telemetry', () {
+    test('Regular timer retains focus value throughout a break', () {
+      final countdown = FocusTimerState(theme: kTimerThemes.first, hasTarget: true,
+          remainingSeconds: 900, focusSecondsElapsed: 600, breakSecondsElapsed: 42,
+          phase: TimerPhase.onBreak);
+      expect(countdown.regularDisplaySeconds, 900);
+      final countUp = countdown.copyWith(mode: TimerMode.countUp);
+      expect(countUp.regularDisplaySeconds, 600);
+      expect(countUp.copyWith(breakSecondsElapsed: 200).regularDisplaySeconds, 600);
+    });
+
     test('Theme catalog has valid colors and luminance classifications', () {
       expect(kTimerThemes.length, greaterThanOrEqualTo(6));
+      expect(kTimerThemes.map((theme) => theme.id), isNot(contains('studio_light')));
       for (final theme in kTimerThemes) {
         expect(theme.id.isNotEmpty, isTrue);
         expect(theme.name.isNotEmpty, isTrue);
         expect(theme.paletteColors.length, greaterThanOrEqualTo(4));
-        if (theme.id == 'studio_light') {
-          expect(theme.isLight, isTrue);
-          expect(theme.hasVideo, isFalse);
-        } else if (theme.id == 'forest_petals') {
+        if (theme.id == 'forest_petals') {
           expect(theme.isLight, isFalse);
           expect(theme.hasVideo, isTrue);
         }

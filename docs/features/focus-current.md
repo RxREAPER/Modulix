@@ -14,8 +14,7 @@ only as appropriate. Native alarms remain scheduled independently. A persisted
 anchor supports process restart; do not replace elapsed-time truth with tick count.
 
 Pausing focus now sets `isAutoBreak`: focus remains stopped (`isRunning=false`)
-while break time counts up. `isBreak` includes this state, so the main timer,
-fullscreen view, mini timer and live notification agree. Resume or End Break
+while break time counts up. The regular timer keeps its focus value in the center and shows break time in its subtitle; the fullscreen view, mini timer and live notification retain their existing break displays. Resume or End Break
 reconciles the last break interval, cancels its ticker and resumes the preserved
 focus countdown/count-up. The persisted anchor records the automatic-break flag
 and wall-clock position; recovery credits downtime only to break time. Reset,
@@ -46,3 +45,14 @@ repeated pause/resume, restart recovery and exclusion of break time from saved f
 Device-only evidence is still required for locked-screen delivery, OEM battery
 restrictions, process death and long-running drift; mocked platform tests do not
 prove these. Run a short temporary session and remove its own records afterward.
+
+## Ambient audio and timer presentation — CKPT-216
+
+The ambient sheet groups sounds and provides quick mixes plus master and track
+volumes. Loop assets are generated from the retained MP3s with trimmed ends and
+a two-second crossfade (`tool/audio/prepare_ambient_loops.sh`); just_audio loops
+the Vorbis assets. Playback continues into focus pauses and breaks. The Android
+battery guidance is shown only while its exemption is disabled and is checked
+again on resume. Studio Light is removed from the timer background catalog.
+Audible seam quality, all device layouts and setting transitions await phone
+verification.

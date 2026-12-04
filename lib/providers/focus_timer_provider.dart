@@ -86,6 +86,10 @@ class FocusTimerState {
   });
 
   bool get isBreak => isAutoBreak || phase == TimerPhase.onBreak;
+  /// The regular timer always displays focus time, including during a break.
+  int get regularDisplaySeconds => !hasTarget
+      ? 0
+      : (mode == TimerMode.countUp ? focusSecondsElapsed : remainingSeconds);
   int get pomodoroMinutes => pomodoroPresetMins;
   int get focusDurationMinutes =>
       mode == TimerMode.moduleLinked ? modulePresetMins : pomodoroPresetMins;
@@ -801,7 +805,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       NotificationService.instance.cancelFocusTimerEnd();
       NotificationService.instance.cancelFocusTimerRunning();
       AlarmClockService.instance.cancelAlarm();
-      AmbientAudioService.instance.onTimerPause();
+      if (state.phase != TimerPhase.focusing) {
+        AmbientAudioService.instance.onTimerPause();
+      }
       StudyPresenceService.instance.stopFocusSession();
       state = state.copyWith(
         isRunning: false,
@@ -1280,7 +1286,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     NotificationService.instance.cancelFocusTimerEnd();
     NotificationService.instance.cancelFocusTimerRunning();
     AlarmClockService.instance.cancelAlarm();
-    AmbientAudioService.instance.onTimerPause();
+    if (state.phase == TimerPhase.onBreak) {
+      AmbientAudioService.instance.onTimerPause();
+    }
 
     final alertsEnabled =
         _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??

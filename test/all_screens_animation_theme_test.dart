@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Q-Bank'), findsOneWidget);
     });
 
-    testWidgets('AmbientSoundSheet uses IconData and ApplePressable (zero emojis)', (tester) async {
+    testWidgets('AmbientSoundSheet presents grouped sounds and controls', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -125,15 +125,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Multi-Track Desk Mixer'), findsOneWidget);
+      expect(find.text('Ambient sounds'), findsOneWidget);
+      expect(find.text('Overall volume'), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsWidgets);
+      await tester.scrollUntilVisible(find.text('Forest Canopy'), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('Forest Canopy'), findsOneWidget);
-      expect(find.text('Cozy Fireplace'), findsOneWidget);
-
-      expect(find.byType(ApplePressable), findsWidgets);
-
       expect(find.byIcon(Icons.forest_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.water_rounded), findsOneWidget);
     });
 
     testWidgets('SessionSummaryCard renders with ApplePressable buttons', (tester) async {

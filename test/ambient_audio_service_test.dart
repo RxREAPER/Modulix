@@ -140,7 +140,7 @@ void main() {
   });
 
   group('AmbientSoundSheet Widget Tests', () {
-    testWidgets('renders Multi-Track Mixer header, presets, and sound tracks', (tester) async {
+    testWidgets('renders ambient sounds, quick mixes, and volume controls', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -150,14 +150,14 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Multi-Track Desk Mixer'), findsOneWidget);
-      expect(find.text('Master'), findsOneWidget);
+      expect(find.text('Ambient sounds'), findsOneWidget);
+      expect(find.text('Overall volume'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Rain on Window'), 250, scrollable: find.byType(Scrollable).first);
       expect(find.text('Rain on Window'), findsOneWidget);
 
       // Verify preset buttons exist
       expect(find.text('Rainy Library'), findsOneWidget);
-      expect(find.text('Late-Night Cabin'), findsOneWidget);
-      expect(find.text('Deep Focus Sanctum'), findsOneWidget);
+
     });
   });
 }

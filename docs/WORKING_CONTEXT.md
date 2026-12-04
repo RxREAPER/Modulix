@@ -160,6 +160,7 @@ that Android's native Google certificate registration has also been repaired.
   CKPT-201–205 and CKPT-207–210 UI. Both cloud dart-defines are enabled. Hosted
   migrations CKPT-206 and CKPT-210–213 are separate. The last short device idle
   sample was quiet and queue empty; it predates the December 4 install.
+- CKPT-216 focus timer and audio implementation is locally verified; debug build and phone checks pending. See `FEATURE_VERIFICATION.md`.
 - Latest checks: offline and online focus logs synced exactly once into the leaderboard; temporary records were removed. Force-stop/relaunch restored an active timer. CKPT-215 corrects leaderboard boundary wording and is pending an APK build. Audible playback, two-device takeover, isolated-account switching, long-term Doze and production load remain unverified.
 - Next priorities: investigate startup auth/sync readiness (mount can precede
   background Auth initialization); cold launch/session and process-kill recovery;

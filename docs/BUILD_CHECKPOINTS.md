@@ -52,6 +52,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-216]` — Focus timer, audio and setup improvements
+- **Category:** Feature / UI / Audio
+- **Files:** `lib/screens/timer/focus_timer_screen.dart`, `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/services/ambient_audio_service.dart`, `lib/providers/focus_timer_provider.dart`, `lib/models/timer_theme.dart`, `assets/audio/seamless/`, `tool/audio/prepare_ambient_loops.sh`, `pubspec.yaml`, `pubspec.lock`, relevant tests and feature notes.
+- **Summary:** Prepare trimmed, crossfaded recordings and gapless playback; redesign the ambient mixer and session setup; hide battery guidance when the Android exemption is enabled; remove Studio Light; preserve the regular focus display during breaks and continue ambient playback through focus pauses.
+- **Verification:** Full suite passed 539 with 12 skipped; final focused rerun passed 42; `flutter analyze --no-pub` passed after the final source correction. Debug build and device verification pending. Listen across each audio join on a device before claiming audible success.
+- **Status:** ⏳ Pending APK Build
+
 ### `[CKPT-215]` — Clarify leaderboard study-day boundaries
 - **Category:** UI
 - **Files:** `lib/screens/analytics/leaderboard_screen.dart`, progress and verification context.

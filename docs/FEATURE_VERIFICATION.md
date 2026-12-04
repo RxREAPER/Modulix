@@ -1,5 +1,14 @@
 # Feature logic and device verification
 
+## December 4 focus timer changes — CKPT-216 (in progress)
+
+- Ten source tracks were processed into nonempty Vorbis loops with end trimming
+  and crossfades. The generated assets decode and have measurable sound at their
+  boundaries. This is not a substitute for listening on Android.
+- Full suite passed 539 with 12 skipped. A final four-file focused rerun passed
+  42 checks, including the new break display regression; final Flutter analysis
+  passed. Debug APK and phone verification are pending.
+
 ## December 4 leaderboard boundary copy — CKPT-215
 
 - Analysis passed and hot reload applied the corrected per-member India-time
