@@ -38,4 +38,5 @@ and focus logs are not targeted. Offline devices keep their local copy until the
 run the updated app; existing external backup files are not modified, but restore
 filters their retired history. A read-only audit found four hosted rows, zero
 legacy task items and twelve history dates; the connected phone had zero legacy
-task items and three history dates. Production cleanup is pending verification.
+task items and three history dates. Production cleanup was applied and verified: zero retired dates remain and a
+digest of unrelated legacy row fields matched before and after.

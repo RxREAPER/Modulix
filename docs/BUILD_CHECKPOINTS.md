@@ -25,10 +25,10 @@ This ledger tracks every incremental change made during development. Every featu
 
 ### `[CKPT-224]` — Remove retired Daily Tasks history
 - **Category:** Data cleanup / sync
-- **Files:** `lib/services/legacy_history_cleanup.dart`, `lib/providers/daily_tasks_provider.dart`, `lib/services/backup_service.dart`, `lib/services/sync_service.dart`, `supabase/migrations/20261205032548_remove_legacy_daily_history.sql`, and cleanup/backup tests.
+- **Files:** `lib/services/legacy_history_cleanup.dart`, `lib/providers/daily_tasks_provider.dart`, `lib/services/backup_service.dart`, `lib/services/sync_service.dart`, `supabase/migrations/20261205032910_remove_legacy_daily_history.sql`, and cleanup/backup tests.
 - **Summary:** At the owner's explicit request for all accounts, remove legacy history through December 5, 2026, preserve later history and other task data, and prevent old clients or backups restoring removed history.
-- **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration, full suite and device checks pending.
-- **Status:** Pending deployment and APK build.
+- **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration deployed; retired server dates are zero and unrelated-field digest matched. Full suite and device checks pending.
+- **Status:** Production migration applied; pending APK build.
 
 ## Debug build manifest — December 5 ambient update
 
