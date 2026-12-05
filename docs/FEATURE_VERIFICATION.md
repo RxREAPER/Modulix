@@ -1,6 +1,6 @@
 # Feature logic and device verification
 
-## Analytics dashboard visuals — CKPT-226–227
+## Analytics dashboard visuals — CKPT-226–228
 
 - Replaced flat task and project review summaries with a task progress ring,
   portfolio overview, project identity and status treatments, and selectable
@@ -9,7 +9,8 @@
 - Focused visual, navigation and large-text checks passed before final color and
   wording refinements; final focused checks and analysis passed. Both screens
   were viewed on the Oppo, chart selection was verified, and refinements hot
-  reloaded in the live debug session. No APK
+  reloaded in the live debug session. Both empty dashboards also passed a 2×
+  text-size check across all five themes. No APK
   was built or installed; the installed build remains `86453e9`.
 
 ## Tasks and project review — CKPT-221–225
