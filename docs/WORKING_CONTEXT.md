@@ -1,7 +1,7 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-12-04 | **Release line:** `1.39.0+144` | **Installed debug build:** source commit `382b62b`, including CKPT-215–217 UI/audio; backend migrations CKPT-206 and CKPT-210–214 deployed separately
+> **Reviewed:** 2026-12-04 | **Release line:** `1.39.0+144` | **Installed debug build:** source commit `96bde29`, including CKPT-215–219 UI/audio; backend migrations CKPT-206 and CKPT-210–214 deployed separately
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
@@ -156,10 +156,10 @@ that Android's native Google certificate registration has also been repaired.
   `BACKEND_OPTIMIZATION.md`; deployed task/project sync migrations and OAuth
   fallback; feature references; automatic pause → break → resume; CKPT-201 review
   redesign; CKPT-202 sync/queue fixes and resumed device checks above.
-- Installed binary is debug `1.39.0+144` from source commit `382b62b`, with
-  CKPT-215–217; both cloud dart-defines are enabled. Hosted migrations through
+- Installed binary is debug `1.39.0+144` from source commit `96bde29`, with
+  CKPT-215–219; both cloud dart-defines are enabled. Hosted migrations through
   CKPT-214 are separate. The last short device idle sample predates this install.
-- CKPT-218/219 redesign and requested icons are in debug APK source `96bde29` (SHA-256 `106e56bcca4be3ddd3f9957a79f20bdcfd16ee88f3e24bded42fb8fa8cd4bb57`); device disconnected before installation. Previous APK installed `382b62b`. See `FEATURE_VERIFICATION.md` for checks and open listening/battery tests.
+- CKPT-218/219 redesign and requested icons are installed from source `96bde29` (SHA-256 `106e56bcca4be3ddd3f9957a79f20bdcfd16ee88f3e24bded42fb8fa8cd4bb57`). Device setup, ambient categories and battery-setting transitions checked; audio listening remains open. See `FEATURE_VERIFICATION.md`.
 - Latest checks: offline and online focus logs synced exactly once into the leaderboard; temporary records were removed. Force-stop/relaunch restored an active timer. CKPT-215 leaderboard wording is included in the installed APK. Audible playback, two-device takeover, isolated-account switching, long-term Doze and production load remain unverified.
 - Next priorities: investigate startup auth/sync readiness (mount can precede
   background Auth initialization); cold launch/session and process-kill recovery;
