@@ -4,7 +4,7 @@
 
 - Task and project model tests passed for dated completion, configured day
   boundaries, overdue work and archived history. Focused navigation checks passed
-  for both Progress entries, linked reviews and project detail. Full suite,
+  for both Progress entries, linked reviews and project detail. Full suite
   and installed-device checks are pending. Flutter analysis passed; both legacy
   task routes were checked against the actual app router. See
   [route audit](tasks-analytics-route-audit.md). Legacy records remain intact.

@@ -9,6 +9,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** Focused model, navigation and real-router redirect checks passed; analysis passed. Full suite and device verification are in progress.
 - **Status:** Pending APK build.
 
+### `[CKPT-222]` — Verify legacy task redirects
+- **Category:** Test / audit
+- **Files:** `test/domain1_startup_lifecycle_test.dart`, `docs/tasks-analytics-route-audit.md` and verification notes.
+- **Summary:** Exercise `/daily-tasks` and `/planner` against the actual app router; document the legacy sync and data audit.
+- **Verification:** The focused redirect test passed. Full suite is in progress; no legacy data was deleted.
+- **Status:** Pending APK build (test and documentation only).
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling
