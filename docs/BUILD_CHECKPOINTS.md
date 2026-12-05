@@ -6,7 +6,7 @@ This ledger tracks every incremental change made during development. Every featu
 - **Category:** Feature / navigation
 - **Files:** `lib/models/task_analytics.dart`, `lib/screens/analytics/`, `lib/app.dart`, task picker, onboarding, settings guides and focused tests; see `docs/tasks-analytics-route-audit.md`.
 - **Summary:** Use Tasks Hub for Progress task metrics and linked task/project reviews; redirect obsolete task and planner routes and correct stale guide wording.
-- **Verification:** Focused model and navigation checks passed; full suite, analysis and device verification are in progress.
+- **Verification:** Focused model, navigation and real-router redirect checks passed; analysis passed. Full suite and device verification are in progress.
 - **Status:** Pending APK build.
 
 ## Debug build manifest — December 5 ambient update

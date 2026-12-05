@@ -48,6 +48,24 @@ void main() {
       expect(rawModulix.doctorName, 'Dr. Sharma');
     });
 
+    testWidgets('legacy task routes redirect to the current Tasks Hub', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'modulix_app_state': jsonEncode({'onboardingDone': true}),
+      });
+      await StorageService.init();
+      await tester.pumpWidget(const ProviderScope(child: ModulixApp()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final container = ProviderScope.containerOf(tester.element(find.byType(ModulixApp)));
+      final router = container.read(routerProvider);
+      for (final path in ['/daily-tasks', '/planner']) {
+        router.go(path);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(router.routeInformationProvider.value.uri.path, '/tasks');
+      }
+    });
+
     testWidgets('ModulixApp navigates directly to Home Desk when onboardingDone is true',
         (WidgetTester tester) async {
       final configuredJson = jsonEncode({
