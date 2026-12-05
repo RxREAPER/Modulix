@@ -47,8 +47,8 @@ This ledger tracks every incremental change made during development. Every featu
 ### `[CKPT-227]` — Refine analytics overview clarity
 - **Category:** UI / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`.
-- **Summary:** Soften overview accent surfaces, label task completion explicitly and show projects that still need their first task.
-- **Verification:** Hot reload succeeded; both updated overview pages viewed on the connected phone. Focused tests and analysis in progress.
+- **Summary:** Soften overview accent surfaces, label task completion explicitly and show projects that still need their first task, and use correct singular/plural activity copy.
+- **Verification:** Hot reload succeeded; both updated overview pages viewed on the connected phone. Flutter analysis and focused tests passed; chart selection verified on the phone.
 - **Status:** Pending APK build.
 
 ## Debug build manifest — December 5 ambient update

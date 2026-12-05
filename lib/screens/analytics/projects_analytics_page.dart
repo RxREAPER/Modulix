@@ -86,7 +86,7 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                     ]),
                     const SizedBox(height: 6),
                     Text(
-                        '${review.completedLastSevenDays} project tasks completed · last 7 study days',
+                        '${review.completedLastSevenDays} project ${review.completedLastSevenDays == 1 ? 'task' : 'tasks'} completed · last 7 study days',
                         style: TasksTheme.bodySmall),
                     const SizedBox(height: 18),
                     ReviewActivityChart(

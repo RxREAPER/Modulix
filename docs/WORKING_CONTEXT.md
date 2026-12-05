@@ -14,6 +14,12 @@ live on the phone via hot restart; the installed APK is still `86453e9`. The use
 requested no APK build until they say so. See [the route audit](tasks-analytics-route-audit.md) for
 legacy dependencies, deletion constraints and remaining verification.
 
+## Analytics visual preview
+
+CKPT-226–227 redesign both analytics reviews and are live on the connected phone
+via Flutter attach and hot reload. The installed APK is unchanged; do not build
+one until the user asks. See the verification ledger for checks and limitations.
+
 ## What this repository contains
 
 Modulix is an offline-first Android study companion for NEET-PG, INI-CET, and USMLE preparation. It has three deployable concerns in one repository:
