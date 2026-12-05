@@ -1,5 +1,16 @@
 # Feature logic and device verification
 
+## Analytics dashboard visuals — CKPT-226–227
+
+- Replaced flat task and project review summaries with a task progress ring,
+  portfolio overview, project identity and status treatments, and selectable
+  seven-day completion bars. Empty schedules and projects needing setup remain
+  explicit; project activity labels archived history and focus is recorded time.
+- Focused visual, navigation and large-text checks passed before final color and
+  wording refinements; final checks are in progress. Both screens were viewed on
+  the Oppo through a live debug session and the refinements hot reloaded. No APK
+  was built or installed; the installed build remains `86453e9`.
+
 ## Tasks and project review — CKPT-221–225
 
 - Flutter analysis passed; the full suite passed 548 tests with 12 isolated-backend

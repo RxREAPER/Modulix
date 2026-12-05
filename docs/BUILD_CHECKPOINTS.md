@@ -41,7 +41,14 @@ This ledger tracks every incremental change made during development. Every featu
 - **Category:** UI / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`, `lib/widgets/analytics/review_activity_chart.dart`, focused review and chart tests.
 - **Summary:** Replace flat analytics summaries with a task progress ring, project portfolio overview, project identity and status treatments, and selectable seven-day activity charts. Preserve actual Tasks Hub counts, archived history and recorded focus semantics.
-- **Verification:** Flutter analysis passed; focused review, navigation, chart and large-text tests passed. Live device verification pending. No APK build requested.
+- **Verification:** Flutter analysis passed; focused review, navigation, chart and large-text tests passed. Both pages viewed in the live debug app; hot restart and later reload succeeded. No APK build requested.
+- **Status:** Pending APK build.
+
+### `[CKPT-227]` — Refine analytics overview clarity
+- **Category:** UI / analytics
+- **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`.
+- **Summary:** Soften overview accent surfaces, label task completion explicitly and show projects that still need their first task.
+- **Verification:** Hot reload succeeded; both updated overview pages viewed on the connected phone. Focused tests and analysis in progress.
 - **Status:** Pending APK build.
 
 ## Debug build manifest — December 5 ambient update

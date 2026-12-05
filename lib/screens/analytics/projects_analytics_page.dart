@@ -380,7 +380,9 @@ class _PortfolioOverview extends StatelessWidget {
                   : '${(100 * review.completed / review.total).round()}%',
               style: AppTypography.metricValue(fontSize: 24)),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        Text('Task completion', style: TasksTheme.bodySmall),
+        const SizedBox(height: 8),
         ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
@@ -389,14 +391,21 @@ class _PortfolioOverview extends StatelessWidget {
                 color: TasksTheme.accent,
                 backgroundColor: TasksTheme.accentLight)),
         const SizedBox(height: 9),
-        Text('${review.completed} completed · ${review.remaining} remaining',
+        Text(
+            '${review.completed} tasks completed · ${review.remaining} remaining',
             style: TasksTheme.bodySmall),
+        if (review.needsSetup > 0) ...[
+          const SizedBox(height: 6),
+          Text(
+              '${review.needsSetup} ${review.needsSetup == 1 ? 'project needs' : 'projects need'} a first task',
+              style: TasksTheme.bodySmall),
+        ],
         const SizedBox(height: 18),
         Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-                color: TasksTheme.accentLight.withValues(alpha: .55),
+                color: TasksTheme.accent.withValues(alpha: .08),
                 borderRadius: BorderRadius.circular(14)),
             child: Wrap(spacing: 24, runSpacing: 12, children: [
               _PortfolioMetric(

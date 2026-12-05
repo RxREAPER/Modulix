@@ -243,7 +243,7 @@ class _TodayOverview extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-              color: TasksTheme.accentLight.withValues(alpha: .55),
+              color: TasksTheme.accent.withValues(alpha: .08),
               borderRadius: BorderRadius.circular(13)),
           child: Text(
               '$completedToday completed today · includes work scheduled on other days',
