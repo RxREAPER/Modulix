@@ -1,3 +1,16 @@
+# CKPT-232 Focus review and session history
+
+The Focus review now shows a selected-period total and an active-day ring. Three
+recent entries lead to a separate searchable history page, grouped by study day
+and rendered lazily. Each entry uses recorded duration, timestamp, activity and
+available subject, chapter and project details; unrecorded start times are not
+inferred. Focused tests passed for older-session search, details, project links,
+storage errors and large text. Analysis passed, and the full suite passed 579
+tests with 12 isolated-backend skips. The page was hot reloaded and opened on
+the Oppo; no APK was built or installed.
+
+---
+
 # CKPT-231 streak reminder and leaderboard review
 
 Focused tests exercise dated reminders, study-day rollover, DST, actual SQLite

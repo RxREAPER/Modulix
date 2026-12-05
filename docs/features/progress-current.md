@@ -53,7 +53,9 @@ on leaderboard ranks and counts.
 
 The Focus review, Progress overview and project attribution use saved positive,
 non-future focus records. An active session is shown separately until saved.
-The focus review displays exact durations, recent sessions and links to the task
+The focus review displays exact durations, a selected-period total and active-day
+indicator, and a three-session preview and a separate searchable history page grouped by study day.
+The timeline uses lazy rendering and never deletes records. It links to the task
 and project reviews; a linked session opens its project where available. The
 Progress streak and consistency matrix combine dated video, QBank, notes, focus
 and task activity, using the configured local study-day boundary. Subject review

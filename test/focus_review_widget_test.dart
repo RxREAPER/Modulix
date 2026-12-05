@@ -35,11 +35,11 @@ void main() {
         25,
         (i) => TimeLog(
             id: '$i',
-            subjectId: 'general',
+            subjectId: i == 24 ? 'anatomy' : 'general',
             projectId: 'p',
             topicType: 'task',
             topicTitle: 'Session $i',
-            chapterName: '',
+            chapterName: i == 24 ? 'Thorax' : '',
             durationSecs: 82,
             timestamp: now.subtract(Duration(minutes: i))));
     final router = GoRouter(initialLocation: '/focus', routes: [
@@ -68,18 +68,28 @@ void main() {
     ], child: MaterialApp.router(routerConfig: router)));
     await tester.pumpAndSettle();
     expect(find.text('1m 22s'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Show all 25 sessions'), 500,
+    await tester.scrollUntilVisible(find.text('Browse all 25 sessions'), 500,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Show all 25 sessions'));
+    expect(find.text('Session 3'), findsNothing);
+    await tester.tap(find.text('Browse all 25 sessions'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Session 24'), 500,
-        scrollable: find.byType(Scrollable).first);
+    expect(find.text('25 sessions · grouped by study day'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('history-search')), '24');
+    await tester.pumpAndSettle();
+    expect(find.text('1 session · grouped by study day'), findsOneWidget);
     expect(find.text('Session 24'), findsOneWidget);
+    expect(find.text('Anatomy'), findsOneWidget);
+    expect(find.text('Thorax'), findsOneWidget);
+    expect(find.text('Session 0'), findsNothing);
     await tester.ensureVisible(find.text('Session 24'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Session 24'));
+    await tester.tap(find.text('Open project'));
     await tester.pumpAndSettle();
     expect(find.text('Project p'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     router.go('/focus');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Task review'), 500,
@@ -147,6 +157,12 @@ void main() {
     await tester.scrollUntilVisible(
         find.text('A long study session with a detailed title'), 300,
         scrollable: find.byType(Scrollable).first);
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Browse all 1 session'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Browse all 1 session'));
+    await tester.pumpAndSettle();
+    expect(find.text('Session history'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

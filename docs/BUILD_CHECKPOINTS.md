@@ -2,6 +2,13 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### `[CKPT-232]` — Refine Focus review and bound session history
+- **Category:** Analytics / interface
+- **Files:** `lib/screens/analytics/focus_timer_analytics_page.dart`, `test/focus_review_widget_test.dart`, Progress feature and verification notes.
+- **Summary:** Add a visual active-day indicator and recorded focus total for the selected period; present three recent sessions and a separate searchable study-day history page with recorded session details and project links.
+- **Verification:** Focused navigation and large-text tests passed, Flutter analysis passed, and the full suite passed 579 tests with 12 isolated-backend skips. The live phone preview was hot reloaded and the history page opened.
+- **Status:** Pending APK build; deferred by user.
+
 ### `[CKPT-229]` — Progress review and data consistency audit
 - **Category:** Analytics / data integrity
 - **Files:** Focus, Progress, subject, task, project and leaderboard review screens; focus, leaderboard and task providers; study-day metrics and activity models; focused tests; `docs/features/progress-current.md`.

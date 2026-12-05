@@ -170,6 +170,13 @@ but delivery remains unverified. A successful live hot restart previewed Progres
 Task, Project, Focus, Leaderboard and Subject Mastery; this does not update the
 installed APK.
 
+## Focus review (CKPT-232)
+
+The Focus review adds a selected-period focus total and active-day indicator.
+Session history has a three-item preview and a separate searchable, lazily rendered
+study-day history page, preserving the complete history and project links. The user continues to defer
+building or installing an APK.
+
 ## Known context and maintenance debt
 
 ### Compact handoff — next session

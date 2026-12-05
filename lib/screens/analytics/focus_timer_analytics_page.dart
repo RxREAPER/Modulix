@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/subjects_metadata.dart';
 import '../../models/focus_analytics.dart';
 import '../../models/time_log.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 
@@ -23,7 +25,7 @@ class _FocusTimerAnalyticsPageState
     extends ConsumerState<FocusTimerAnalyticsPage> {
   int days = 7;
   int? selected;
-  bool showAll = false;
+  static const recentLimit = 3;
   @override
   Widget build(BuildContext context) {
     ref.watch(appThemeDataProvider);
@@ -37,7 +39,9 @@ class _FocusTimerAnalyticsPageState
     final index = selected != null && selected! < days ? selected! : days - 1;
     final selectedDate =
         review.todayStart.subtract(Duration(days: days - 1 - index));
-    final shown = showAll ? review.logs : review.logs.take(20).toList();
+    final shown = review.logs.take(recentLimit).toList();
+    final periodSeconds = activity.fold<int>(0, (sum, value) => sum + value);
+    final activeDays = activity.where((value) => value > 0).length;
     return Scaffold(
       backgroundColor: TasksTheme.background,
       appBar: AppBar(
@@ -63,6 +67,62 @@ class _FocusTimerAnalyticsPageState
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
               _Surface(
+                  featured: true,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text('FOCUS OVERVIEW',
+                                    style: TasksTheme.sectionLabel
+                                        .copyWith(color: TasksTheme.accent)),
+                                const SizedBox(height: 6),
+                                Text('Time well spent',
+                                    style: AppTypography.sectionHeading()),
+                              ])),
+                          Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                  color: TasksTheme.accentLight,
+                                  borderRadius: BorderRadius.circular(14)),
+                              child: Icon(Icons.timer_outlined,
+                                  color: TasksTheme.accent))
+                        ]),
+                        const SizedBox(height: 24),
+                        Text(FocusAnalytics.formatDuration(review.todaySeconds),
+                            style: AppTypography.metricValue(fontSize: 36)),
+                        Text(
+                            'Recorded today · ${review.todayLogs.length} ${review.todayLogs.length == 1 ? 'session' : 'sessions'}',
+                            style: TasksTheme.bodySmall),
+                        const SizedBox(height: 18),
+                        Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                                color: TasksTheme.accent.withValues(alpha: .08),
+                                borderRadius: BorderRadius.circular(14)),
+                            child: Wrap(spacing: 28, runSpacing: 12, children: [
+                              _Metric(
+                                  value: FocusAnalytics.formatDuration(
+                                      review.totalSeconds),
+                                  label: 'All-time focus'),
+                              _Metric(
+                                  value: '${review.logs.length}',
+                                  label: 'Recorded sessions'),
+                            ])),
+                        if (timer.sessionActive &&
+                            timer.focusSecondsElapsed > 0) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                              '${FocusAnalytics.formatDuration(timer.focusSecondsElapsed)} in current session · saved when the session ends',
+                              style: TasksTheme.bodySmall),
+                        ],
+                      ])),
+              const SizedBox(height: 16),
+              _Surface(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -71,58 +131,30 @@ class _FocusTimerAnalyticsPageState
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                            Text('FOCUS OVERVIEW',
+                            Text('YOUR RHYTHM',
                                 style: TasksTheme.sectionLabel
                                     .copyWith(color: TasksTheme.accent)),
                             const SizedBox(height: 6),
-                            Text('Time well spent',
+                            Text('Focus activity',
                                 style: AppTypography.sectionHeading()),
                           ])),
-                      Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                              color: TasksTheme.accentLight,
-                              borderRadius: BorderRadius.circular(14)),
-                          child: Icon(Icons.timer_outlined,
-                              color: TasksTheme.accent))
+                      Icon(Icons.insights_rounded, color: TasksTheme.accent),
                     ]),
-                    const SizedBox(height: 24),
-                    Text(FocusAnalytics.formatDuration(review.todaySeconds),
-                        style: AppTypography.metricValue(fontSize: 36)),
-                    Text(
-                        'Recorded today · ${review.todayLogs.length} ${review.todayLogs.length == 1 ? 'session' : 'sessions'}',
-                        style: TasksTheme.bodySmall),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                            color: TasksTheme.accent.withValues(alpha: .08),
-                            borderRadius: BorderRadius.circular(14)),
-                        child: Wrap(spacing: 28, runSpacing: 12, children: [
-                          _Metric(
-                              value: FocusAnalytics.formatDuration(
-                                  review.totalSeconds),
-                              label: 'All-time focus'),
-                          _Metric(
-                              value: '${review.logs.length}',
-                              label: 'Recorded sessions'),
-                        ])),
-                    if (timer.sessionActive &&
-                        timer.focusSecondsElapsed > 0) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                          '${FocusAnalytics.formatDuration(timer.focusSecondsElapsed)} in current session · saved when the session ends',
-                          style: TasksTheme.bodySmall),
-                    ],
-                  ])),
-              const SizedBox(height: 16),
-              _Surface(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('Focus activity',
-                        style: AppTypography.sectionHeading()),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                          color: TasksTheme.accent.withValues(alpha: .08),
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Wrap(spacing: 30, runSpacing: 12, children: [
+                        _Metric(
+                            value: FocusAnalytics.formatDuration(periodSeconds),
+                            label: 'Focus in $days days'),
+                        _Metric(
+                            value: '$activeDays / $days', label: 'Active days'),
+                      ]),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, children: [
                       for (final n in [7, 30])
@@ -157,7 +189,34 @@ class _FocusTimerAnalyticsPageState
                         style: TasksTheme.bodySmall),
                   ])),
               const SizedBox(height: 24),
-              Text('Recent sessions', style: AppTypography.sectionHeading()),
+              Row(children: [
+                Expanded(
+                    child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SESSION HISTORY',
+                        style: TasksTheme.sectionLabel
+                            .copyWith(color: TasksTheme.accent)),
+                    const SizedBox(height: 6),
+                    Text('Recent sessions',
+                        style: AppTypography.sectionHeading()),
+                    const SizedBox(height: 4),
+                    Text('Your recorded focus, newest first',
+                        style: TasksTheme.bodySmall),
+                  ],
+                )),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                      color: TasksTheme.accentLight,
+                      borderRadius: BorderRadius.circular(12)),
+                  child: Text('${review.logs.length}',
+                      style: TasksTheme.bodyMedium.copyWith(
+                          color: TasksTheme.accent,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ]),
               const SizedBox(height: 12),
               if (shown.isEmpty)
                 _Surface(
@@ -187,13 +246,20 @@ class _FocusTimerAnalyticsPageState
                         projectAvailable: log.projectId != null &&
                             state?.projectById(log.projectId!) != null)
                 ])),
-              if (review.logs.length > shown.length)
+              if (review.logs.isNotEmpty)
                 Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: TextButton(
-                        onPressed: () => setState(() => showAll = true),
-                        child:
-                            Text('Show all ${review.logs.length} sessions'))),
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('open-session-history'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const _SessionHistoryPage()),
+                    ),
+                    icon: const Icon(Icons.history_rounded),
+                    label: Text(
+                        'Browse all ${review.logs.length} ${review.logs.length == 1 ? 'session' : 'sessions'}'),
+                  ),
+                ),
               const SizedBox(height: 20),
               Wrap(spacing: 10, runSpacing: 8, children: [
                 OutlinedButton.icon(
@@ -213,13 +279,24 @@ class _FocusTimerAnalyticsPageState
 
 class _Surface extends StatelessWidget {
   final Widget child;
-  const _Surface({required this.child});
+  final bool featured;
+  const _Surface({required this.child, this.featured = false});
   @override
   Widget build(BuildContext context) => Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-          color: TasksTheme.surface,
+          color: featured ? null : TasksTheme.surface,
+          gradient: featured
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    TasksTheme.accent.withValues(alpha: .15),
+                    TasksTheme.surface
+                  ],
+                )
+              : null,
           borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(color: TasksTheme.border),
           boxShadow: TasksTheme.cardShadow),
@@ -286,6 +363,204 @@ class _SessionRow extends StatelessWidget {
                 Icon(Icons.chevron_right_rounded,
                     color: TasksTheme.textSecondary),
             ])),
+      );
+}
+
+/// A searchable, lazy timeline keeps the review short as history grows.
+class _SessionHistoryPage extends ConsumerStatefulWidget {
+  const _SessionHistoryPage();
+
+  @override
+  ConsumerState<_SessionHistoryPage> createState() =>
+      _SessionHistoryPageState();
+}
+
+class _SessionHistoryPageState extends ConsumerState<_SessionHistoryPage> {
+  String query = '';
+
+  String? projectName(TimeLog log) => log.projectId == null
+      ? null
+      : ref.read(tasksHubProvider).valueOrNull == null
+          ? 'Project linked'
+          : ref
+                  .read(tasksHubProvider)
+                  .valueOrNull!
+                  .projectById(log.projectId!)
+                  ?.displayName ??
+              'Project unavailable';
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(tasksHubProvider);
+    final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
+    final logs =
+        FocusAnalytics.fromLogs(ref.watch(timeLogsProvider), dayStart).logs;
+    final matches = logs.where((log) {
+      final name = projectName(log) ?? '';
+      return '${log.topicTitle} ${log.chapterName} ${_activityLabel(log.topicType)} $name'
+          .toLowerCase()
+          .contains(query.trim().toLowerCase());
+    }).toList();
+    final entries = <Object>[];
+    DateTime? previous;
+    for (final log in matches) {
+      final day = MetricsService.studyDayStart(dayStart, log.timestamp);
+      if (day != previous) {
+        entries.add(day);
+        previous = day;
+      }
+      entries.add(log);
+    }
+    return Scaffold(
+      backgroundColor: TasksTheme.background,
+      appBar: AppBar(
+        backgroundColor: TasksTheme.background,
+        title: Text('Session history', style: AppTypography.pageTitle()),
+      ),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+          child: TextField(
+            key: const ValueKey('history-search'),
+            onChanged: (value) => setState(() => query = value),
+            decoration: InputDecoration(
+              hintText: 'Search sessions or projects',
+              prefixIcon: const Icon(Icons.search_rounded),
+              filled: true,
+              fillColor: TasksTheme.surface,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+          child: Text(
+              '${matches.length} ${matches.length == 1 ? 'session' : 'sessions'} · grouped by study day',
+              style: TasksTheme.bodySmall),
+        ),
+        Expanded(
+            child: matches.isEmpty
+                ? Center(
+                    child: Text('No sessions match your search.',
+                        style: TasksTheme.bodyMedium))
+                : ListView.builder(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) {
+                      final entry = entries[index];
+                      if (entry is DateTime) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 20, bottom: 8),
+                          child: Text(
+                              DateFormat('EEEE, d MMM yyyy').format(entry),
+                              style: TasksTheme.sectionLabel),
+                        );
+                      }
+                      final log = entry as TimeLog;
+                      final name = projectName(log);
+                      final subject = subjectMeta(log.subjectId).displayName;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _Surface(
+                            child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                        color: TasksTheme.accentLight,
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                    child: Icon(Icons.timer_outlined,
+                                        color: TasksTheme.accent, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(
+                                            log.topicTitle.isEmpty
+                                                ? 'Focus session'
+                                                : log.topicTitle,
+                                            style: TasksTheme.bodyMedium
+                                                .copyWith(
+                                                    fontWeight:
+                                                        FontWeight.w700)),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                            'Recorded ${DateFormat('d MMM yyyy, h:mm a').format(log.timestamp)}',
+                                            style: TasksTheme.bodySmall),
+                                      ])),
+                                ]),
+                            const SizedBox(height: 16),
+                            Wrap(spacing: 24, runSpacing: 12, children: [
+                              _Metric(
+                                  value: FocusAnalytics.formatDuration(
+                                      log.durationSecs),
+                                  label: 'Focus time'),
+                              _HistoryDetail(
+                                  label: 'Activity',
+                                  value: _activityLabel(log.topicType)),
+                              if (subject != 'Subject')
+                                _HistoryDetail(
+                                    label: 'Subject', value: subject),
+                              if (log.chapterName.trim().isNotEmpty)
+                                _HistoryDetail(
+                                    label: 'Chapter', value: log.chapterName),
+                              if (name != null)
+                                _HistoryDetail(label: 'Project', value: name),
+                            ]),
+                            if (log.projectId != null &&
+                                ref
+                                        .read(tasksHubProvider)
+                                        .valueOrNull
+                                        ?.projectById(log.projectId!) !=
+                                    null)
+                              TextButton.icon(
+                                  onPressed: () => context.push(
+                                      '/tasks/project/${Uri.encodeComponent(log.projectId!)}'),
+                                  icon: const Icon(Icons.folder_outlined),
+                                  label: const Text('Open project')),
+                          ],
+                        )),
+                      );
+                    },
+                  )),
+      ]),
+    );
+  }
+}
+
+String _activityLabel(String type) => switch (type.toLowerCase()) {
+      'video' => 'Video',
+      'qbank' => 'QBank',
+      'notes' => 'Notes',
+      'task' => 'Task',
+      'standalone' || 'general' || '' => 'General focus',
+      _ => 'Focus',
+    };
+
+class _HistoryDetail extends StatelessWidget {
+  final String label;
+  final String value;
+  const _HistoryDetail({required this.label, required this.value});
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value, style: TasksTheme.bodyMedium),
+          Text(label, style: TasksTheme.bodySmall)
+        ],
       );
 }
 
