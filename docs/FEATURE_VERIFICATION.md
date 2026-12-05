@@ -4,9 +4,9 @@ Focused checks cover actual SQLite focus/project totals and timer attribution,
 repeated finish calls, study-day and India-time leaderboard boundaries,
 completion history, future/duplicate records, load failures, subject QBank
 fallback, matrix activity, and large-text Focus, Subject and leaderboard views.
-Flutter analysis passed. The full run produced 566 passes, 12 skips and two
-failures: one stale future-streak expectation and one large-text overflow. Both
-were fixed and passed in a 20-test focused rerun, including cross-review links.
+Flutter analysis passed. The final full run passed 568 tests with 12 isolated-
+backend skips. The earlier full run exposed a stale future-streak expectation
+and a large-text overflow; both were fixed and passed in focused reruns.
 A further affected-screen regression run passed all 23 tests. Live-device
 review is pending: the phone disconnected from ADB. No APK was built or installed.
 

@@ -6,7 +6,7 @@ This ledger tracks every incremental change made during development. Every featu
 - **Category:** Analytics / data integrity
 - **Files:** Focus, Progress, subject, task, project and leaderboard review screens; focus, leaderboard and task providers; study-day metrics and activity models; focused tests; `docs/features/progress-current.md`.
 - **Summary:** Redesign Focus review, link the three reviews, align recorded focus and timestamped study activity, fix focus-to-project attribution and repeated finish calls, surface loading/errors honestly, correct QBank counts and leaderboard refresh/period handling, and remove a misleading focus breakdown.
-- **Verification:** Flutter analysis and focused model, database and large-text widget checks passed. Full regression and device preview status are recorded in `FEATURE_VERIFICATION.md`.
+- **Verification:** Flutter analysis passed; full suite passed (568 tests, 12 isolated-backend skips), as did focused model, database, navigation and large-text checks. Device preview is pending USB reconnection; see `FEATURE_VERIFICATION.md`.
 - **Status:** Pending APK build; user explicitly deferred building.
 
 ### `[CKPT-221]` — Unify task review and current workflow
