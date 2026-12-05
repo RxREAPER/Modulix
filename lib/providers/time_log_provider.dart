@@ -12,12 +12,19 @@ final timeLogsProvider =
   return TimeLogsNotifier(ref);
 });
 
+final focusLogsReadyProvider = FutureProvider<void>((ref) async {
+  final notifier = ref.read(timeLogsProvider.notifier);
+  await notifier.loadFuture;
+  if (notifier.loadError != null) throw notifier.loadError!;
+});
+
 final projectFocusTotalsProvider =
     FutureProvider.autoDispose<Map<String, int>>((ref) async {
   ref.watch(timeLogsProvider);
   final db = await DatabaseService.instance.database;
   final rows = await db.rawQuery(
-      'SELECT project_id, SUM(duration_secs) AS seconds FROM time_logs WHERE project_id IS NOT NULL GROUP BY project_id');
+      'SELECT project_id, SUM(duration_secs) AS seconds FROM time_logs WHERE project_id IS NOT NULL AND duration_secs > 0 AND timestamp <= ? GROUP BY project_id',
+      [DateTime.now().millisecondsSinceEpoch]);
   return {
     for (final row in rows)
       row['project_id'].toString(): (row['seconds'] as num?)?.toInt() ?? 0
@@ -27,6 +34,7 @@ final projectFocusTotalsProvider =
 class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   final Ref? _ref;
   Future<void>? _loadFuture;
+  Object? loadError;
   Future<void> get loadFuture => _loadFuture ?? Future.value();
 
   TimeLogsNotifier([this._ref]) : super([]) {
@@ -37,13 +45,22 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
     try {
       final logs = await DatabaseService.instance.getAllTimeLogs();
       state = logs;
-    } catch (_) {}
+      loadError = null;
+    } catch (error) {
+      loadError = error;
+    }
   }
 
   Future<void> logTime(TimeLog entry) async {
     await _loadFuture;
     await DatabaseService.instance.insertTimeLog(entry);
-    state = [...state.where((log) => log.id != entry.id), entry];
+    if (loadError != null) {
+      // A successful write can follow a transient read failure. Reload all
+      // persisted records before declaring the history available again.
+      await reloadFromDatabase();
+    } else {
+      state = [...state.where((log) => log.id != entry.id), entry];
+    }
     try {
       // If user is authenticated, post focus session to Supabase profiles via record_focus_session RPC
       final auth = AuthService.instance;
@@ -73,6 +90,7 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   Future<void> reloadFromDatabase() async {
     _loadFuture = _load();
     await _loadFuture;
+    _ref?.invalidate(focusLogsReadyProvider);
   }
 
   Future<void> clearAll() async {

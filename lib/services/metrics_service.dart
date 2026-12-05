@@ -192,8 +192,9 @@ class MetricsService {
     int dayStartHour = 5,
     DateTime? now,
   }) {
+    final currentDay = todayKey(dayStartHour, now);
     final active = dailyHistory.entries
-        .where((e) => e.value > 0)
+        .where((e) => e.value > 0 && e.key.compareTo(currentDay) <= 0)
         .map((e) => e.key)
         .toList();
     if (active.isEmpty) return const StreakResult(current: 0, best: 0);

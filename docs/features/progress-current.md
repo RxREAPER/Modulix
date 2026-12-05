@@ -49,6 +49,24 @@ The separate name-only strip displays 30 fictional local names under a visible
 “Sample Study Community” label. It has no scores, IDs, server records or effect
 on leaderboard ranks and counts.
 
+## Progress consistency audit (pending device verification)
+
+The Focus review, Progress overview and project attribution use saved positive,
+non-future focus records. An active session is shown separately until saved.
+The focus review displays exact durations, recent sessions and links to the task
+and project reviews; a linked session opens its project where available. The
+Progress streak and consistency matrix combine dated video, QBank, notes, focus
+and task activity, using the configured local study-day boundary. Subject review
+includes QBank items stored in ordinary chapters and distinguishes unavailable
+curriculum from an empty syllabus. Historical focus without a project ID remains
+unattributed; it is not reconstructed from task titles.
+
+Leaderboard periods use the server's India-time boundary, which can differ from
+local Progress days while travelling. Leaderboard data can lag until offline
+sessions sync, and client-reported sessions are not tamper-proof. Reminder
+suppression still uses video history rather than the full Progress streak sources;
+that separate notification behavior has not been reconciled in this audit.
+
 ## Invariants and edge cases
 
 - Use completion timestamps for historical completions. Ignore future completion

@@ -12,6 +12,7 @@ import 'app_state_provider.dart';
 import 'daily_tasks_provider.dart';
 import 'tasks_hub_provider.dart';
 import '../services/notification_service.dart';
+import '../services/database_service.dart';
 import '../services/analytics_service.dart';
 import '../services/sync_service.dart';
 import '../services/ambient_audio_service.dart';
@@ -86,6 +87,7 @@ class FocusTimerState {
   });
 
   bool get isBreak => isAutoBreak || phase == TimerPhase.onBreak;
+
   /// The regular timer always displays focus time, including during a break.
   int get regularDisplaySeconds => !hasTarget
       ? 0
@@ -172,14 +174,45 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   static const _prefKeepAwakeKey = 'focus_timer_keep_screen_awake';
   static const _prefSessionAnchorKey = 'focus_timer_active_session_anchor_v1';
   final Ref _ref;
-  String? _projectForTask(String? taskId) {
-    if (taskId == null) return null;
-    final tasks = _ref.read(tasksHubProvider).asData?.value.tasks;
-    if (tasks == null) return null;
-    for (final task in tasks) {
-      if (task.id == taskId) return task.projectId;
+  Future<TimeLog> _recordFocusLog(TimeLog draft, String? taskId) async {
+    String? projectId;
+    if (taskId != null && taskId.isNotEmpty) {
+      try {
+        final hub = _ref.read(tasksHubProvider).valueOrNull;
+        if (hub != null) {
+          for (final task in hub.tasks) {
+            if (task.id == taskId) {
+              projectId = task.projectId;
+              break;
+            }
+          }
+        } else {
+          // The timer can finish before the Tasks Hub provider hydrates.
+          // Resolve directly from the same local task store in that case.
+          final db = await DatabaseService.instance.database;
+          final rows = await db.query('task_items',
+              columns: ['project_id'],
+              where: 'id = ?',
+              whereArgs: [taskId],
+              limit: 1);
+          if (rows.isNotEmpty) projectId = rows.first['project_id']?.toString();
+        }
+      } catch (error) {
+        debugPrint('[FocusTimerNotifier] Could not resolve project: $error');
+      }
     }
-    return null;
+    final log = TimeLog(
+        id: draft.id,
+        subjectId: draft.subjectId,
+        topicId: draft.topicId,
+        projectId: projectId,
+        topicType: draft.topicType,
+        topicTitle: draft.topicTitle,
+        chapterName: draft.chapterName,
+        durationSecs: draft.durationSecs,
+        timestamp: draft.timestamp);
+    await _ref.read(timeLogsProvider.notifier).logTime(log);
+    return log;
   }
 
   Timer? _ticker;
@@ -961,7 +994,19 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     state = state.copyWith(activeSoundId: soundId);
   }
 
-  Future<TimeLog?> finishSession() async {
+  Future<TimeLog?>? _finishInFlight;
+
+  Future<TimeLog?> finishSession() {
+    final pending = _finishInFlight;
+    if (pending != null) return pending;
+    final future = _finishSessionOnce();
+    _finishInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_finishInFlight, future)) _finishInFlight = null;
+    });
+  }
+
+  Future<TimeLog?> _finishSessionOnce() async {
     _syncAutoBreak();
     state = state.copyWith(isAutoBreak: false);
     _ticker?.cancel();
@@ -987,8 +1032,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
             ? '${state.subjectName.isNotEmpty ? state.subjectName : state.subjectId} Focus'
             : 'General Focus');
 
-    final log = TimeLog(
-      projectId: _projectForTask(state.boundTaskId),
+    final draft = TimeLog(
       id: 'log_${DateTime.now().millisecondsSinceEpoch}',
       subjectId: effectiveSubjectId,
       topicId: state.topicId,
@@ -999,7 +1043,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       timestamp: DateTime.now(),
     );
 
-    await _ref.read(timeLogsProvider.notifier).logTime(log);
+    final log = await _recordFocusLog(draft, state.boundTaskId);
     AnalyticsService.instance.logTimerCompleted(
       mode: state.mode.name,
       subject: effectiveSubjectId,
@@ -1334,8 +1378,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
                 ? '${s.subjectName.isNotEmpty ? s.subjectName : s.subjectId} Focus'
                 : 'General Focus');
 
-        final log = TimeLog(
-          projectId: _projectForTask(s.boundTaskId),
+        final draft = TimeLog(
           id: 'log_${DateTime.now().millisecondsSinceEpoch}',
           subjectId: effectiveSubjectId,
           topicId: s.topicId,
@@ -1346,7 +1389,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
           timestamp: DateTime.now(),
         );
 
-        _ref.read(timeLogsProvider.notifier).logTime(log);
+        unawaited(_recordFocusLog(draft, s.boundTaskId));
         AnalyticsService.instance.logTimerCompleted(
           mode: s.mode.name,
           subject: effectiveSubjectId,

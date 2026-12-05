@@ -5,6 +5,7 @@ import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/screens/analytics/daily_tasks_analytics_page.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
+import 'package:modulix/screens/analytics/focus_timer_analytics_page.dart';
 import 'package:modulix/theme/app_theme.dart';
 import 'package:modulix/theme/modulix_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,13 +29,15 @@ void main() {
           preset: preset, accent: AccentPigment.cobalt);
       for (final page in [
         const DailyTasksAnalyticsPage(),
-        const ProjectsAnalyticsPage()
+        const ProjectsAnalyticsPage(),
+        const FocusTimerAnalyticsPage()
       ]) {
         await tester.pumpWidget(ProviderScope(
           key: UniqueKey(),
           overrides: [
             tasksHubProvider.overrideWith(() => _EmptyTasks()),
-            projectFocusTotalsProvider.overrideWith((ref) async => {})
+            projectFocusTotalsProvider.overrideWith((ref) async => {}),
+            focusLogsReadyProvider.overrideWith((ref) async {})
           ],
           child: MaterialApp(
               theme: FlowMDThemeFactory.build(

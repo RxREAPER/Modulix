@@ -114,9 +114,11 @@ void main() {
     await tester.scrollUntilVisible(find.text('Where to focus'), 250, scrollable: find.byType(Scrollable).first);
     expect(find.text('Where to focus'), findsOneWidget);
     expect(find.text('1 of 2 done · 1 left'), findsOneWidget);
-    expect(find.text('1m focus'), findsOneWidget);
+    expect(find.text('1m 22s focus'), findsOneWidget);
     expect(find.text('Pathology'), findsOneWidget);
     expect(find.text('Old'), findsNothing);
+    await tester.ensureVisible(find.text('Renal'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Renal'));
     await tester.pumpAndSettle();
     expect(find.text('Project insights'), findsOneWidget);

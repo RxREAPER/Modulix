@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:modulix/models/task_project.dart';
+import 'package:modulix/models/time_log.dart';
+import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
+import 'package:modulix/screens/analytics/focus_timer_analytics_page.dart';
+
+class _Logs extends TimeLogsNotifier {
+  _Logs(List<TimeLog> logs) : super() {
+    state = logs;
+  }
+}
+
+class _Tasks extends TasksHubNotifier {
+  final TasksHubState data;
+  _Tasks(this.data);
+  @override
+  Future<TasksHubState> build() async => data;
+}
+
+void main() {
+  testWidgets('shows exact focus, older sessions and linked project navigation',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final now = DateTime.now();
+    final logs = List.generate(
+        25,
+        (i) => TimeLog(
+            id: '$i',
+            subjectId: 'general',
+            projectId: 'p',
+            topicType: 'task',
+            topicTitle: 'Session $i',
+            chapterName: '',
+            durationSecs: 82,
+            timestamp: now.subtract(Duration(minutes: i))));
+    final router = GoRouter(initialLocation: '/focus', routes: [
+      GoRoute(
+          path: '/focus', builder: (_, __) => const FocusTimerAnalyticsPage()),
+      GoRoute(
+          path: '/analytics/tasks-analytics',
+          builder: (_, __) =>
+              const Scaffold(body: Text('Task review destination'))),
+      GoRoute(
+          path: '/analytics/plan-insights',
+          builder: (_, __) =>
+              const Scaffold(body: Text('Project review destination'))),
+      GoRoute(
+          path: '/tasks/project/:projectId',
+          builder: (_, s) =>
+              Scaffold(body: Text('Project ${s.pathParameters['projectId']}'))),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      timeLogsProvider.overrideWith((ref) => _Logs(logs)),
+      focusLogsReadyProvider.overrideWith((ref) async {}),
+      tasksHubProvider.overrideWith(() => _Tasks(TasksHubState(projects: [
+            TaskProject(id: 'p', name: 'Renal project', createdAt: now)
+          ]))),
+    ], child: MaterialApp.router(routerConfig: router)));
+    await tester.pumpAndSettle();
+    expect(find.text('1m 22s'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Show all 25 sessions'), 500,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Show all 25 sessions'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Session 24'), 500,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Session 24'), findsOneWidget);
+    await tester.ensureVisible(find.text('Session 24'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Session 24'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project p'), findsOneWidget);
+    router.go('/focus');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Task review'), 500,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Task review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Task review destination'), findsOneWidget);
+    router.go('/focus');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Project review'), 500,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Project review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project review destination'), findsOneWidget);
+  });
+
+  testWidgets('reports unavailable focus storage instead of showing zero',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(ProviderScope(overrides: [
+      focusLogsReadyProvider
+          .overrideWith((ref) async => throw StateError('unavailable')),
+      tasksHubProvider.overrideWith(() => _Tasks(const TasksHubState())),
+    ], child: const MaterialApp(home: FocusTimerAnalyticsPage())));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Couldn’t load focus sessions. Try again'), findsOneWidget);
+    expect(find.text('No recorded focus sessions yet.'), findsNothing);
+  });
+  testWidgets('long focus sessions and project names fit large text',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final now = DateTime.now();
+    final log = TimeLog(
+        id: 'long',
+        subjectId: 'general',
+        projectId: 'p',
+        topicType: 'task',
+        topicTitle: 'A long study session with a detailed title',
+        chapterName: '',
+        durationSecs: 123456,
+        timestamp: now);
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          timeLogsProvider.overrideWith((ref) => _Logs([log])),
+          focusLogsReadyProvider.overrideWith((ref) async {}),
+          tasksHubProvider.overrideWith(() => _Tasks(TasksHubState(projects: [
+                TaskProject(
+                    id: 'p',
+                    name: 'A long project name for revision',
+                    createdAt: now)
+              ]))),
+        ],
+        child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!),
+            home: const FocusTimerAnalyticsPage())));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.text('A long study session with a detailed title'), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(tester.takeException(), isNull);
+  });
+}

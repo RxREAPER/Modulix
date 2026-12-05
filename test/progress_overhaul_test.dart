@@ -255,6 +255,7 @@ void main() {
             appStateProvider.overrideWith(() => _MockAppStateNotifier(testAppState)),
             activeSyllabusProvider.overrideWithValue(const AsyncValue.data(testSubjects)),
             timeLogsProvider.overrideWith((ref) => _MockTimeLogsNotifier(testTimeLogs)),
+            focusLogsReadyProvider.overrideWith((ref) async {}),
             dailyTasksProvider.overrideWith((ref) => _MockDailyTasksNotifier(testTasksState)),
           ],
           child: const MaterialApp(
@@ -278,8 +279,9 @@ void main() {
       // Daily Tasks (Renamed to Task analytics)
       expect(find.text('Tasks'), findsOneWidget);
 
-      // Subject Mastery is eliminated per user instruction
-      expect(find.text('Subject Mastery'), findsNothing);
+      // The curriculum review is available from Progress.
+      await tester.scrollUntilVisible(find.text('Subject Mastery'), 400, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Subject Mastery'), findsOneWidget);
     });
 
     testWidgets('Progress links current task and project reviews without legacy fallback', (tester) async {
@@ -299,13 +301,14 @@ void main() {
         appStateProvider.overrideWith(() => _MockAppStateNotifier(testAppState)),
         activeSyllabusProvider.overrideWithValue(const AsyncValue.data(testSubjects)),
         timeLogsProvider.overrideWith((ref) => _MockTimeLogsNotifier(testTimeLogs)),
+        focusLogsReadyProvider.overrideWith((ref) async {}),
         dailyTasksProvider.overrideWith((ref) => _MockDailyTasksNotifier(testTasksState)),
         tasksHubProvider.overrideWith(() => _MockTasksHubNotifier(const TasksHubState())),
       ], child: MaterialApp.router(routerConfig: router)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('No tasks scheduled today'), findsOneWidget);
-      await tester.tap(find.text('Tasks'));
+      await tester.tap(find.text('Tasks').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Task review'), findsOneWidget);
@@ -363,6 +366,7 @@ void main() {
             appStateProvider.overrideWith(() => _MockAppStateNotifier(coldStartAppState)),
             activeSyllabusProvider.overrideWithValue(const AsyncValue.data(testSubjects)),
             timeLogsProvider.overrideWith((ref) => _MockTimeLogsNotifier([])),
+            focusLogsReadyProvider.overrideWith((ref) async {}),
             dailyTasksProvider.overrideWith((ref) => _MockDailyTasksNotifier(const DailyTasksState())),
             tasksHubProvider.overrideWith(() => _MockTasksHubNotifier(const TasksHubState())),
           ],
@@ -428,6 +432,7 @@ void main() {
           overrides: [
             appStateProvider.overrideWith(() => _MockAppStateNotifier(testAppState)),
             timeLogsProvider.overrideWith((ref) => _MockTimeLogsNotifier(testTimeLogs)),
+            focusLogsReadyProvider.overrideWith((ref) async {}),
           ],
           child: const MaterialApp(
             home: FocusTimerAnalyticsPage(),

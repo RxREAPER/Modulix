@@ -157,6 +157,15 @@ in `FEATURE_VERIFICATION.md`, not in stale environment warnings. Browser OAuth
 fallback works after the user added the callback URL in Supabase; do not infer
 that Android's native Google certificate registration has also been repaired.
 
+## Current Progress audit (CKPT-229)
+
+Focus review and the Progress/Tasks/Projects/Subject/leaderboard data paths were
+updated; see `features/progress-current.md` and `FEATURE_VERIFICATION.md` for
+semantics and verification. The user explicitly deferred APK builds. Existing
+installed debug APK remains CKPT-220; a live preview is not a persisted build.
+Leaderboard sessions remain client-reported, historic project attribution cannot
+be inferred, and notification streak suppression still uses video-only history.
+
 ## Known context and maintenance debt
 
 ### Compact handoff — next session

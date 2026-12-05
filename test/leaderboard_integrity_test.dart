@@ -5,11 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:modulix/providers/leaderboard_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
+import 'package:modulix/models/time_log.dart';
 import 'package:modulix/services/auth_service.dart';
 import 'package:modulix/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _Logs extends TimeLogsNotifier {
+  _Logs(List<TimeLog> values) : super() {
+    state = values;
+  }
+  void replace(List<TimeLog> values) => state = values;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -75,5 +84,39 @@ void main() {
     expect(state.dailyEntries, isEmpty);
     expect(state.userDailyStanding.rank, 0);
     expect(requests.where((r) => r.method == 'PATCH'), isEmpty);
+    expect(requests.where((r) => r.url.path.contains('/profiles')), isEmpty,
+        reason: 'Do not fall back to stale profile aggregates');
+  });
+  test(
+      'local totals refresh after a same-count session edit and ignore future records',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    await StorageService.init();
+    AuthService.instance.setTestClient(null);
+    final now = DateTime.now();
+    TimeLog entry(int seconds, DateTime time) => TimeLog(
+        id: 'one',
+        subjectId: 'general',
+        topicType: 'task',
+        topicTitle: '',
+        chapterName: '',
+        durationSecs: seconds,
+        timestamp: time);
+    final logs = _Logs([entry(60, now.subtract(const Duration(seconds: 1)))]);
+    final container = ProviderContainer(
+        overrides: [timeLogsProvider.overrideWith((ref) => logs)]);
+    addTearDown(container.dispose);
+    final board = container.read(leaderboardProvider.notifier);
+    await board.refreshStandings();
+    expect(container.read(leaderboardProvider).userYearlyStanding.totalSeconds,
+        60);
+    logs.replace([entry(90, now.subtract(const Duration(seconds: 1)))]);
+    await board.refreshStandings();
+    expect(container.read(leaderboardProvider).userYearlyStanding.totalSeconds,
+        90);
+    logs.replace([entry(500, now.add(const Duration(days: 1)))]);
+    await board.refreshStandings();
+    expect(
+        container.read(leaderboardProvider).userYearlyStanding.totalSeconds, 0);
   });
 }

@@ -59,6 +59,9 @@ void main() {
           path: '/analytics/tasks-analytics',
           builder: (_, __) => const DailyTasksAnalyticsPage()),
       GoRoute(
+          path: '/analytics/focus-analytics',
+          builder: (_, __) => const Scaffold(body: Text('Focus destination'))),
+      GoRoute(
           path: '/tasks',
           builder: (_, __) => const Scaffold(body: Text('Tasks destination'))),
       GoRoute(
@@ -91,9 +94,21 @@ void main() {
     await tester.tap(find.text('Open project review'));
     await tester.pumpAndSettle();
     expect(find.text('Project review'), findsOneWidget);
+    await tester.ensureVisible(find.text('Focus review'));
+    await tester.tap(find.text('Focus review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus destination'), findsOneWidget);
+    router.go('/analytics/plan-insights');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Task review'));
     await tester.pumpAndSettle();
     expect(find.text('Scheduled today'), findsWidgets);
+    await tester.ensureVisible(find.text('Focus review'));
+    await tester.tap(find.text('Focus review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus destination'), findsOneWidget);
+    router.go('/analytics/tasks-analytics');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tasks'));
     await tester.pumpAndSettle();
     expect(find.text('Tasks destination'), findsOneWidget);

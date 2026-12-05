@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/project_analytics.dart';
+import '../../models/focus_analytics.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
@@ -16,13 +17,7 @@ import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
-String projectFocusLabel(int seconds) {
-  if (seconds == 0) return '—';
-  if (seconds < 60) return '${seconds}s';
-  if (seconds < 3600) return '${seconds ~/ 60}m';
-  final minutes = (seconds % 3600) ~/ 60;
-  return '${seconds ~/ 3600}h${minutes == 0 ? '' : ' ${minutes}m'}';
-}
+String projectFocusLabel(int seconds) => FocusAnalytics.formatDuration(seconds);
 
 class ProjectsAnalyticsPage extends ConsumerWidget {
   const ProjectsAnalyticsPage({super.key});
@@ -99,6 +94,11 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                           style: TasksTheme.bodySmall)
                     ],
                   ])),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                  onPressed: () => context.push('/analytics/focus-analytics'),
+                  icon: const Icon(Icons.timer_outlined),
+                  label: const Text('Focus review')),
               const SizedBox(height: 26),
               if (review.projects.isEmpty)
                 _ReviewSurface(

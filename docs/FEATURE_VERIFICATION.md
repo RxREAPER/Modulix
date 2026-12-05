@@ -1,3 +1,23 @@
+# CKPT-229 Progress audit — December 5, 2026
+
+Focused checks cover actual SQLite focus/project totals and timer attribution,
+repeated finish calls, study-day and India-time leaderboard boundaries,
+completion history, future/duplicate records, load failures, subject QBank
+fallback, matrix activity, and large-text Focus, Subject and leaderboard views.
+Flutter analysis passed. The full run produced 566 passes, 12 skips and two
+failures: one stale future-streak expectation and one large-text overflow. Both
+were fixed and passed in a 20-test focused rerun, including cross-review links.
+A further affected-screen regression run passed all 23 tests. Live-device
+review is pending: the phone disconnected from ADB. No APK was built or installed.
+
+Scope limits: existing records without project identifiers cannot be reliably
+reattributed; leaderboard scores are client-reported and can lag until sync;
+notification streak suppression currently reads video history only and therefore
+may differ from the expanded Progress streak. Isolated multi-device/backend and
+real-world OEM behavior are not established by these local tests.
+
+---
+
 # Feature logic and device verification
 
 ## Analytics dashboard visuals — CKPT-226–228

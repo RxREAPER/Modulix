@@ -177,7 +177,7 @@ void main() {
       final early29 = DateTime(2026, 3, 29, 3, 0);
       final resEarly29 = MetricsService.computeStreak(history, now: early29);
       expect(resEarly29.current, 2); // 27, 28 active up to study day March 28
-      expect(resEarly29.best, 4);
+      expect(resEarly29.best, 2); // Future study days cannot extend the record.
 
       // Case B: On March 30 at 05:01 (just past 5 AM cutoff) -> study day is March 30, yesterday is March 29
       final justAfterCutoff30 = DateTime(2026, 3, 30, 5, 1);

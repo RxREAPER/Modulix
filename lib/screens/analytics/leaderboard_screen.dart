@@ -13,6 +13,8 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/rank_badge.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/sync_provider.dart';
+import '../../services/sync_service.dart';
 import '../../services/study_presence_service.dart';
 import '../auth/auth_screen.dart';
 
@@ -36,6 +38,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final activeScale = leaderboardState.activeScale;
     final entries = leaderboardState.currentEntries;
     final standing = leaderboardState.currentStanding;
+    final syncStatus = ref.watch(syncStatusProvider);
 
     LeaderboardEntry? first;
     LeaderboardEntry? second;
@@ -71,266 +74,282 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               }
             },
           ),
-        title: Text(
-          'Focus Leaderboard',
-          style: AppTheme.headingStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.inkForeground,
+          title: Text(
+            'Focus Leaderboard',
+            style: AppTheme.headingStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.inkForeground,
+            ),
           ),
-        ),
-        actions: [
-          Consumer(
-            builder: (context, ref, _) {
-              final presence = ref.watch(studyPresenceProvider);
-              final count = presence.activeDoctorsCount;
-              if (count <= 0) return const SizedBox.shrink();
-              return Center(
-                child: Container(
-                  margin: const EdgeInsets.only(right: 16),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.28),
-                      width: 0.8,
+          actions: [
+            Consumer(
+              builder: (context, ref, _) {
+                final presence = ref.watch(studyPresenceProvider);
+                final count = presence.activeDoctorsCount;
+                if (count <= 0) return const SizedBox.shrink();
+                return Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 16),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.28),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF10B981),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$count in focus',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF047857),
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF10B981),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$count in focus',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF047857),
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
+                );
+              },
+            ),
+          ],
+        ),
+        body: Stack(
+          children: [
+            RefreshIndicator(
+              color: AppTheme.accentPrimary,
+              backgroundColor: AppTheme.paperBackground,
+              onRefresh: () =>
+                  ref.read(leaderboardProvider.notifier).refreshStandings(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  standing.isInTop20
+                      ? (MediaQuery.paddingOf(context).bottom + 24)
+                      : (MediaQuery.paddingOf(context).bottom + 100),
+                ),
+                children: [
+                  // ── 0. Global Auth & Standing Status Banner ───────────────────
+                  _AuthLeaderboardStatusBanner(
+                    isAuthenticated: isAuthenticated,
+                    user: user,
+                    hasRemoteData: leaderboardState.hasRemoteData,
+                    isLoading: leaderboardState.isLoading,
+                    syncStatus: syncStatus,
                   ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-            color: AppTheme.accentPrimary,
-            backgroundColor: AppTheme.paperBackground,
-            onRefresh: () => ref.read(leaderboardProvider.notifier).refreshStandings(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                8,
-                16,
-                standing.isInTop20
-                    ? (MediaQuery.paddingOf(context).bottom + 24)
-                    : (MediaQuery.paddingOf(context).bottom + 100),
-              ),
-              children: [
-                // ── 0. Global Auth & Standing Status Banner ───────────────────
-                _AuthLeaderboardStatusBanner(
-                  isAuthenticated: isAuthenticated,
-                  user: user,
-                  hasRemoteData: leaderboardState.hasRemoteData,
-                ),
 
-                // ── 1. Tactile 4-Way Spring Switcher ─────────────────────────
-                _TactileScaleSwitcher(
-                  activeScale: activeScale,
-                  onScaleChanged: (scale) {
-                    HapticFeedback.selectionClick();
-                    ref.read(leaderboardProvider.notifier).switchScale(scale);
-                  },
-                ),
-                const SizedBox(height: 12),
+                  // ── 1. Tactile 4-Way Spring Switcher ─────────────────────────
+                  _TactileScaleSwitcher(
+                    activeScale: activeScale,
+                    onScaleChanged: (scale) {
+                      HapticFeedback.selectionClick();
+                      ref.read(leaderboardProvider.notifier).switchScale(scale);
+                    },
+                  ),
+                  const SizedBox(height: 12),
 
-                // ── 2. Reset Countdown & Cycle Info Banner ───────────────────
-                _ResetReminderBanner(activeScale: activeScale),
-                const SizedBox(height: 16),
+                  // ── 2. Reset Countdown & Cycle Info Banner ───────────────────
+                  _ResetReminderBanner(activeScale: activeScale),
+                  const SizedBox(height: 16),
 
-                // ── Animated Scale Transition Wrapper ───────────────────────
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: KeyedSubtree(
-                    key: ValueKey(activeScale),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (entries.isEmpty) ...[
-                          const SizedBox(height: 32),
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                  // ── Animated Scale Transition Wrapper ───────────────────────
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: KeyedSubtree(
+                      key: ValueKey(activeScale),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (entries.isEmpty) ...[
+                            const SizedBox(height: 32),
+                            Center(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.accentSubtle,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.military_tech_outlined,
+                                        size: 36,
+                                        color: AppTheme.accentPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      leaderboardState.isLoading
+                                          ? 'Loading leaderboard…'
+                                          : leaderboardState.hasRemoteData
+                                              ? 'No Standings Recorded Yet'
+                                              : 'Leaderboard Unavailable',
+                                      style: AppTheme.headingStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.inkForeground,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      leaderboardState.isLoading
+                                          ? 'Fetching current standings.'
+                                          : leaderboardState.hasRemoteData
+                                              ? 'No visible study records are available yet.'
+                                              : 'Connect to refresh the leaderboard.',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppTheme.mutedText,
+                                        height: 1.4,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                          ] else ...[
+                            // ── 3. Editorial Top 3 Podium ────────────────────────
+                            EditorialPodium(
+                              first: first,
+                              second: second,
+                              third: third,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // ── 4. Ranks 4 to 20 Section Header ──────────────────
+                          if (listEntries.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4.0, vertical: 8.0),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.accentSubtle,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.military_tech_outlined,
-                                      size: 36,
-                                      color: AppTheme.accentPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
                                   Text(
-                                    leaderboardState.hasRemoteData
-                                        ? 'No Standings Recorded Yet'
-                                        : 'Leaderboard Unavailable',
-                                    style: AppTheme.headingStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.inkForeground,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    leaderboardState.hasRemoteData
-                                        ? 'No visible study records are available yet.'
-                                        : 'Connect to refresh the leaderboard.',
+                                    'TOP 20',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
                                       color: AppTheme.mutedText,
-                                      height: 1.4,
                                     ),
-                                    textAlign: TextAlign.center,
+                                  ),
+                                  Text(
+                                    '${activeScale.label} Standings',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.mutedText,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 32),
-                        ] else ...[
-                          // ── 3. Editorial Top 3 Podium ────────────────────────
-                          EditorialPodium(
-                            first: first,
-                            second: second,
-                            third: third,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
+                            const SizedBox(height: 6),
 
-                        // ── 4. Ranks 4 to 20 Section Header ──────────────────
-                        if (listEntries.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'TOP 20',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.1,
-                                    color: AppTheme.mutedText,
-                                  ),
-                                ),
-                                Text(
-                                  '${activeScale.label} Standings',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppTheme.mutedText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          // ── 5. Single Cohesive Card for Ranks 4-20 ─────────
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.current.isDark ? const Color(0xFF1E293B) : Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
+                            // ── 5. Single Cohesive Card for Ranks 4-20 ─────────
+                            Container(
+                              decoration: BoxDecoration(
                                 color: AppTheme.current.isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : const Color(0xFFE2E8F0),
-                                width: 0.6,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: AppTheme.current.isDark ? 0.2 : 0.03),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                                    ? const Color(0xFF1E293B)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppTheme.current.isDark
+                                      ? Colors.white.withValues(alpha: 0.08)
+                                      : const Color(0xFFE2E8F0),
+                                  width: 0.6,
                                 ),
-                              ],
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: listEntries.length,
-                              separatorBuilder: (context, index) => Divider(
-                                height: 1,
-                                thickness: 0.6,
-                                indent: 52,
-                                endIndent: 14,
-                                color: AppTheme.current.isDark
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : const Color(0xFFF1F5F9),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                        alpha: AppTheme.current.isDark
+                                            ? 0.2
+                                            : 0.03),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
-                              itemBuilder: (context, index) {
-                                final entry = listEntries[index];
-                                return _LeaderboardRow(entry: entry);
-                              },
+                              clipBehavior: Clip.antiAlias,
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: listEntries.length,
+                                separatorBuilder: (context, index) => Divider(
+                                  height: 1,
+                                  thickness: 0.6,
+                                  indent: 52,
+                                  endIndent: 14,
+                                  color: AppTheme.current.isDark
+                                      ? Colors.white.withValues(alpha: 0.06)
+                                      : const Color(0xFFF1F5F9),
+                                ),
+                                itemBuilder: (context, index) {
+                                  final entry = listEntries[index];
+                                  return _LeaderboardRow(entry: entry);
+                                },
+                              ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 28),
-                const CommunityNamesStrip(),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-
-          // ── 6. Sticky Personal Standing Dock (If outside Top 20) ───────────
-          if (standing.rank > 0 && !standing.isInTop20)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: PersonalStandingDock(
-                standing: standing,
-                onStartFocus: () => context.push('/timer'),
+                  const SizedBox(height: 28),
+                  const CommunityNamesStrip(),
+                  const SizedBox(height: 12),
+                ],
               ),
             ),
-        ],
+
+            // ── 6. Sticky Personal Standing Dock (If outside Top 20) ───────────
+            if (standing.rank > 0 && !standing.isInTop20)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: PersonalStandingDock(
+                  standing: standing,
+                  onStartFocus: () => context.push('/timer'),
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 /// Modern Tactile Segmented Sliding Capsule Switcher
@@ -363,7 +382,8 @@ class _TactileScaleSwitcher extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final tabWidth = constraints.maxWidth / LeaderboardScale.values.length;
+          final tabWidth =
+              constraints.maxWidth / LeaderboardScale.values.length;
           final tabHeight = constraints.maxHeight;
 
           return Stack(
@@ -382,7 +402,8 @@ class _TactileScaleSwitcher extends StatelessWidget {
                     borderRadius: BorderRadius.circular(11),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                        color:
+                            Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -405,7 +426,8 @@ class _TactileScaleSwitcher extends StatelessWidget {
                           duration: const Duration(milliseconds: 180),
                           style: TextStyle(
                             fontSize: 12.0,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
                             color: isSelected
                                 ? AppTheme.inkForeground
                                 : AppTheme.mutedText,
@@ -442,11 +464,13 @@ class _ResetReminderBanner extends StatelessWidget {
         icon = Icons.access_time_rounded;
         break;
       case LeaderboardScale.weekly:
-        countdownText = 'Week: Monday at each member’s study-day start (India time)';
+        countdownText =
+            'Week: Monday at each member’s study-day start (India time)';
         icon = Icons.date_range_rounded;
         break;
       case LeaderboardScale.monthly:
-        countdownText = 'Month: 1st at each member’s study-day start (India time)';
+        countdownText =
+            'Month: 1st at each member’s study-day start (India time)';
         icon = Icons.calendar_month_rounded;
         break;
       case LeaderboardScale.yearly:
@@ -527,9 +551,7 @@ class _LeaderboardRow extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   fontFamily: 'monospace',
-                  color: isUser
-                      ? AppTheme.accentPrimary
-                      : AppTheme.mutedText,
+                  color: isUser ? AppTheme.accentPrimary : AppTheme.mutedText,
                 ),
               ),
             ),
@@ -567,7 +589,8 @@ class _LeaderboardRow extends StatelessWidget {
                 if (isUser) ...[
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 1.5),
                     decoration: BoxDecoration(
                       color: AppTheme.accentPrimary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
@@ -632,11 +655,15 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
   final bool isAuthenticated;
   final dynamic user;
   final bool hasRemoteData;
+  final bool isLoading;
+  final SyncStatus syncStatus;
 
   const _AuthLeaderboardStatusBanner({
     required this.isAuthenticated,
     required this.user,
     required this.hasRemoteData,
+    required this.isLoading,
+    required this.syncStatus,
   });
 
   @override
@@ -698,7 +725,8 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
                 AuthScreen.show(context);
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppTheme.accentPrimary,
                   borderRadius: BorderRadius.circular(10),
@@ -719,14 +747,17 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
     }
 
     final email = (user?.email as String?) ?? 'Doctor';
+    final synced =
+        hasRemoteData && syncStatus == SyncStatus.synced && !isLoading;
+    final indicator = synced ? const Color(0xFF047857) : AppTheme.mutedText;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: 0.08),
+        color: indicator.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFF10B981).withValues(alpha: 0.22),
+          color: indicator.withValues(alpha: 0.22),
           width: 0.8,
         ),
       ),
@@ -735,34 +766,33 @@ class _AuthLeaderboardStatusBanner extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(
-              color: Color(0xFF10B981),
+            decoration: BoxDecoration(
+              color: indicator,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              hasRemoteData
-                  ? 'Global Ranking Active • Signed in as $email'
-                  : 'Leaderboard unavailable • Signed in as $email',
+              isLoading
+                  ? 'Refreshing leaderboard • Signed in as $email'
+                  : hasRemoteData
+                      ? (syncStatus == SyncStatus.synced
+                          ? 'Global ranking active • Signed in as $email'
+                          : 'Global ranking • Scores update after sync')
+                      : 'Leaderboard unavailable • Signed in as $email',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF047857),
-              ),
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: indicator),
             ),
           ),
-          const Icon(
-            Icons.cloud_done_outlined,
-            size: 14,
-            color: Color(0xFF10B981),
-          ),
+          Icon(synced ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+              size: 14, color: indicator),
         ],
       ),
     );
   }
 }
-

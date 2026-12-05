@@ -128,6 +128,11 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
               ],
               const SizedBox(height: 20),
               OutlinedButton.icon(
+                  onPressed: () => context.push('/analytics/focus-analytics'),
+                  icon: const Icon(Icons.timer_outlined),
+                  label: const Text('Focus review')),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                   onPressed: () => context.push('/analytics/plan-insights'),
                   icon: const Icon(Icons.folder_outlined),
                   label: const Text('Open project review')),

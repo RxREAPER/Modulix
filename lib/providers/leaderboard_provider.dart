@@ -2,9 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_rank.dart';
 import '../models/time_log.dart';
+import '../models/focus_analytics.dart';
+import '../models/leaderboard_periods.dart';
 import '../services/auth_service.dart';
-import '../services/metrics_service.dart';
 import 'app_state_provider.dart';
+import 'auth_provider.dart';
+import 'sync_provider.dart';
+import '../services/sync_service.dart';
 import 'time_log_provider.dart';
 
 @immutable
@@ -96,6 +100,8 @@ class LeaderboardState {
 
 class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
   final Ref _ref;
+  Future<void>? _refreshInFlight;
+  bool _refreshRequested = false;
 
   LeaderboardNotifier(this._ref)
       : super(const LeaderboardState(
@@ -125,9 +131,20 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
           ),
         )) {
     _ref.listen<List<TimeLog>>(timeLogsProvider, (previous, next) {
-      if (previous != null && next.length != previous.length) {
+      if (previous != null && !identical(previous, next)) {
         refreshStandings();
       }
+    });
+    _ref.listen<int?>(
+        appStateProvider.select((value) => value.valueOrNull?.dayStartHour),
+        (previous, next) {
+      if (previous != next) refreshStandings();
+    });
+    _ref.listen(currentUserProvider, (previous, next) {
+      if (previous?.id != next?.id) refreshStandings();
+    });
+    _ref.listen(syncStatusProvider, (previous, next) {
+      if (next == SyncStatus.synced && previous != next) refreshStandings();
     });
     refreshStandings();
   }
@@ -140,17 +157,34 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
 
   /// Refreshes all 4 scales: reads verified SQLite time_logs, queries Supabase if online,
   /// and displays server standings without inventing peers or ranks.
-  Future<void> refreshStandings() async {
+  Future<void> refreshStandings() {
+    _refreshRequested = true;
+    return _refreshInFlight ??= _drainRefreshes();
+  }
+
+  Future<void> _drainRefreshes() async {
+    try {
+      do {
+        _refreshRequested = false;
+        await _refreshOnce();
+      } while (_refreshRequested && mounted);
+    } finally {
+      _refreshInFlight = null;
+    }
+  }
+
+  Future<void> _refreshOnce() async {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
-    final appState = _ref.read(appStateProvider).value;
+    final appState = _ref.read(appStateProvider).valueOrNull;
     final timeLogs = _ref.read(timeLogsProvider);
 
     final startHour = appState?.dayStartHour ?? 5;
     final now = DateTime.now();
-    final todayStart = MetricsService.studyDayStart(startHour, now);
-    final weekStart = MetricsService.studyWeekStart(startHour, now);
-    final monthStart = MetricsService.studyMonthStart(startHour, now);
+    final periods = LeaderboardPeriods.fromInstant(now, startHour);
+    final todayStart = periods.day;
+    final weekStart = periods.week;
+    final monthStart = periods.month;
 
     // ── 1. Calculate Authenticated / Local User Genuine Study Times ─────────
     int userTodaySecs = 0;
@@ -158,20 +192,19 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     int userMonthSecs = 0;
     int userAllTimeSecs = 0;
 
-    for (final log in timeLogs) {
+    final validLogs =
+        FocusAnalytics.fromLogs(timeLogs, startHour, now: now).logs;
+    for (final log in validLogs) {
       userAllTimeSecs += log.durationSecs;
-      if (log.timestamp.isAfter(todayStart)) {
+      if (!log.timestamp.isBefore(todayStart)) {
         userTodaySecs += log.durationSecs;
       }
-      if (log.timestamp.isAfter(weekStart)) {
-        userWeekSecs += log.durationSecs;
-      }
-      if (log.timestamp.isAfter(monthStart)) {
+      if (!log.timestamp.isBefore(weekStart)) userWeekSecs += log.durationSecs;
+      if (!log.timestamp.isBefore(monthStart)) {
         userMonthSecs += log.durationSecs;
       }
     }
 
-    final userLevel = UserLevel.fromSeconds(userAllTimeSecs);
     final authUser = AuthService.instance.currentUser;
     final currentUserId = authUser?.id ?? 'local_user';
 
@@ -227,90 +260,14 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
           remoteYearly = parseList(bundleRes['yearly']);
         }
       } catch (e) {
-        debugPrint(
-            '[LeaderboardNotifier] Bundled RPC query exception, falling back: $e');
-        try {
-          final dailyRes = await client
-              .from('profiles')
-              .select(
-                  'id, doctor_name, display_name, daily_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
-              .eq('leaderboard_visible', true)
-              .order('daily_study_secs', ascending: false)
-              .limit(20);
-
-          {
-            int r = 1;
-            remoteDaily = dailyRes.map<LeaderboardEntry>((item) {
-              final e = LeaderboardEntry.fromJson(
-                item,
-                currentUserId: currentUserId,
-              );
-              return e.copyWith(rank: r++);
-            }).toList();
-          }
-
-          final weeklyRes = await client
-              .from('profiles')
-              .select(
-                  'id, doctor_name, display_name, weekly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
-              .eq('leaderboard_visible', true)
-              .order('weekly_study_secs', ascending: false)
-              .limit(20);
-
-          {
-            int r = 1;
-            remoteWeekly = weeklyRes.map<LeaderboardEntry>((item) {
-              final e = LeaderboardEntry.fromJson(
-                item,
-                currentUserId: currentUserId,
-              );
-              return e.copyWith(rank: r++);
-            }).toList();
-          }
-
-          final monthlyRes = await client
-              .from('profiles')
-              .select(
-                  'id, doctor_name, display_name, monthly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
-              .eq('leaderboard_visible', true)
-              .order('monthly_study_secs', ascending: false)
-              .limit(20);
-
-          {
-            int r = 1;
-            remoteMonthly = monthlyRes.map<LeaderboardEntry>((item) {
-              final e = LeaderboardEntry.fromJson(
-                item,
-                currentUserId: currentUserId,
-              );
-              return e.copyWith(rank: r++);
-            }).toList();
-          }
-
-          final yearlyRes = await client
-              .from('profiles')
-              .select(
-                  'id, doctor_name, display_name, total_study_secs, avatar_color_id, avatar_icon_id')
-              .eq('leaderboard_visible', true)
-              .order('total_study_secs', ascending: false)
-              .limit(20);
-
-          {
-            int r = 1;
-            remoteYearly = yearlyRes.map<LeaderboardEntry>((item) {
-              final e = LeaderboardEntry.fromJson(
-                item,
-                currentUserId: currentUserId,
-              );
-              return e.copyWith(rank: r++);
-            }).toList();
-          }
-        } catch (fallbackError) {
-          debugPrint(
-              '[LeaderboardNotifier] Remote fallback exception: $fallbackError');
-        }
+        // Legacy profile aggregates are not authoritative leaderboard scores.
+        debugPrint('[LeaderboardNotifier] Leaderboard unavailable: $e');
       }
     }
+    if (!mounted) return;
+    final userLevel = UserLevel.fromSeconds(
+        (serverUserStanding?['total_secs'] as num?)?.toInt() ??
+            userAllTimeSecs);
 
     // A missing response is unavailable, not a fabricated leaderboard.
     final dailyList = remoteDaily ?? <LeaderboardEntry>[];

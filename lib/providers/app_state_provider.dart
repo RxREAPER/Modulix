@@ -249,16 +249,18 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
   Future<void> markVideoIncomplete(String videoId, {String? editionId}) async {
     await _update((s) => s.updateEdition(editionId ?? s.activeEdition, (e) {
           final updated = Map<String, dynamic>.from(e.completedVideos);
-          final wasCompleted = updated.remove(videoId) != null;
-          // Decrement daily history
-          if (wasCompleted) {
-            final today = _todayKey(s.dayStartHour);
+          final previous = updated.remove(videoId);
+          if (previous != null) {
+            final rawDate = previous is Map ? previous['date'] : previous;
+            final completedAt = DateTime.tryParse(rawDate?.toString() ?? '');
+            if (completedAt == null) return e.copyWith(completedVideos: updated);
+            final completedDay = MetricsService.todayKey(s.dayStartHour, completedAt.toLocal());
             final history = Map<String, int>.from(e.dailyHistory);
-            final cur = history[today] ?? 0;
-            if (cur > 1) {
-              history[today] = cur - 1;
+            final count = history[completedDay] ?? 0;
+            if (count > 1) {
+              history[completedDay] = count - 1;
             } else {
-              history.remove(today);
+              history.remove(completedDay);
             }
             return e.copyWith(completedVideos: updated, dailyHistory: history);
           }

@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../models/task_item.dart';
 import '../../models/project_analytics.dart';
 import '../../models/task_analytics.dart';
+import '../../models/focus_analytics.dart';
+import '../../models/progress_activity.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
-import '../../providers/focus_timer_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
@@ -20,26 +21,13 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
-import '../../widgets/analytics/concentric_donut_indicator.dart';
 import '../../widgets/analytics/animated_trophy.dart';
 
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
 
-  static String _formatDuration(int totalSecs) {
-    final h = totalSecs ~/ 3600;
-    final m = (totalSecs % 3600) ~/ 60;
-    if (h > 0) {
-      return '${h}h ${m}m';
-    }
-    if (m > 0) {
-      return '${m}m';
-    }
-    if (totalSecs > 0) {
-      return '${totalSecs}s';
-    }
-    return '0m';
-  }
+  static String _formatDuration(int seconds) =>
+      FocusAnalytics.formatDuration(seconds);
 
   static Map<String, int> _aggregateDailyCompleted(
     Map<String, dynamic> completedItems, [
@@ -53,8 +41,8 @@ class AnalyticsScreen extends ConsumerWidget {
       } else if (val is Map && val['date'] != null) {
         dt = DateTime.tryParse(val['date'].toString());
       }
-      if (dt != null) {
-        final key = MetricsService.todayKey(dayStartHour, dt);
+      if (dt != null && !dt.isAfter(DateTime.now())) {
+        final key = MetricsService.todayKey(dayStartHour, dt.toLocal());
         map[key] = (map[key] ?? 0) + 1;
       }
     }
@@ -66,6 +54,10 @@ class AnalyticsScreen extends ConsumerWidget {
     ref.watch(appThemeDataProvider);
     final appStateAsync = ref.watch(appStateProvider);
     final timeLogs = ref.watch(timeLogsProvider);
+    final focusLoad = ref.watch(focusLogsReadyProvider);
+    final focusAvailable = focusLoad.hasValue;
+    final focusUnavailableLabel =
+        focusLoad.hasError ? 'Focus unavailable' : 'Loading focus…';
     final tasksHubState = ref.watch(tasksHubProvider).valueOrNull;
     final leaderboardState = ref.watch(leaderboardProvider);
     final dailyStanding = leaderboardState.userDailyStanding;
@@ -100,55 +92,30 @@ class AnalyticsScreen extends ConsumerWidget {
     }
 
     final edition = appState.currentEdition;
-    final streak = MetricsService.computeStreak(
-      edition.dailyHistory,
-      dayStartHour: appState.dayStartHour,
-    );
+    final now = DateTime.now();
+    final qbankDays = _aggregateDailyCompleted(
+        edition.completedQBanks, appState.dayStartHour);
+    final noteDays =
+        _aggregateDailyCompleted(edition.completedNotes, appState.dayStartHour);
+    final focusReview =
+        FocusAnalytics.fromLogs(timeLogs, appState.dayStartHour, now: now);
+    final activity = ProgressActivity.fromRecords(
+        videoHistory: edition.dailyHistory,
+        qbanks: qbankDays,
+        notes: noteDays,
+        logs: focusReview.logs,
+        tasks: tasksHubState?.tasks ?? const [],
+        dayStartHour: appState.dayStartHour,
+        now: now);
+    final streak = MetricsService.computeStreak(activity.streakDays,
+        dayStartHour: appState.dayStartHour, now: now);
+    final streakAvailable = focusAvailable && tasksHubState != null;
 
-    // ── 2. Focus Timer Summary (Today) ─────────────────────────────────────
-    final effectiveTodayStart =
-        MetricsService.studyDayStart(appState.dayStartHour);
-
-    int todayFocusSecs = 0;
-    int todayFocusSessions = 0;
-    int totalFocusSecs = 0;
-    int videoFocusSecs = 0;
-    int qbankFocusSecs = 0;
-    int notesFocusSecs = 0;
-
-    for (final log in timeLogs) {
-      totalFocusSecs += log.durationSecs;
-      if (log.timestamp.isAfter(effectiveTodayStart)) {
-        todayFocusSecs += log.durationSecs;
-        todayFocusSessions++;
-      }
-      final lowerTitle = log.topicTitle.toLowerCase();
-      final lowerType = log.topicType.toLowerCase();
-      if (lowerType.contains('qbank') || lowerTitle.contains('mcq')) {
-        qbankFocusSecs += log.durationSecs;
-      } else if (lowerType.contains('note') || lowerTitle.contains('read')) {
-        notesFocusSecs += log.durationSecs;
-      } else {
-        videoFocusSecs += log.durationSecs;
-      }
-    }
-
-    // Include active in-flight focus session realtime progress
-    final activeTimer = ref.watch(focusTimerProvider);
-    if (activeTimer.focusSecondsElapsed > 0 && !activeTimer.isBreak) {
-      final activeSecs = activeTimer.focusSecondsElapsed;
-      todayFocusSecs += activeSecs;
-      totalFocusSecs += activeSecs;
-      final lowerTitle = activeTimer.topicTitle.toLowerCase();
-      final lowerType = activeTimer.topicType.toLowerCase();
-      if (lowerType.contains('qbank') || lowerTitle.contains('mcq')) {
-        qbankFocusSecs += activeSecs;
-      } else if (lowerType.contains('note') || lowerTitle.contains('read')) {
-        notesFocusSecs += activeSecs;
-      } else {
-        videoFocusSecs += activeSecs;
-      }
-    }
+    // Focus totals use the same recorded sessions as Focus review. The live
+    // timer is not a saved session yet and must not be counted twice.
+    final todayFocusSecs = focusReview.todaySeconds;
+    final todayFocusSessions = focusReview.todayLogs.length;
+    final totalFocusSecs = focusReview.totalSeconds;
 
     // Tasks and the detail page use the same Tasks Hub review.
     final taskReview =
@@ -159,25 +126,8 @@ class AnalyticsScreen extends ConsumerWidget {
     final pendingTasks = totalTasks - doneTasks;
     final double tasksProgress = totalTasks > 0 ? doneTasks / totalTasks : 0.0;
 
-    // ── 4. Focus Peak Subject ──────────────────────────────────────────────
-    final Map<String, int> focusSubjectSeconds = {};
-    for (final log in timeLogs) {
-      if (log.topicTitle.isNotEmpty) {
-        focusSubjectSeconds[log.topicTitle] =
-            (focusSubjectSeconds[log.topicTitle] ?? 0) + log.durationSecs;
-      }
-    }
-    String topFocusSubject = 'MBBS Flow';
-    if (focusSubjectSeconds.isNotEmpty) {
-      final sortedFocus = focusSubjectSeconds.entries.toList()
-        ..sort((a, b) => b.value.compareTo(a.value));
-      topFocusSubject = sortedFocus.first.key;
-      if (topFocusSubject.length > 13) {
-        topFocusSubject = '${topFocusSubject.substring(0, 12)}…';
-      }
-    }
-
-    final bool isColdStart = timeLogs.isEmpty &&
+    final bool isColdStart = focusAvailable &&
+        timeLogs.isEmpty &&
         totalFocusSecs == 0 &&
         streak.current == 0 &&
         edition.dailyHistory.isEmpty;
@@ -227,9 +177,11 @@ class AnalyticsScreen extends ConsumerWidget {
             _HeroMomentumHeader(
               streakCurrent: streak.current,
               streakBest: streak.best,
+              streakAvailable: streakAvailable,
+              focusAvailable: focusAvailable,
+              focusUnavailableLabel: focusUnavailableLabel,
               todayFocusSecs: todayFocusSecs,
               todaySessions: todayFocusSessions,
-              topSubject: topFocusSubject,
               onTapFocus: () => context.push('/analytics/focus-analytics'),
             ),
 
@@ -269,13 +221,10 @@ class AnalyticsScreen extends ConsumerWidget {
             // 3. Focus & Deep Work Quick Stats Card
             _FocusDeepWorkCard(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsFocusHub),
+              focusAvailable: focusAvailable,
+              focusUnavailableLabel: focusUnavailableLabel,
               todayFocusSecs: todayFocusSecs,
               todaySessions: todayFocusSessions,
-              totalFocusSecs: totalFocusSecs,
-              videoFocusSecs: videoFocusSecs,
-              qbankFocusSecs: qbankFocusSecs,
-              notesFocusSecs: notesFocusSecs,
-              topSubject: topFocusSubject,
               onTap: () => context.push('/analytics/focus-analytics'),
             ),
 
@@ -284,14 +233,12 @@ class AnalyticsScreen extends ConsumerWidget {
             // ── Consistency Matrix Section ─────────────────────────────────
             NeetConsistencyMatrix(
               dailyVideos: edition.dailyHistory,
-              dailyQBanks: _aggregateDailyCompleted(
-                edition.completedQBanks,
-                appState.dayStartHour,
-              ),
-              dailyNotes: _aggregateDailyCompleted(
-                edition.completedNotes,
-                appState.dayStartHour,
-              ),
+              dailyQBanks: qbankDays,
+              dailyNotes: noteDays,
+              dailyFocusSecs: focusAvailable ? activity.focusSeconds : null,
+              dailyTasks:
+                  tasksHubState == null ? null : activity.completedTasks,
+              dayStartHour: appState.dayStartHour,
               accentColor: AppTheme.accentPrimary,
               weeksCount: 14,
             ),
@@ -338,7 +285,8 @@ class _AnalyticsColdStartBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              Flexible(
+                  child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppTheme.accentSubtle,
@@ -353,17 +301,18 @@ class _AnalyticsColdStartBanner extends StatelessWidget {
                       color: AppTheme.accentPrimary,
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    Flexible(
+                        child: Text(
                       'Welcome to Progress',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.accentPrimary,
                       ),
-                    ),
+                    )),
                   ],
                 ),
-              ),
+              )),
             ],
           ),
           const SizedBox(height: 12),
@@ -414,14 +363,15 @@ class _AnalyticsColdStartBanner extends StatelessWidget {
                     color: AppTheme.onAccent,
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  Flexible(
+                      child: Text(
                     'Start First Focus Session',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.onAccent,
                     ),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -434,24 +384,70 @@ class _AnalyticsColdStartBanner extends StatelessWidget {
 
 // ── Zone 1: Editorial Momentum Header ─────────────────────────────────────────
 class _HeroMomentumHeader extends StatelessWidget {
+  final bool focusAvailable;
+  final String focusUnavailableLabel;
+  final bool streakAvailable;
   final int streakCurrent;
   final int streakBest;
   final int todayFocusSecs;
   final int todaySessions;
-  final String topSubject;
   final VoidCallback onTapFocus;
 
   const _HeroMomentumHeader({
+    required this.focusAvailable,
+    required this.focusUnavailableLabel,
+    required this.streakAvailable,
     required this.streakCurrent,
     required this.streakBest,
     required this.todayFocusSecs,
     required this.todaySessions,
-    required this.topSubject,
     required this.onTapFocus,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppTheme.borderLight),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('STUDY STREAK',
+              style: AppTypography.metricLabel(color: AppTheme.mutedText)),
+          Text(streakAvailable ? '$streakCurrent days active' : '—',
+              style: AppTypography.metricValue(
+                  fontSize: 24, color: AppTheme.inkForeground)),
+          Text(streakAvailable ? 'Record: $streakBest days' : 'Record: —',
+              style: AppTypography.cardSubtitle(color: AppTheme.mutedText)),
+          const SizedBox(height: 16),
+          ApplePressable(
+              onTap: onTapFocus,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("TODAY'S FLOW",
+                      style:
+                          AppTypography.metricLabel(color: AppTheme.mutedText)),
+                  Text(
+                      focusAvailable
+                          ? AnalyticsScreen._formatDuration(todayFocusSecs)
+                          : '—',
+                      style: AppTypography.metricValue(
+                          fontSize: 24, color: AppTheme.inkForeground)),
+                  Text(
+                      focusAvailable
+                          ? '$todaySessions session${todaySessions == 1 ? '' : 's'}'
+                          : focusUnavailableLabel,
+                      style: AppTypography.cardSubtitle(
+                          color: AppTheme.mutedText)),
+                ],
+              )),
+        ]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -495,14 +491,19 @@ class _HeroMomentumHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    RollingDigitText.count(
-                      count: streakCurrent,
-                      style: AppTypography.metricValue(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.inkForeground,
-                      ),
-                    ),
+                    if (streakAvailable)
+                      RollingDigitText.count(
+                          count: streakCurrent,
+                          style: AppTypography.metricValue(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.inkForeground))
+                    else
+                      Text('—',
+                          style: AppTypography.metricValue(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.inkForeground)),
                     const SizedBox(width: 5),
                     Text(
                       'DAYS ACTIVE',
@@ -526,7 +527,7 @@ class _HeroMomentumHeader extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      ': $streakBest DAYS',
+                      streakAvailable ? ': $streakBest DAYS' : ': —',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.cardSubtitle(
@@ -572,7 +573,9 @@ class _HeroMomentumHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    AnalyticsScreen._formatDuration(todayFocusSecs),
+                    focusAvailable
+                        ? AnalyticsScreen._formatDuration(todayFocusSecs)
+                        : '—',
                     style: AppTypography.metricValue(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
@@ -581,7 +584,9 @@ class _HeroMomentumHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '$todaySessions session${todaySessions == 1 ? '' : 's'}',
+                    focusAvailable
+                        ? '$todaySessions session${todaySessions == 1 ? '' : 's'}'
+                        : focusUnavailableLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.cardSubtitle(
@@ -696,8 +701,8 @@ class _TodayFocusTasksSection extends StatelessWidget {
         detail: !available
             ? 'Task review is temporarily unavailable'
             : totalTasks == 0
-            ? 'No tasks scheduled today'
-            : '$doneTasks of $totalTasks scheduled tasks complete',
+                ? 'No tasks scheduled today'
+                : '$doneTasks of $totalTasks scheduled tasks complete',
         supporting: overdueCount == 0
             ? (pendingTasks > 0 ? '$pendingTasks remaining today' : null)
             : '$overdueCount overdue${pendingTasks > 0 ? ' · $pendingTasks remaining today' : ''}',
@@ -769,33 +774,26 @@ class _ProgressInsightCard extends StatelessWidget {
 
 // ── Focus & Deep Work Quick Stats Card ───────────────────────────────────────
 class _FocusDeepWorkCard extends StatelessWidget {
+  final bool focusAvailable;
+  final String focusUnavailableLabel;
   final int todayFocusSecs;
   final int todaySessions;
-  final int totalFocusSecs;
-  final int videoFocusSecs;
-  final int qbankFocusSecs;
-  final int notesFocusSecs;
-  final String topSubject;
   final VoidCallback onTap;
 
   const _FocusDeepWorkCard({
     super.key,
+    required this.focusAvailable,
+    required this.focusUnavailableLabel,
     required this.todayFocusSecs,
     required this.todaySessions,
-    required this.totalFocusSecs,
-    required this.videoFocusSecs,
-    required this.qbankFocusSecs,
-    required this.notesFocusSecs,
-    required this.topSubject,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.current.isDark;
-    final displayDuration = todayFocusSecs > 0
-        ? AnalyticsScreen._formatDuration(todayFocusSecs)
-        : '0m';
+    final displayDuration =
+        !focusAvailable ? '—' : AnalyticsScreen._formatDuration(todayFocusSecs);
 
     return ApplePressable(
       onTap: onTap,
@@ -833,11 +831,12 @@ class _FocusDeepWorkCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top row: Mini label + Concentric Donut Ring
+            // Top row: label and review link
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
+                Expanded(
+                    child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(6),
@@ -852,7 +851,8 @@ class _FocusDeepWorkCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    Flexible(
+                        child: Text(
                       'Focus & Pomodoro Log',
                       style: TextStyle(
                         fontSize: 12,
@@ -860,35 +860,19 @@ class _FocusDeepWorkCard extends StatelessWidget {
                         letterSpacing: 0.5,
                         color: Colors.white.withValues(alpha: 0.85),
                       ),
-                    ),
+                    )),
                   ],
-                ),
-                ConcentricDonutIndicator(
-                  progress1: totalFocusSecs > 0
-                      ? (videoFocusSecs / totalFocusSecs)
-                      : 0.0,
-                  progress2: totalFocusSecs > 0
-                      ? (qbankFocusSecs / totalFocusSecs)
-                      : 0.0,
-                  progress3: totalFocusSecs > 0
-                      ? (notesFocusSecs / totalFocusSecs)
-                      : 0.0,
-                  size: 44,
-                  ringWidth: 3.5,
-                  ringSpacing: 2.0,
-                  color1: const Color(0xFF60A5FA),
-                  color2: const Color(0xFF34D399),
-                  color3: const Color(0xFFA78BFA),
-                ),
+                )),
+                const Icon(Icons.arrow_outward_rounded,
+                    color: Color(0xFF67E8F9), size: 20),
               ],
             ),
 
             const SizedBox(height: 14),
 
             // Big Bold Time Display
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   displayDuration,
@@ -902,9 +886,11 @@ class _FocusDeepWorkCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  todaySessions > 0
-                      ? '$todaySessions session${todaySessions == 1 ? '' : 's'}'
-                      : '0 sessions today',
+                  !focusAvailable
+                      ? focusUnavailableLabel
+                      : todaySessions > 0
+                          ? '$todaySessions session${todaySessions == 1 ? '' : 's'}'
+                          : '0 sessions today',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -1035,8 +1021,8 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Expanded(
+                    child: Row(
                   children: [
                     Container(
                       width: 8,
@@ -1054,7 +1040,8 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    const Flexible(
+                        child: Text(
                       'FOCUS LEADERBOARD',
                       style: TextStyle(
                         fontFamily: 'monospace',
@@ -1063,9 +1050,9 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                         letterSpacing: 1.3,
                         color: Color(0xFF38BDF8), // Electric cyan
                       ),
-                    ),
+                    )),
                   ],
-                ),
+                )),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1276,7 +1263,7 @@ class _SubjectMasteryHeroBanner extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '19-Subject Mastery',
+                        'Subject Mastery',
                         style: AppTheme.headingStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
