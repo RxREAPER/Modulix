@@ -29,8 +29,18 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final now = DateTime.now();
     final state = TasksHubState(projects: [
-      TaskProject(id: 'p', name: 'Renal review', createdAt: now)
+      TaskProject(id: 'p', name: 'Renal review', createdAt: now),
+      TaskProject(
+          id: 'old', name: 'Earlier project', isArchived: true, createdAt: now)
     ], tasks: [
+      TaskItem(
+          id: 'old-task',
+          title: 'Finished earlier work',
+          projectId: 'old',
+          isCompleted: true,
+          completedAt: now,
+          createdAt: now,
+          updatedAt: now),
       TaskItem(
           id: 't',
           title: 'Read notes',
@@ -52,6 +62,10 @@ void main() {
           path: '/tasks',
           builder: (_, __) => const Scaffold(body: Text('Tasks destination'))),
       GoRoute(
+          path: '/tasks/completed',
+          builder: (_, __) =>
+              const Scaffold(body: Text('Completed destination'))),
+      GoRoute(
           path: '/tasks/project/:projectId',
           builder: (_, s) =>
               Scaffold(body: Text('Project ${s.pathParameters['projectId']}'))),
@@ -63,6 +77,12 @@ void main() {
     ], child: MaterialApp.router(routerConfig: router)));
     await tester.pumpAndSettle();
     expect(find.text('Renal review'), findsOneWidget);
+    expect(find.text('Earlier project · Archived'), findsOneWidget);
+    await tester.tap(find.text('Finished earlier work'));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed destination'), findsOneWidget);
+    router.go('/review');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Read notes'));
     await tester.pumpAndSettle();
     expect(find.text('Project p'), findsOneWidget);

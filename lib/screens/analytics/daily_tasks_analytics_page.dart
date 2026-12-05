@@ -138,6 +138,16 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                   for (final task in review.scheduledToday)
                     _TaskRow(task: task, state: state)
                 ])),
+              if (review.completedToday.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text('Completed today', style: AppTypography.sectionHeading()),
+                const SizedBox(height: 12),
+                _Surface(
+                    child: Column(children: [
+                  for (final task in review.completedToday)
+                    _TaskRow(task: task, state: state)
+                ])),
+              ],
               if (review.overdue.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text('Overdue', style: AppTypography.sectionHeading()),
@@ -199,7 +209,9 @@ class _TaskRow extends StatelessWidget {
         task.projectId == null ? null : state.projectById(task.projectId!);
     final association = task.projectId == null
         ? 'Standalone task'
-        : project?.displayName ?? 'Project unavailable';
+        : project == null
+            ? 'Project unavailable'
+            : '${project.displayName}${project.isArchived ? ' · Archived' : ''}';
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
@@ -213,7 +225,9 @@ class _TaskRow extends StatelessWidget {
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => context.push(project != null && !project.isArchived
           ? '/tasks/project/${Uri.encodeComponent(project.id)}'
-          : '/tasks/today'),
+          : task.isCompleted
+              ? '/tasks/completed'
+              : '/tasks/today'),
     );
   }
 }

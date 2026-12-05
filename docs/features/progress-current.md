@@ -13,6 +13,7 @@ an auto-disposed provider watching time-log changes, not repeated full Dart scan
 work plus timestamped completion activity from Tasks Hub. The task review
 includes standalone tasks, while project review counts project-linked work.
 Archived tasks are excluded from active totals and included in dated history.
+The task review lists dated completions, labeling archived project associations.
 Progress and both linked reviews do not fall back to legacy Daily Tasks.
 
 Project review uses the existing AppTypography, TasksTheme surfaces and subject

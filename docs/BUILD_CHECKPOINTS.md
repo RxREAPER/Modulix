@@ -16,6 +16,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** The focused redirect test passed. Full suite is in progress; no legacy data was deleted.
 - **Status:** Pending APK build (test and documentation only).
 
+### `[CKPT-223]` — Show completed task details
+- **Category:** Feature / analytics
+- **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `test/task_review_navigation_test.dart`.
+- **Summary:** List tasks completed during the study day, label archived-project history and link completed items to the appropriate current screen.
+- **Verification:** Focused navigation checks and final full suite are in progress; device check pending.
+- **Status:** Pending APK build.
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling
