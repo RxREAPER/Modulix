@@ -6,6 +6,9 @@ import '../../models/task_analytics.dart';
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
+import '../../widgets/analytics/review_activity_chart.dart';
+import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 
@@ -44,77 +47,42 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
             key: const PageStorageKey('task-review-overview'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
-              _Surface(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('At a glance', style: AppTypography.sectionHeading()),
-                    const SizedBox(height: 18),
-                    Wrap(spacing: 26, runSpacing: 16, children: [
-                      _Metric(
-                          '${review.scheduledToday.length}', 'Scheduled today'),
-                      _Metric('${review.scheduledToday.length - scheduledDone}',
-                          'Still to do'),
-                      _Metric('${review.overdue.length}', 'Overdue'),
-                      _Metric(
-                          '${review.completedToday.length}', 'Completed today'),
-                    ]),
-                    const SizedBox(height: 18),
-                    Text(
-                        '$scheduledDone of ${review.scheduledToday.length} scheduled tasks complete',
-                        style: TasksTheme.bodySmall),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                      value: review.scheduledToday.isEmpty
-                          ? 0
-                          : scheduledDone / review.scheduledToday.length,
-                      borderRadius: BorderRadius.circular(8),
-                      backgroundColor: TasksTheme.divider,
-                      color: TasksTheme.accent,
-                    ),
-                  ])),
+              _TodayOverview(
+                total: review.scheduledToday.length,
+                done: scheduledDone,
+                overdue: review.overdue.length,
+                completedToday: review.completedToday.length,
+              ),
               const SizedBox(height: 16),
               _Surface(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('Recent activity',
-                        style: AppTypography.sectionHeading()),
-                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                          child: Text('Recent activity',
+                              style: AppTypography.sectionHeading())),
+                      Icon(Icons.bar_chart_rounded, color: TasksTheme.accent),
+                    ]),
+                    const SizedBox(height: 6),
                     Text(
                         '${review.completedByDay.fold<int>(0, (a, b) => a + b)} completed in the last 7 study days',
                         style: TasksTheme.bodySmall),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      for (var i = 0; i < review.completedByDay.length; i++)
-                        Expanded(
-                            child: Column(children: [
-                          Text('${review.completedByDay[i]}',
-                              style: AppTypography.cardMeta()),
-                          const SizedBox(height: 6),
-                          Container(
-                              height: 5,
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
-                                  color: review.completedByDay[i] == 0
-                                      ? TasksTheme.divider
-                                      : TasksTheme.accent,
-                                  borderRadius: BorderRadius.circular(4))),
-                          const SizedBox(height: 6),
-                          Text(i == 6 ? 'Today' : '${6 - i}d',
-                              style: TasksTheme.bodySmall),
-                        ]))
-                    ]),
+                    const SizedBox(height: 18),
+                    ReviewActivityChart(
+                        counts: review.completedByDay,
+                        today:
+                            MetricsService.studyDayStart(state.dayStartHour)),
                     if (state.archivedProjects.isNotEmpty) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Text('Activity includes archived projects.',
-                          style: TasksTheme.bodySmall)
+                          style: TasksTheme.bodySmall),
                     ],
                     if (review.completedWithoutDate > 0) ...[
                       const SizedBox(height: 8),
                       Text(
                           '${review.completedWithoutDate} completed tasks have no completion date and are excluded from activity.',
-                          style: TasksTheme.bodySmall)
+                          style: TasksTheme.bodySmall),
                     ],
                   ])),
               const SizedBox(height: 24),
@@ -186,17 +154,124 @@ class _Surface extends StatelessWidget {
       );
 }
 
-class _Metric extends StatelessWidget {
-  final String value;
-  final String label;
-  const _Metric(this.value, this.label);
+class _TodayOverview extends StatelessWidget {
+  final int total;
+  final int done;
+  final int overdue;
+  final int completedToday;
+  const _TodayOverview(
+      {required this.total,
+      required this.done,
+      required this.overdue,
+      required this.completedToday});
+
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: AppTypography.sectionHeading()),
-        const SizedBox(height: 3),
-        Text(label, style: TasksTheme.bodySmall),
-      ]);
+  Widget build(BuildContext context) {
+    final progress = total == 0 ? 0.0 : done / total;
+    return _Surface(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('TODAY’S OVERVIEW',
+              style:
+                  TasksTheme.sectionLabel.copyWith(color: TasksTheme.accent)),
+          const SizedBox(height: 5),
+          Text('A little progress, every day',
+              style: AppTypography.sectionHeading()),
+        ])),
+        Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+                color: TasksTheme.accentLight,
+                borderRadius: BorderRadius.circular(14)),
+            child:
+                Icon(Icons.today_rounded, color: TasksTheme.accent, size: 20)),
+      ]),
+      const SizedBox(height: 22),
+      LayoutBuilder(builder: (context, constraints) {
+        final ring = SizedBox(
+            width: 112,
+            height: 112,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(
+                  child: CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 9,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: TasksTheme.accentLight,
+                      color: TasksTheme.accent)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(total == 0 ? '—' : '${(progress * 100).round()}%',
+                    style: AppTypography.metricValue(fontSize: 26)),
+                Text(total == 0 ? 'No plan' : 'complete',
+                    style: TasksTheme.bodySmall.copyWith(fontSize: 11)),
+              ]),
+            ]));
+        final details =
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$done of $total scheduled tasks complete',
+              style:
+                  TasksTheme.bodyMedium.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 12, runSpacing: 8, children: [
+            _CountPill(
+                label: '${total - done} remaining',
+                icon: Icons.schedule_rounded,
+                color: TasksTheme.accent),
+            _CountPill(
+                label: '$overdue overdue',
+                icon: Icons.flag_outlined,
+                color: overdue > 0
+                    ? TasksTheme.priorityP1
+                    : TasksTheme.textSecondary),
+          ]),
+        ]);
+        return constraints.maxWidth < 310
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [ring, const SizedBox(height: 16), details])
+            : Row(children: [
+                ring,
+                const SizedBox(width: 20),
+                Expanded(child: details)
+              ]);
+      }),
+      const SizedBox(height: 18),
+      Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+              color: TasksTheme.accentLight.withValues(alpha: .55),
+              borderRadius: BorderRadius.circular(13)),
+          child: Text(
+              '$completedToday completed today · includes work scheduled on other days',
+              style: TasksTheme.bodySmall)),
+    ]));
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const _CountPill(
+      {required this.label, required this.icon, required this.color});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+            color: color.withValues(alpha: .09),
+            borderRadius: BorderRadius.circular(10)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(label,
+              style: TasksTheme.bodySmall
+                  .copyWith(color: color, fontWeight: FontWeight.w700))
+        ]),
+      );
 }
 
 class _TaskRow extends StatelessWidget {
@@ -207,6 +282,9 @@ class _TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final project =
         task.projectId == null ? null : state.projectById(task.projectId!);
+    final hex = project?.colorHex.replaceAll('#', '') ?? '';
+    final parsed = hex.length == 6 ? int.tryParse('FF$hex', radix: 16) : null;
+    final projectColor = parsed == null ? TasksTheme.accent : Color(parsed);
     final association = task.projectId == null
         ? 'Standalone task'
         : project == null
@@ -214,12 +292,29 @@ class _TaskRow extends StatelessWidget {
             : '${project.displayName}${project.isArchived ? ' · Archived' : ''}';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(
-          task.isCompleted
-              ? Icons.check_circle_rounded
-              : Icons.radio_button_unchecked_rounded,
-          color:
-              task.isCompleted ? TasksTheme.accent : TasksTheme.textSecondary),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+            color: (project == null ? TasksTheme.textSecondary : projectColor)
+                .withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(12)),
+        child: !task.isCompleted && project?.subjectId?.isNotEmpty == true
+            ? Center(
+                child: SubjectSketchIcon(
+                    subjectId: project!.subjectId!,
+                    size: 22,
+                    color: projectColor))
+            : Icon(
+                task.isCompleted
+                    ? Icons.check_rounded
+                    : project == null
+                        ? Icons.person_outline_rounded
+                        : Icons.folder_outlined,
+                size: 20,
+                color:
+                    project == null ? TasksTheme.textSecondary : projectColor),
+      ),
       title: Text(task.title, style: TasksTheme.bodyMedium),
       subtitle: Text(association, style: TasksTheme.bodySmall),
       trailing: const Icon(Icons.chevron_right_rounded),

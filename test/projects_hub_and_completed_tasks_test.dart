@@ -79,6 +79,7 @@ void main() {
       projectFocusTotalsProvider.overrideWith((ref) async => {'complete': 30}),
     ], child: const MaterialApp(home: ProjectsAnalyticsPage())));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Finished revision'), 250, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Finished revision'));
     await tester.pumpAndSettle();
     expect(find.text('30s'), findsWidgets);
@@ -110,6 +111,7 @@ void main() {
       child: const MaterialApp(home: ProjectsAnalyticsPage()),
     ));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Where to focus'), 250, scrollable: find.byType(Scrollable).first);
     expect(find.text('Where to focus'), findsOneWidget);
     expect(find.text('1 of 2 done · 1 left'), findsOneWidget);
     expect(find.text('1m focus'), findsOneWidget);

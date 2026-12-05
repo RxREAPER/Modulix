@@ -14,6 +14,8 @@ work plus timestamped completion activity from Tasks Hub. The task review
 includes standalone tasks, while project review counts project-linked work.
 Archived tasks are excluded from active totals and included in dated history.
 The task review lists dated completions, labeling archived project associations.
+Both reviews use a selectable seven-day completion chart; the task overview
+shows a scheduled-work ring and the project overview summarizes active work.
 Progress and both linked reviews do not fall back to legacy Daily Tasks.
 
 Project review uses the existing AppTypography, TasksTheme surfaces and subject

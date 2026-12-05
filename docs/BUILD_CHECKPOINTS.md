@@ -37,6 +37,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** Startup, redirect and cleanup tests passed. Analysis and full suite passed; local history cleanup verified on the connected phone in live preview.
 - **Status:** Pending APK build.
 
+### `[CKPT-226]` — Redesign task and project analytics visuals
+- **Category:** UI / analytics
+- **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`, `lib/widgets/analytics/review_activity_chart.dart`, focused review and chart tests.
+- **Summary:** Replace flat analytics summaries with a task progress ring, project portfolio overview, project identity and status treatments, and selectable seven-day activity charts. Preserve actual Tasks Hub counts, archived history and recorded focus semantics.
+- **Verification:** Flutter analysis passed; focused review, navigation, chart and large-text tests passed. Live device verification pending. No APK build requested.
+- **Status:** Pending APK build.
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling

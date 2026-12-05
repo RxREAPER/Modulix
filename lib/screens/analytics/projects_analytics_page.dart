@@ -11,6 +11,7 @@ import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
+import '../../widgets/analytics/review_activity_chart.dart';
 import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
@@ -68,41 +69,34 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
             key: const PageStorageKey('project-review-overview'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
+              _PortfolioOverview(
+                  review: review,
+                  activeFocus: activeFocus,
+                  focusHasError: focus.hasError),
+              const SizedBox(height: 16),
               _ReviewSurface(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('At a glance', style: AppTypography.sectionHeading()),
-                    const SizedBox(height: 18),
-                    Wrap(spacing: 28, runSpacing: 16, children: [
-                      _Metric(
-                          value: '${review.completedLastSevenDays}',
-                          label: 'Done in 7 days'),
-                      _Metric(
-                          value: '${review.remaining}', label: 'Still to do'),
-                      _Metric(
-                          value: activeFocus == null
-                              ? '—'
-                              : projectFocusLabel(activeFocus),
-                          label: 'Project focus'),
+                    Row(children: [
+                      Expanded(
+                          child: Text('Project activity',
+                              style: AppTypography.sectionHeading())),
+                      Icon(Icons.bar_chart_rounded, color: TasksTheme.accent)
                     ]),
-                    if (focus.hasError) ...[
-                      const SizedBox(height: 8),
-                      Text('Focus time is temporarily unavailable.',
-                          style: AppTypography.cardSubtitle()),
-                    ],
-                    const SizedBox(height: 20),
-                    Text('Task completions · last 7 study days',
-                        style: AppTypography.cardMeta()),
-                    const SizedBox(height: 10),
-                    _ActivityChart(
+                    const SizedBox(height: 6),
+                    Text(
+                        '${review.completedLastSevenDays} project tasks completed · last 7 study days',
+                        style: TasksTheme.bodySmall),
+                    const SizedBox(height: 18),
+                    ReviewActivityChart(
                         counts: review.completedByDay,
                         today:
                             MetricsService.studyDayStart(state.dayStartHour)),
                     if (review.archivedCount > 0) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 14),
                       Text('Activity includes archived projects.',
-                          style: AppTypography.cardMeta()),
+                          style: TasksTheme.bodySmall)
                     ],
                   ])),
               const SizedBox(height: 26),
@@ -189,11 +183,12 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
             _ProjectIdentity(review: review),
             const SizedBox(height: 22),
             Wrap(spacing: 28, runSpacing: 16, children: [
-              _Metric(
+              _PortfolioMetric(
                   value: '${review.completed}/${review.total}',
                   label: 'Tasks done'),
-              _Metric(value: '${review.remaining}', label: 'Remaining'),
-              _Metric(
+              _PortfolioMetric(
+                  value: '${review.remaining}', label: 'Remaining'),
+              _PortfolioMetric(
                   value: focusSeconds == null
                       ? '—'
                       : projectFocusLabel(focusSeconds),
@@ -335,18 +330,109 @@ class _ReviewSurface extends StatelessWidget {
       );
 }
 
-class _Metric extends StatelessWidget {
+class _PortfolioOverview extends StatelessWidget {
+  final ProjectAnalytics review;
+  final int? activeFocus;
+  final bool focusHasError;
+  const _PortfolioOverview(
+      {required this.review,
+      required this.activeFocus,
+      required this.focusHasError});
+
+  @override
+  Widget build(BuildContext context) => _ReviewSurface(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text('YOUR PORTFOLIO',
+                    style: TasksTheme.sectionLabel
+                        .copyWith(color: TasksTheme.accent)),
+                const SizedBox(height: 5),
+                Text('Projects at a glance',
+                    style: AppTypography.sectionHeading()),
+              ])),
+          Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                  color: TasksTheme.accentLight,
+                  borderRadius: BorderRadius.circular(14)),
+              child: Icon(Icons.dashboard_customize_outlined,
+                  size: 20, color: TasksTheme.accent)),
+        ]),
+        const SizedBox(height: 22),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${review.projects.length}',
+              style: AppTypography.metricValue(fontSize: 38)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text(
+                      'active ${review.projects.length == 1 ? 'project' : 'projects'}',
+                      style: TasksTheme.bodySmall))),
+          Text(
+              review.total == 0
+                  ? '—'
+                  : '${(100 * review.completed / review.total).round()}%',
+              style: AppTypography.metricValue(fontSize: 24)),
+        ]),
+        const SizedBox(height: 12),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+                value: review.total == 0 ? 0 : review.completed / review.total,
+                minHeight: 9,
+                color: TasksTheme.accent,
+                backgroundColor: TasksTheme.accentLight)),
+        const SizedBox(height: 9),
+        Text('${review.completed} completed · ${review.remaining} remaining',
+            style: TasksTheme.bodySmall),
+        const SizedBox(height: 18),
+        Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+                color: TasksTheme.accentLight.withValues(alpha: .55),
+                borderRadius: BorderRadius.circular(14)),
+            child: Wrap(spacing: 24, runSpacing: 12, children: [
+              _PortfolioMetric(
+                  value: '${review.completedLastSevenDays}',
+                  label: review.archivedCount > 0
+                      ? '7d · includes archived'
+                      : 'Done in 7 days'),
+              _PortfolioMetric(
+                  value: activeFocus == null
+                      ? '—'
+                      : activeFocus == 0
+                          ? '0m'
+                          : projectFocusLabel(activeFocus!),
+                  label: 'Recorded focus'),
+              _PortfolioMetric(value: '${review.overdue}', label: 'Overdue'),
+            ])),
+        if (focusHasError) ...[
+          const SizedBox(height: 8),
+          Text('Focus time is temporarily unavailable.',
+              style: TasksTheme.bodySmall)
+        ],
+      ]));
+}
+
+class _PortfolioMetric extends StatelessWidget {
   final String value;
   final String label;
-  const _Metric({required this.value, required this.label});
+  const _PortfolioMetric({required this.value, required this.label});
   @override
   Widget build(BuildContext context) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(value, style: AppTypography.metricValue(fontSize: 26)),
+            Text(value, style: AppTypography.metricValue(fontSize: 20)),
             const SizedBox(height: 3),
-            Text(label, style: AppTypography.cardSubtitle(fontSize: 11)),
+            Text(label, style: TasksTheme.bodySmall.copyWith(fontSize: 11)),
           ]);
 }
 
@@ -365,27 +451,38 @@ class _ProjectIdentity extends StatelessWidget {
   final ProjectReview review;
   const _ProjectIdentity({required this.review});
   @override
-  Widget build(BuildContext context) =>
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (review.project.subjectId?.isNotEmpty == true) ...[
-          Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: SubjectSketchIcon(
-                  subjectId: review.project.subjectId!, size: 38)),
-          const SizedBox(width: 14),
+  Widget build(BuildContext context) {
+    final hex = review.project.colorHex.replaceAll('#', '');
+    final parsed = hex.length == 6 ? int.tryParse('FF$hex', radix: 16) : null;
+    final color = parsed == null ? TasksTheme.accent : Color(parsed);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+              color: color.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(14)),
+          child: Center(
+              child: review.project.subjectId?.isNotEmpty == true
+                  ? SubjectSketchIcon(
+                      subjectId: review.project.subjectId!,
+                      size: 30,
+                      color: color)
+                  : Icon(Icons.menu_book_rounded, color: color, size: 24))),
+      const SizedBox(width: 14),
+      Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (review.project.subjectName?.trim().isNotEmpty == true) ...[
+          Text(review.project.subjectName!.trim(),
+              style: AppTypography.cardSubtitle(fontSize: 11)),
+          const SizedBox(height: 3),
         ],
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (review.project.subjectName?.trim().isNotEmpty == true) ...[
-            Text(review.project.subjectName!.trim(),
-                style: AppTypography.cardSubtitle(fontSize: 11)),
-            const SizedBox(height: 3),
-          ],
-          Text(review.project.displayName,
-              style: AppTypography.sectionHeading(fontSize: 20)),
-        ])),
-      ]);
+        Text(review.project.displayName,
+            style: AppTypography.sectionHeading(fontSize: 20)),
+      ])),
+    ]);
+  }
 }
 
 class _StatusLine extends StatelessWidget {
@@ -396,9 +493,17 @@ class _StatusLine extends StatelessWidget {
     final color = review.attentionLevel == 0
         ? TasksTheme.priorityP1
         : AppTheme.accentPrimary;
-    return Text(review.statusLabel,
-        style: AppTypography.cardSubtitle(
-            color: color, fontSize: 12, fontWeight: FontWeight.w600));
+    return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+              color: color.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(9)),
+          child: Text(review.statusLabel,
+              style: AppTypography.cardSubtitle(
+                  color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        ));
   }
 }
 
@@ -435,7 +540,7 @@ class _ProjectReviewCard extends StatelessWidget {
                     Text(
                         '${review.completed} of ${review.total} done${review.isComplete ? '' : ' · ${review.remaining} left'}',
                         style: TasksTheme.bodySmall),
-                    if (!review.isComplete) ...[
+                    ...[
                       const SizedBox(height: 10),
                       ClipRRect(
                           borderRadius: BorderRadius.circular(4),
@@ -471,38 +576,4 @@ class _ProjectReviewCard extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _ActivityChart extends StatelessWidget {
-  final List<int> counts;
-  final DateTime today;
-  const _ActivityChart({required this.counts, required this.today});
-  @override
-  Widget build(BuildContext context) {
-    final peak = counts.fold<int>(1, (max, count) => count > max ? count : max);
-    return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: List.generate(counts.length, (i) {
-          final date = today.subtract(Duration(days: counts.length - 1 - i));
-          return Expanded(
-              child: Semantics(
-                  label:
-                      '${DateFormat('EEE d MMM').format(date)}: ${counts[i]} completed',
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(counts[i] == 0 ? '' : '${counts[i]}',
-                        style: AppTypography.cardMeta()),
-                    const SizedBox(height: 5),
-                    Container(
-                        height: 4 + 28 * counts[i] / peak,
-                        width: 18,
-                        decoration: BoxDecoration(
-                            color: AppTheme.accentPrimary
-                                .withValues(alpha: counts[i] == 0 ? .10 : .8),
-                            borderRadius: BorderRadius.circular(4))),
-                    const SizedBox(height: 7),
-                    Text(DateFormat('EE').format(date).substring(0, 2),
-                        style: AppTypography.cardMeta(fontSize: 10)),
-                  ])));
-        }));
-  }
 }
