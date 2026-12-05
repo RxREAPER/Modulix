@@ -6,22 +6,22 @@ This ledger tracks every incremental change made during development. Every featu
 - **Category:** Analytics / data integrity
 - **Files:** Focus, Progress, subject, task, project and leaderboard review screens; focus, leaderboard and task providers; study-day metrics and activity models; focused tests; `docs/features/progress-current.md`.
 - **Summary:** Redesign Focus review, link the three reviews, align recorded focus and timestamped study activity, fix focus-to-project attribution and repeated finish calls, surface loading/errors honestly, correct QBank counts and leaderboard refresh/period handling, and remove a misleading focus breakdown.
-- **Verification:** Flutter analysis passed; full suite passed (568 tests, 12 isolated-backend skips), as did focused model, database, navigation and large-text checks. Device preview is pending USB reconnection; see `FEATURE_VERIFICATION.md`.
+- **Verification:** Flutter analysis passed; full suite passed (568 tests, 12 isolated-backend skips), as did focused model, database, navigation and large-text checks. Relevant Progress pages opened in a live debug preview on the connected phone; see `FEATURE_VERIFICATION.md`.
 - **Status:** Pending APK build; user explicitly deferred building.
 
 ### `[CKPT-230]` — Surface task and project read failures
 - **Category:** Data integrity / error handling
 - **Files:** `lib/providers/tasks_hub_provider.dart`, `lib/screens/analytics/analytics_screen.dart`, `test/progress_storage_failure_test.dart`, and Progress verification notes.
 - **Summary:** Propagate task and project database read failures instead of presenting empty task/project reviews; distinguish loading from unavailable data on the Progress overview.
-- **Verification:** Real SQLite failure fixtures, both review error states, Tasks Hub and review navigation checks passed; full Flutter suite passed (572 tests, 12 isolated-backend skips), and analysis passed. Device preview awaits USB reconnection.
+- **Verification:** Real SQLite failure fixtures, both review error states, Tasks Hub and review navigation checks passed; full Flutter suite passed (572 tests, 12 isolated-backend skips), and analysis passed. Normal review navigation was checked in the connected phone's live preview.
 - **Status:** Pending APK build.
 
 ### `[CKPT-231]` — Align streak reminders with recorded study
 - **Category:** Notifications / analytics
 - **Files:** `lib/services/notification_service.dart`, `lib/models/progress_activity.dart`, app-state, Tasks Hub and time-log providers, Progress overview, database initialization and reminder tests.
 - **Summary:** Use the Progress activity sources and study-day boundary for reminders. Schedule a rolling seven days of dated alerts, skip an already-active study day, and refresh after activity changes. The finite horizon stops indefinite alerts during prolonged inactivity. Also propagate a shared database initialization failure to every caller without an unhandled asynchronous error.
-- **Verification:** Focused tests cover study-day boundaries, daylight saving, saved activity, real scheduling channel calls, disabling alerts and task/focus refresh. Full suite passed (579 tests, 12 isolated-backend skips) and Flutter analysis passed. Actual Android delivery is not yet verified.
-- **Status:** Pending APK build; phone disconnected.
+- **Verification:** Focused tests cover study-day boundaries, daylight saving, saved activity, real scheduling channel calls, disabling alerts and task/focus refresh. Full suite passed (579 tests, 12 isolated-backend skips) and Flutter analysis passed. Scheduled one-shot alarms were visible on the connected phone; actual delivery is not yet verified.
+- **Status:** Pending APK build.
 
 ### `[CKPT-221]` — Unify task review and current workflow
 - **Category:** Feature / navigation

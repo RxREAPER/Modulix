@@ -3,7 +3,9 @@
 Focused tests exercise dated reminders, study-day rollover, DST, actual SQLite
 activity and platform-channel scheduling after task completion and saved focus.
 Seven one-shot alerts are replenished on app use; they stop after a week without
-refresh. Android/OEM delivery remains unverified until a device reconnects.
+refresh. On the connected Oppo, the updated source was hot restarted and Android
+reported the scheduled one-shot alarms; actual Android/OEM delivery remains
+unverified.
 A full-suite run exposed an unhandled shared database-initialization error; the
 fix, concurrent-failure test and backup/sync regressions passed. The final full
 suite passed 579 tests with 12 isolated-backend skips, and analysis passed. No
@@ -25,7 +27,8 @@ SQLite failure fixtures verified that missing task or project storage produces a
 error rather than zero records. Both reviews expose retry, and the Progress
 summary displays unavailable instead of perpetual loading. Tasks Hub and review
 navigation checks passed. The full suite passed 572 tests with 12 isolated-backend
-skips; static analysis passed. Device preview remains pending USB reconnection.
+skips; static analysis passed. The updated reviews opened on the connected phone;
+the storage-failure and retry states were not induced on the user's live data.
 No APK was built.
 
 ---
@@ -40,7 +43,10 @@ Flutter analysis passed. The final full run passed 568 tests with 12 isolated-
 backend skips. The earlier full run exposed a stale future-streak expectation
 and a large-text overflow; both were fixed and passed in focused reruns.
 A further affected-screen regression run passed all 23 tests. Live-device
-review is pending: the phone disconnected from ADB. No APK was built or installed.
+review on the connected Oppo opened Progress, Task review, Project review, Focus,
+Leaderboard, Subject Mastery and the current Tasks Hub. Task and project review
+both showed one recent completion. This was a live debug preview, not a fresh
+install or exhaustive data reconciliation. No APK was built or installed.
 
 Scope limits: existing records without project identifiers cannot be reliably
 reattributed; leaderboard scores are client-reported and can lag until sync;

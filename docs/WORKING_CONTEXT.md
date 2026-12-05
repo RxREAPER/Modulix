@@ -165,7 +165,10 @@ semantics and verification. The user explicitly deferred APK builds. Existing
 installed debug APK remains CKPT-220; a live preview is not a persisted build.
 Leaderboard sessions remain client-reported and historic project attribution
 cannot be inferred. Streak reminders use shared study activity and a rolling
-seven-day schedule in source; delivery still needs a device check.
+seven-day schedule in source; scheduled alarms appeared on the connected phone,
+but delivery remains unverified. A successful live hot restart previewed Progress,
+Task, Project, Focus, Leaderboard and Subject Mastery; this does not update the
+installed APK.
 
 ## Known context and maintenance debt
 
