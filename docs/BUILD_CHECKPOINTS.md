@@ -9,6 +9,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** Flutter analysis passed; full suite passed (568 tests, 12 isolated-backend skips), as did focused model, database, navigation and large-text checks. Device preview is pending USB reconnection; see `FEATURE_VERIFICATION.md`.
 - **Status:** Pending APK build; user explicitly deferred building.
 
+### `[CKPT-230]` — Surface task and project read failures
+- **Category:** Data integrity / error handling
+- **Files:** `lib/providers/tasks_hub_provider.dart`, `lib/screens/analytics/analytics_screen.dart`, `test/progress_storage_failure_test.dart`, and Progress verification notes.
+- **Summary:** Propagate task and project database read failures instead of presenting empty task/project reviews; distinguish loading from unavailable data on the Progress overview.
+- **Verification:** Real SQLite failure fixtures, both review error states, Tasks Hub and review navigation checks passed; full Flutter suite passed (572 tests, 12 isolated-backend skips), and analysis passed. Device preview awaits USB reconnection.
+- **Status:** Pending APK build.
+
 ### `[CKPT-221]` — Unify task review and current workflow
 - **Category:** Feature / navigation
 - **Files:** `lib/models/task_analytics.dart`, `lib/screens/analytics/`, `lib/app.dart`, task picker, onboarding, settings guides and focused tests; see `docs/tasks-analytics-route-audit.md`.

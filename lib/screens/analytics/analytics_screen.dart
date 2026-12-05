@@ -58,7 +58,8 @@ class AnalyticsScreen extends ConsumerWidget {
     final focusAvailable = focusLoad.hasValue;
     final focusUnavailableLabel =
         focusLoad.hasError ? 'Focus unavailable' : 'Loading focus…';
-    final tasksHubState = ref.watch(tasksHubProvider).valueOrNull;
+    final tasksHub = ref.watch(tasksHubProvider);
+    final tasksHubState = tasksHub.hasError ? null : tasksHub.valueOrNull;
     final leaderboardState = ref.watch(leaderboardProvider);
     final dailyStanding = leaderboardState.userDailyStanding;
 
@@ -198,6 +199,7 @@ class AnalyticsScreen extends ConsumerWidget {
             _ProjectsProgressCard(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsModuleHub),
               state: tasksHubState,
+              hasError: tasksHub.hasError,
               onTap: () => context.push('/analytics/plan-insights'),
             ),
 
@@ -207,6 +209,7 @@ class AnalyticsScreen extends ConsumerWidget {
             _TodayFocusTasksSection(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsTasksHub),
               available: tasksHubState != null,
+              hasError: tasksHub.hasError,
               tasksProgress: tasksProgress,
               totalTasks: totalTasks,
               doneTasks: doneTasks,
@@ -606,8 +609,12 @@ class _HeroMomentumHeader extends StatelessWidget {
 
 class _ProjectsProgressCard extends StatelessWidget {
   const _ProjectsProgressCard(
-      {super.key, required this.state, required this.onTap});
+      {super.key,
+      required this.state,
+      required this.hasError,
+      required this.onTap});
   final TasksHubState? state;
+  final bool hasError;
   final VoidCallback onTap;
 
   @override
@@ -616,7 +623,9 @@ class _ProjectsProgressCard extends StatelessWidget {
     final total = review?.total ?? 0;
     final done = review?.completed ?? 0;
     final insight = review == null
-        ? 'Loading your review…'
+        ? (hasError
+            ? 'Project review is temporarily unavailable'
+            : 'Loading your review…')
         : review.projects.isEmpty
             ? 'Start your next study project'
             : review.overdue > 0
@@ -677,6 +686,7 @@ class _ProjectsProgressCard extends StatelessWidget {
 
 class _TodayFocusTasksSection extends StatelessWidget {
   final bool available;
+  final bool hasError;
   final double tasksProgress;
   final int totalTasks;
   final int doneTasks;
@@ -687,6 +697,7 @@ class _TodayFocusTasksSection extends StatelessWidget {
   const _TodayFocusTasksSection({
     super.key,
     required this.available,
+    required this.hasError,
     required this.tasksProgress,
     required this.totalTasks,
     required this.doneTasks,
@@ -699,7 +710,9 @@ class _TodayFocusTasksSection extends StatelessWidget {
   Widget build(BuildContext context) => _ProgressInsightCard(
         title: 'Tasks',
         detail: !available
-            ? 'Task review is temporarily unavailable'
+            ? (hasError
+                ? 'Task review is temporarily unavailable'
+                : 'Loading task review…')
             : totalTasks == 0
                 ? 'No tasks scheduled today'
                 : '$doneTasks of $totalTasks scheduled tasks complete',

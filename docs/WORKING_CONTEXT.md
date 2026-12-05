@@ -160,7 +160,7 @@ that Android's native Google certificate registration has also been repaired.
 ## Current Progress audit (CKPT-229)
 
 Focus review and the Progress/Tasks/Projects/Subject/leaderboard data paths were
-updated; see `features/progress-current.md` and `FEATURE_VERIFICATION.md` for
+updated; CKPT-230 also surfaces task/project database read failures; see `features/progress-current.md` and `FEATURE_VERIFICATION.md` for
 semantics and verification. The user explicitly deferred APK builds. Existing
 installed debug APK remains CKPT-220; a live preview is not a persisted build.
 Leaderboard sessions remain client-reported, historic project attribution cannot

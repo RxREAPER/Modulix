@@ -1,3 +1,14 @@
+# CKPT-230 task and project read errors
+
+SQLite failure fixtures verified that missing task or project storage produces an
+error rather than zero records. Both reviews expose retry, and the Progress
+summary displays unavailable instead of perpetual loading. Tasks Hub and review
+navigation checks passed. The full suite passed 572 tests with 12 isolated-backend
+skips; static analysis passed. Device preview remains pending USB reconnection.
+No APK was built.
+
+---
+
 # CKPT-229 Progress audit — December 5, 2026
 
 Focused checks cover actual SQLite focus/project totals and timer attribution,

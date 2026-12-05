@@ -66,6 +66,8 @@ local Progress days while travelling. Leaderboard data can lag until offline
 sessions sync, and client-reported sessions are not tamper-proof. Reminder
 suppression still uses video history rather than the full Progress streak sources;
 that separate notification behavior has not been reconciled in this audit.
+The installed Android notification plugin recalculates the first firing for a
+recurring time-only alarm, so a later first date alone cannot safely skip today.
 
 ## Invariants and edge cases
 

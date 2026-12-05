@@ -718,24 +718,16 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   // ─── Private loaders ─────────────────────────────────────────
 
   Future<List<TaskItem>> _loadTasks() async {
-    try {
-      final db = await DatabaseService.instance.database;
-      final rows = await db.query('task_items', orderBy: 'created_at DESC');
-      return rows.map(TaskItem.fromMap).toList();
-    } catch (_) {
-      return [];
-    }
+    final db = await DatabaseService.instance.database;
+    final rows = await db.query('task_items', orderBy: 'created_at DESC');
+    return rows.map(TaskItem.fromMap).toList();
   }
 
   Future<List<TaskProject>> _loadProjects() async {
-    try {
-      final db = await DatabaseService.instance.database;
-      final rows = await db.query('task_projects',
-          orderBy: 'sort_order ASC, created_at ASC');
-      return rows.map(TaskProject.fromMap).toList();
-    } catch (_) {
-      return [];
-    }
+    final db = await DatabaseService.instance.database;
+    final rows = await db.query('task_projects',
+        orderBy: 'sort_order ASC, created_at ASC');
+    return rows.map(TaskProject.fromMap).toList();
   }
 }
 
