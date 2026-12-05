@@ -1,3 +1,4 @@
+import 'legacy_history_cleanup.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -59,7 +60,7 @@ class BackupService {
       'daily_tasks': {
         'tasks': dailyState.tasks.map((t) => t.toMap()).toList(),
         'completed_ids': dailyState.completedIds.toList(),
-        'date_history': dailyState.dateHistory,
+        'date_history': LegacyHistoryCleanup.keepAfterCutoff(dailyState.dateHistory),
         'last_active_date': lastActiveDate,
       },
       'tasks_hub': {
@@ -189,8 +190,8 @@ class BackupService {
             (dailyTasksMap['completed_ids'] as List<dynamic>? ?? [])
                 .map((e) => e.toString())
                 .toList();
-        final dateHist =
-            dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {};
+        final dateHist = LegacyHistoryCleanup.keepAfterCutoff(
+            dailyTasksMap['date_history'] as Map<String, dynamic>? ?? {});
         final lastActiveDate = dailyTasksMap['last_active_date']?.toString() ??
             dailyTasksMap['last_date']?.toString() ??
             MetricsService.todayKey(restoredAppState.dayStartHour);

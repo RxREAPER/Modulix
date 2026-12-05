@@ -393,7 +393,7 @@ void main() {
       expect(dailyState.completedIds, contains('task_survives'));
     });
 
-    test('3.3 Day rollover archives completed tasks into history and rolls over unfinished tasks', () async {
+    test('3.3 Day rollover keeps unfinished tasks and removes retired history', () async {
       const taskDone = DailyDeskTask(id: 'done_1', title: 'Completed Yesterday', category: TaskCategory.video);
       const taskPending = DailyDeskTask(id: 'pending_1', title: 'Unfinished Task', category: TaskCategory.qbank);
 
@@ -413,13 +413,13 @@ void main() {
       // After rollover:
       // - pending task MUST rollover to today (not wiped!)
       // - done task is removed from desk
-      // - yesterday's history is credited with 1 completed task
+      // - retired history stays cleared, even when an old completed task rolls over
       // - completedIds for today is reset to empty
       expect(notifier.state.tasks.length, 1);
       expect(notifier.state.tasks.first.id, 'pending_1');
       expect(notifier.state.completedIds, isEmpty);
-      expect(notifier.state.dateHistory[yesterday], 1);
-      expect(notifier.state.dateHistory['2026-10-12'], 2);
+      expect(notifier.state.dateHistory[yesterday], isNull);
+      expect(notifier.state.dateHistory['2026-10-12'], isNull);
     });
 
     test('3.4 Corrupted or future-version backup payload fails gracefully without corrupting state', () async {

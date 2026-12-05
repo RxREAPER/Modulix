@@ -1,3 +1,4 @@
+import 'legacy_history_cleanup.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -302,7 +303,7 @@ class SyncService {
         'tasks_json': tasksJson,
         'completed_ids': completedIds,
         'deleted_ids': deletedIds,
-        'date_history': dateHistory,
+        'date_history': LegacyHistoryCleanup.keepAfterCutoff(dateHistory),
         'last_active_date': lastActiveDate,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
@@ -967,8 +968,8 @@ class SyncService {
         }
 
         // Merge history by max count
-        final mergedDailyHist = Map<String, int>.from(dailyState.dateHistory);
-        remoteHist.forEach((k, v) {
+        final mergedDailyHist = LegacyHistoryCleanup.keepAfterCutoff<int>(dailyState.dateHistory);
+        LegacyHistoryCleanup.keepAfterCutoff<int>(remoteHist).forEach((k, v) {
           final cur = mergedDailyHist[k] ?? 0;
           if (v > cur) mergedDailyHist[k] = v;
         });
@@ -1037,7 +1038,7 @@ class SyncService {
           'tasks_json': finalDaily.tasks.map((t) => t.toMap()).toList(),
           'completed_ids': finalDaily.completedIds.toList(),
           'deleted_ids': boundedFinalDeleted,
-          'date_history': finalDaily.dateHistory,
+          'date_history': LegacyHistoryCleanup.keepAfterCutoff(finalDaily.dateHistory),
           'last_active_date': finalLastDate,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         });

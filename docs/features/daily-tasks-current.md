@@ -23,3 +23,7 @@ task/provider tests and cloud resilience tests. Device checks: add/reorder/edit,
 complete/uncomplete, recurring rollover and focus credit on temporary tasks.
 Do not silently migrate this store into SQLite Tasks without an explicit
 compatibility/data migration plan.
+
+At the owner’s request, retired history through 2026-12-05 is removed from
+local preferences, backup restores and sync; a server trigger prevents old
+clients from restoring those dates. Later history and task data remain intact.

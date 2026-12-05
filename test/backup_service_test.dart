@@ -113,7 +113,7 @@ void main() {
             const DailyDeskTask(id: 'task_2', title: 'Task 2', category: TaskCategory.qbank).toMap(),
           ],
           'completed_ids': ['task_1'],
-          'date_history': {todayKey: 1},
+          'date_history': {'2026-11-30': 1, '2026-12-06': 2},
           'last_active_date': todayKey,
         },
       };
@@ -132,6 +132,8 @@ void main() {
       expect(completedJson, isNotNull);
       final completedList = (jsonDecode(completedJson!) as List).map((e) => e.toString()).toList();
       expect(completedList, contains('task_1'));
+
+      expect(jsonDecode(prefs.getString('flowmd_tasks_history_v1')!), {'2026-12-06': 2});
 
       // last_active_date MUST be restored
       expect(prefs.getString('flowmd_tasks_last_date_v1'), todayKey);

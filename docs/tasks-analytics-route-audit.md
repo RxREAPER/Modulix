@@ -30,16 +30,12 @@ estimates as recorded focus time.
 
 ## Legacy records and safety
 
-Daily Tasks is not just a page: `daily_tasks_provider.dart`, curriculum video
-updates, timer completion, backup/restore, outbox, realtime and cloud hydration
-still use its records and tombstones. The user permitted deleting old records,
-but blanket deletion or a one-time purge for every account would risk active
-cross-device and curriculum behavior. No legacy records were deleted in this
-change. A separately scoped account-specific cleanup must preserve tombstones,
-offline edits, backup restoration and linked curriculum state before deletion.
-
-Read-only audit: the connected phone had zero legacy task items and three
-legacy history dates. The hosted legacy table had four account rows, zero task
-items and twelve history dates in aggregate. History merges by maximum, so
-clearing only the hosted values would allow offline copies to restore them.
-No local or hosted legacy data was deleted.
+The owner explicitly authorized deleting the retired Daily Tasks history for all
+accounts. The cleanup filters history through 2026-12-05 locally, on restore and
+sync, and uses a server trigger to reject re-uploads of those old dates while
+preserving later dates. Current task records, completion IDs, curriculum progress
+and focus logs are not targeted. Offline devices keep their local copy until they
+run the updated app; existing external backup files are not modified, but restore
+filters their retired history. A read-only audit found four hosted rows, zero
+legacy task items and twelve history dates; the connected phone had zero legacy
+task items and three history dates. Production cleanup is pending verification.

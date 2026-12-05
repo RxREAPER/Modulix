@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/daily_desk_task.dart';
 import 'app_state_provider.dart';
 import '../services/metrics_service.dart';
+import '../services/legacy_history_cleanup.dart';
 import '../services/sync_service.dart';
 
 const _kDailyTasksKey = 'modulix_daily_tasks_v1';
@@ -164,6 +165,15 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
         }
       }
 
+      // Clear retired history from both preference generations before any sync
+      // or backup can reintroduce it. Preserve tasks and completion IDs.
+      history = LegacyHistoryCleanup.keepAfterCutoff(history);
+      if (historyJson != null) {
+        final cleanedHistory = jsonEncode(history);
+        await prefs.setString(_kTasksHistoryKey, cleanedHistory);
+        await prefs.setString(_kLegacyTasksHistoryKey, cleanedHistory);
+      }
+
       // Day Rollover (Option A):
       // If a new day has arrived (past 5:00 AM cutoff), credit yesterday's
       // completed tasks to history, clear completed tasks from desk,
@@ -171,7 +181,8 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
       if (lastDate != null && lastDate != today) {
         if (completed.isNotEmpty) {
           final prevCount = history[lastDate] ?? 0;
-          if (completed.length > prevCount) {
+          if (lastDate.compareTo(LegacyHistoryCleanup.cutoff) > 0 &&
+              completed.length > prevCount) {
             history[lastDate] = completed.length;
           }
         }
@@ -457,6 +468,10 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
     try {
       final prefs = _cachedPrefs ?? await SharedPreferences.getInstance();
       _cachedPrefs = prefs;
+      final cleanedHistory = LegacyHistoryCleanup.keepAfterCutoff(state.dateHistory);
+      if (cleanedHistory.length != state.dateHistory.length) {
+        state = state.copyWith(dateHistory: cleanedHistory);
+      }
       final boundedDeleted = state.deletedIds.length > 100
           ? state.deletedIds.toList().sublist(state.deletedIds.length - 100).toSet()
           : state.deletedIds;
@@ -466,6 +481,7 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
       await prefs.setString(_kDailyTasksKey, jsonEncode(state.tasks.map((t) => t.toMap()).toList()));
       await prefs.setString(_kCompletedTasksKey, jsonEncode(state.completedIds.toList()));
       await prefs.setString(_kTasksHistoryKey, jsonEncode(state.dateHistory));
+      await prefs.setString(_kLegacyTasksHistoryKey, jsonEncode(state.dateHistory));
       await prefs.setString(_kDeletedTasksKey, jsonEncode(boundedDeleted.toList()));
       await prefs.setString(_kLegacyDeletedTasksKey, jsonEncode(boundedDeleted.toList()));
       if (_ref != null) {
