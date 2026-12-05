@@ -140,7 +140,7 @@ void main() {
   });
 
   group('AmbientSoundSheet Widget Tests', () {
-    testWidgets('renders ambient sounds, quick mixes, and volume controls', (tester) async {
+    testWidgets('renders ambient sounds and volume controls', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -153,11 +153,7 @@ void main() {
       expect(find.text('Find your focus'), findsOneWidget);
       expect(find.text('Volume'), findsOneWidget);
       expect(find.text('Rain on Window'), findsOneWidget);
-      expect(find.text('Rainy Library'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Explore quick mixes'), 200, scrollable: find.byType(Scrollable).first);
-      await tester.tap(find.text('Explore quick mixes'));
-      await tester.pumpAndSettle();
-      expect(find.text('Rainy Library'), findsOneWidget);
+      expect(find.text('Explore quick mixes'), findsNothing);
     });
   });
 }

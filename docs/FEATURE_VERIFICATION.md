@@ -1,5 +1,16 @@
 # Feature logic and device verification
 
+## December 5 quiet audio audit — CKPT-220
+
+- User reported the audio sounds fine and asked for no quiet sections in any
+  recording. FFmpeg silence scan at -55 dB for 0.1 seconds found short quiet
+  pauses in keyboard and none in the other nine loop files. A soft continuous
+  broadband bed fills keyboard pauses; re-scan found zero qualifying intervals
+  across all ten files. This numerical check does not establish subjective sound
+  quality; the revised keyboard sound still needs a device listening check.
+- Removed the visible quick-mixes section; individual tracks and volume remain.
+  Analysis and 14 focused UI/theme tests passed. New APK/device check pending.
+
 ## December 5 redesigned focus debug build
 
 - Debug APK built from `96bde29` with both cloud flags. ZIP and signature checks

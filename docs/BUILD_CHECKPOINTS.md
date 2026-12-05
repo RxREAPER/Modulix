@@ -77,6 +77,13 @@ score integrity and public profile privacy remain open.
 
 When an APK build is triggered, all pending checkpoints are synthesized into a **Build Manifest** (release notes), verified, and marked as `✅ Included in Build`.
 
+### `[CKPT-220]` — Remove quick mixes and fill quiet keyboard gaps
+- **Category:** UI / Audio
+- **Files:** `lib/widgets/timer/ambient_sound_sheet.dart`, `test/ambient_audio_service_test.dart`, `assets/audio/seamless/city_keyboard.ogg`, `tool/audio/prepare_ambient_loops.sh`.
+- **Summary:** Remove the quick-mixes section. Add a soft continuous broadband bed to the keyboard recording, whose natural pauses created quiet gaps, and crossfade its loop again; retain original recordings.
+- **Verification:** `flutter analyze --no-pub` passed; 14 ambient/theme widget checks passed. FFmpeg `silencedetect` at -55 dB for 0.1 seconds found zero qualifying intervals in each of the ten resulting files. User reported audio sounds fine before the keyboard-specific adjustment; listen to that changed recording on device. Debug build/device check pending.
+- **Status:** ⏳ Pending APK Build
+
 ### `[CKPT-219]` — Simplify ambient sounds and apply requested icons
 - **Category:** UI / Focus timer
 - **Files:** `lib/widgets/timer/ambient_sound_sheet.dart`, `lib/screens/timer/focus_timer_screen.dart`, `lib/screens/settings/about_screen.dart`, `assets/icons/focus_setup/`, `pubspec.yaml`, ambient widget tests.

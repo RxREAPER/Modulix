@@ -348,44 +348,6 @@ class _AmbientSoundSheetState extends State<AmbientSoundSheet> {
                   ]);
                 }),
                 const SizedBox(height: 16),
-                Container(
-                    decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: line)),
-                    child: Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: Material(
-                            color: Colors.transparent,
-                            child: ExpansionTile(
-                                title: Text('Explore quick mixes',
-                                    style: TextStyle(
-                                        color: ink,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800)),
-                                subtitle: Text('Ready-made combinations',
-                                    style:
-                                        TextStyle(color: muted, fontSize: 11)),
-                                leading: Icon(Icons.auto_awesome_outlined,
-                                    color: accent),
-                                children: [
-                                  for (final preset in kAmbientPresets)
-                                    ListTile(
-                                        leading:
-                                            Icon(preset.icon, color: accent),
-                                        title: Text(preset.name),
-                                        trailing:
-                                            _service.activePresetId == preset.id
-                                                ? Icon(Icons.check_rounded,
-                                                    color: accent)
-                                                : null,
-                                        onTap: () async {
-                                          await _service.applyPreset(preset);
-                                          widget.onSelectSound
-                                              ?.call(_service.activeId);
-                                        }),
-                                ])))),
                 if (active.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
