@@ -33,20 +33,7 @@ class AnalyticsScreen extends ConsumerWidget {
     Map<String, dynamic> completedItems, [
     int dayStartHour = 5,
   ]) {
-    final map = <String, int>{};
-    for (final val in completedItems.values) {
-      DateTime? dt;
-      if (val is String && val.isNotEmpty) {
-        dt = DateTime.tryParse(val);
-      } else if (val is Map && val['date'] != null) {
-        dt = DateTime.tryParse(val['date'].toString());
-      }
-      if (dt != null && !dt.isAfter(DateTime.now())) {
-        final key = MetricsService.todayKey(dayStartHour, dt.toLocal());
-        map[key] = (map[key] ?? 0) + 1;
-      }
-    }
-    return map;
+    return ProgressActivity.datedCompletions(completedItems, dayStartHour);
   }
 
   @override

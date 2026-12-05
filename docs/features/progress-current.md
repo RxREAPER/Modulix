@@ -63,11 +63,14 @@ unattributed; it is not reconstructed from task titles.
 
 Leaderboard periods use the server's India-time boundary, which can differ from
 local Progress days while travelling. Leaderboard data can lag until offline
-sessions sync, and client-reported sessions are not tamper-proof. Reminder
-suppression still uses video history rather than the full Progress streak sources;
-that separate notification behavior has not been reconciled in this audit.
-The installed Android notification plugin recalculates the first firing for a
-recurring time-only alarm, so a later first date alone cannot safely skip today.
+sessions sync, and client-reported sessions are not tamper-proof. The owner
+chose to retain both offline and online sessions in rankings after review of
+that limitation. Streak reminders use the same dated video, QBank, notes, focus and task
+activity as Progress. They schedule seven dated one-shot alerts, skipping the
+current study day when it already has activity and replenishing the horizon
+when the app opens or records change. Alerts stop after seven days without an
+app refresh. The Android plugin recalculates the first firing for a recurring
+time-only alarm, so a later first date alone cannot safely skip today.
 
 ## Invariants and edge cases
 

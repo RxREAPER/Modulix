@@ -163,8 +163,9 @@ Focus review and the Progress/Tasks/Projects/Subject/leaderboard data paths were
 updated; CKPT-230 also surfaces task/project database read failures; see `features/progress-current.md` and `FEATURE_VERIFICATION.md` for
 semantics and verification. The user explicitly deferred APK builds. Existing
 installed debug APK remains CKPT-220; a live preview is not a persisted build.
-Leaderboard sessions remain client-reported, historic project attribution cannot
-be inferred, and notification streak suppression still uses video-only history.
+Leaderboard sessions remain client-reported and historic project attribution
+cannot be inferred. Streak reminders use shared study activity and a rolling
+seven-day schedule in source; delivery still needs a device check.
 
 ## Known context and maintenance debt
 

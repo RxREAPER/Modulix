@@ -27,9 +27,9 @@ void main() {
       expect(identical(s1, s2), isTrue);
     });
 
-    test('NotificationService.hasStudiedToday accurately detects progress', () {
+    test('NotificationService detects curriculum activity', () {
       const emptyState = AppState();
-      expect(NotificationService.hasStudiedToday(emptyState), isFalse);
+      expect(NotificationService.hasCurriculumActivityToday(emptyState), isFalse);
     });
   });
 

@@ -6,6 +6,9 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/app_state.dart';
+import '../models/progress_activity.dart';
+import '../models/task_item.dart';
+import 'database_service.dart';
 import 'metrics_service.dart';
 
 class NotificationService {
@@ -16,6 +19,8 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   Future<void>? _initializing;
+  Future<void>? _reminderSync;
+  AppState? _pendingReminderState;
 
   /// Global callback dispatched when user taps any system notification
   static void Function(String? payload)? onNotificationClick;
@@ -23,6 +28,8 @@ class NotificationService {
   // Static notification IDs
   static const int idStudyReminder = 1001;
   static const int idStreakReminder = 1002;
+  static const int idStreakReminderFirst = 1010;
+  static const int streakReminderHorizon = 7;
   static const int idModuleTasksBriefing = 1003;
   static const int idFocusTimerRunning = 2000;
   static const int idFocusTimerEnd = 2001;
@@ -306,16 +313,45 @@ class NotificationService {
     }
   }
 
-  /// Schedule Streak at Risk Reminder (e.g. 8:00 PM)
+  /// The Android plugin recalculates the first date for repeating alarms, so
+  /// schedule dated one-shot reminders. Refreshing activity replenishes them.
+  @visibleForTesting
+  static List<tz.TZDateTime> streakReminderDates({
+    required tz.TZDateTime now,
+    required TimeOfDay time,
+    required int dayStartHour,
+    required bool studiedToday,
+  }) {
+    final today = MetricsService.todayKey(dayStartHour, now);
+    final dates = <tz.TZDateTime>[];
+    for (var offset = 0; dates.length < streakReminderHorizon; offset++) {
+      final date = tz.TZDateTime(now.location, now.year, now.month,
+          now.day + offset, time.hour, time.minute);
+      if (!date.isAfter(now)) continue;
+      if (studiedToday &&
+          MetricsService.todayKey(dayStartHour, date) == today) {
+        continue;
+      }
+      dates.add(date);
+    }
+    return dates;
+  }
+
+  /// Schedules at most a week of reminders, avoiding indefinite alerts when
+  /// the app has not been opened for an extended period.
   Future<void> scheduleStreakReminder({
     required TimeOfDay time,
-    required int currentStreak,
+    int dayStartHour = 5,
+    bool studiedToday = false,
   }) async {
     if (!_initialized) await init();
     try {
-      final scheduledDate = _nextInstanceOfTime(time.hour, time.minute);
-      final streakTxt =
-          currentStreak > 0 ? '$currentStreak-day streak' : 'study momentum';
+      final dates = streakReminderDates(
+        now: tz.TZDateTime.now(tz.local),
+        time: time,
+        dayStartHour: dayStartHour,
+        studiedToday: studiedToday,
+      );
 
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
@@ -336,15 +372,17 @@ class NotificationService {
         ),
       );
 
-      await _safeZonedSchedule(
-        id: idStreakReminder,
-        title: 'Don\'t break your $streakTxt!',
-        body:
-            'You haven\'t logged study progress today. Complete a topic before midnight to keep your flame burning!',
-        scheduledDate: scheduledDate,
-        details: details,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
+      await _safeCancel(idStreakReminder);
+      for (var i = 0; i < dates.length; i++) {
+        await _safeZonedSchedule(
+          id: idStreakReminderFirst + i,
+          title: 'Keep your study streak going',
+          body:
+              'No study recorded today. There is still time before your study day resets.',
+          scheduledDate: dates[i],
+          details: details,
+        );
+      }
     } catch (e) {
       debugPrint('[NotificationService] scheduleStreakReminder error: $e');
     }
@@ -624,16 +662,44 @@ class NotificationService {
     }
   }
 
-  /// Determines whether the doctor has already logged study progress today.
-  static bool hasStudiedToday(AppState state) {
+  /// Checks the curriculum activity carried in an AppState snapshot.
+  static bool hasCurriculumActivityToday(AppState state) {
     final now = DateTime.now();
-    final adjusted = now.hour < state.dayStartHour
-        ? now.subtract(const Duration(days: 1))
-        : now;
-    final todayKey =
-        '${adjusted.year}-${adjusted.month.toString().padLeft(2, '0')}-${adjusted.day.toString().padLeft(2, '0')}';
-    final count = state.currentEdition.dailyHistory[todayKey] ?? 0;
-    return count > 0;
+    final today = MetricsService.todayKey(state.dayStartHour, now);
+    final edition = state.currentEdition;
+    return (edition.dailyHistory[today] ?? 0) > 0 ||
+        (ProgressActivity.datedCompletions(
+                    edition.completedQBanks, state.dayStartHour,
+                    now: now)[today] ??
+                0) >
+            0 ||
+        (ProgressActivity.datedCompletions(
+                    edition.completedNotes, state.dayStartHour,
+                    now: now)[today] ??
+                0) >
+            0;
+  }
+
+  @visibleForTesting
+  Future<ProgressActivity> loadProgressActivity(AppState state) async {
+    final db = await DatabaseService.instance.database;
+    final taskRows = await db.query('task_items');
+    final logs = await DatabaseService.instance.getAllTimeLogs();
+    final now = DateTime.now();
+    final edition = state.currentEdition;
+    return ProgressActivity.fromRecords(
+      videoHistory: edition.dailyHistory,
+      qbanks: ProgressActivity.datedCompletions(
+          edition.completedQBanks, state.dayStartHour,
+          now: now),
+      notes: ProgressActivity.datedCompletions(
+          edition.completedNotes, state.dayStartHour,
+          now: now),
+      logs: logs,
+      tasks: taskRows.map(TaskItem.fromMap).toList(),
+      dayStartHour: state.dayStartHour,
+      now: now,
+    );
   }
 
   Future<void> _safeCancel(int id) async {
@@ -646,8 +712,24 @@ class NotificationService {
 
   /// Synchronize all scheduled reminders based on user AppState.
   /// Features Smart Streak Suppression: if progress is logged today, streak warnings are cancelled.
-  Future<void> syncAllReminders(AppState state,
-      {bool? hasStudiedToday, int remainingModules = 0}) async {
+  Future<void> syncAllReminders(AppState state) async {
+    _pendingReminderState = state;
+    return _reminderSync ??= _drainReminderUpdates();
+  }
+
+  Future<void> _drainReminderUpdates() async {
+    try {
+      while (_pendingReminderState != null) {
+        final state = _pendingReminderState!;
+        _pendingReminderState = null;
+        await _syncAllReminders(state);
+      }
+    } finally {
+      _reminderSync = null;
+    }
+  }
+
+  Future<void> _syncAllReminders(AppState state) async {
     if (!_initialized) await init();
 
     // 1. Daily Study Reminder (Fixed 08:30 AM morning kickoff)
@@ -664,24 +746,33 @@ class NotificationService {
       await _safeCancel(idStudyReminder);
     }
 
-    // 2. Streak Protection Alert (Fixed 20:30 PM evening streak guard)
-    // Smart Suppression: If user has already completed topics today, suppress alert
-    final studied =
-        hasStudiedToday ?? NotificationService.hasStudiedToday(state);
-    if (state.streakReminderEnabled && !studied) {
-      final parts = state.streakReminderTime.split(':');
-      final hour = int.tryParse(parts.first) ?? 20;
-      final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 30) : 30;
-      final currentStreak = MetricsService.computeStreak(
-        state.currentEdition.dailyHistory,
-        dayStartHour: state.dayStartHour,
-      ).current;
-      await scheduleStreakReminder(
-        time: TimeOfDay(hour: hour, minute: minute),
-        currentStreak: currentStreak,
-      );
+    // 2. Streak alerts use the same dated study activity as Progress.
+    if (state.streakReminderEnabled) {
+      ProgressActivity? activity;
+      try {
+        activity = await loadProgressActivity(state);
+      } catch (error) {
+        debugPrint('[NotificationService] Streak activity unavailable: $error');
+      }
+      // Keep existing reminders on storage errors rather than treating an
+      // unavailable history as a day with no study.
+      if (activity != null) {
+        final today = MetricsService.todayKey(state.dayStartHour);
+        final studied = (activity.streakDays[today] ?? 0) > 0;
+        final parts = state.streakReminderTime.split(':');
+        final hour = int.tryParse(parts.first) ?? 20;
+        final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 30) : 30;
+        await scheduleStreakReminder(
+          time: TimeOfDay(hour: hour, minute: minute),
+          dayStartHour: state.dayStartHour,
+          studiedToday: studied,
+        );
+      }
     } else {
       await _safeCancel(idStreakReminder);
+      for (var i = 0; i < streakReminderHorizon; i++) {
+        await _safeCancel(idStreakReminderFirst + i);
+      }
     }
 
     // Cancel legacy module tasks briefing

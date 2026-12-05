@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import '../models/task_item.dart';
 import '../models/task_project.dart';
 import '../services/database_service.dart';
 import '../services/metrics_service.dart';
+import '../services/notification_service.dart';
 import '../services/sync_service.dart';
 import 'app_state_provider.dart';
 import 'daily_tasks_provider.dart';
@@ -190,6 +192,20 @@ class TasksHubState {
 /// Riverpod AsyncNotifier managing [TasksHubState].
 class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   bool _syncListenerInstalled = false;
+
+  void _refreshStreakReminder() {
+    try {
+      final appState = ref.read(appStateProvider).valueOrNull;
+      if (appState != null) {
+        unawaited(NotificationService.instance
+            .syncAllReminders(appState)
+            .catchError((Object _) {}));
+      }
+    } catch (_) {
+      // Reminder refresh must not affect an already persisted task.
+    }
+  }
+
   @override
   Future<TasksHubState> build() async {
     if (!_syncListenerInstalled) {
@@ -206,6 +222,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final projects = await _loadProjects();
     final dayStartHour = ref.watch(
         appStateProvider.select((s) => s.valueOrNull?.dayStartHour ?? 5));
+    _refreshStreakReminder();
     return TasksHubState(
         tasks: tasks, projects: projects, dayStartHour: dayStartHour);
   }
@@ -221,6 +238,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     try {
       final db = await DatabaseService.instance.database;
       await db.insert('task_items', task.toMap());
+      if (task.isCompleted) _refreshStreakReminder();
     } catch (e) {
       if (previousState != null) {
         state = AsyncData(previousState);
@@ -243,6 +261,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
         batch.insert('task_items', task.toMap());
       }
       await batch.commit(noResult: true);
+      if (newTasks.any((task) => task.isCompleted)) _refreshStreakReminder();
     } catch (e) {
       if (previousState != null) {
         state = AsyncData(previousState);
@@ -253,6 +272,8 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
 
   Future<void> updateTask(TaskItem task) async {
     final previousState = state.value;
+    final previous =
+        previousState?.tasks.where((t) => t.id == task.id).firstOrNull;
     final updated = task.copyWith(updatedAt: DateTime.now());
     if (previousState != null) {
       final tasks = <TaskItem>[
@@ -269,6 +290,11 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
         where: 'id = ?',
         whereArgs: [task.id],
       );
+      if (previous == null ||
+          previous.isCompleted != updated.isCompleted ||
+          previous.completedAt != updated.completedAt) {
+        _refreshStreakReminder();
+      }
     } catch (e) {
       if (previousState != null) {
         state = AsyncData(previousState);
@@ -360,6 +386,11 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     try {
       final db = await DatabaseService.instance.database;
       await db.delete('task_items', where: 'id = ?', whereArgs: [taskId]);
+      if (previousState == null ||
+          previousState.tasks
+              .any((task) => task.id == taskId && task.isCompleted)) {
+        _refreshStreakReminder();
+      }
     } catch (e) {
       if (previousState != null) {
         state = AsyncData(previousState);
@@ -591,6 +622,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       state = AsyncData(latest.copyWith(
           tasks: [for (final task in latest.tasks) updates[task.id] ?? task]));
     }
+    _refreshStreakReminder();
   }
 
   /// Applies a new pace only when the user explicitly chooses to reschedule.
@@ -663,6 +695,11 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
         await txn
             .delete('task_projects', where: 'id = ?', whereArgs: [projectId]);
       });
+      if (previousState == null ||
+          previousState.tasks
+              .any((task) => task.projectId == projectId && task.isCompleted)) {
+        _refreshStreakReminder();
+      }
     } catch (e) {
       if (previousState != null) {
         state = AsyncData(previousState);

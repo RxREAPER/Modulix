@@ -24,7 +24,9 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     final loaded = StorageService.instance.load();
     final preset = PalettePreset.fromId(loaded.palettePresetId);
     AppTheme.current = ModulixThemeExtension.from(preset: preset);
-    NotificationService.instance.syncAllReminders(loaded);
+    unawaited(NotificationService.instance
+        .syncAllReminders(loaded)
+        .catchError((Object _) {}));
     return loaded;
   }
 
@@ -50,6 +52,11 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
       SyncService.instance.schedulePush(ref);
     }
     await save;
+    if (editionChanged || previous.dayStartHour != updated.dayStartHour) {
+      unawaited(NotificationService.instance
+          .syncAllReminders(updated)
+          .catchError((Object _) {}));
+    }
   }
 
   /// Applies incoming state from cloud synchronization without triggering a recursive push.
@@ -57,6 +64,9 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     final preset = PalettePreset.fromId(updated.palettePresetId);
     AppTheme.current = ModulixThemeExtension.from(preset: preset);
     state = AsyncData(updated);
+    unawaited(NotificationService.instance
+        .syncAllReminders(updated)
+        .catchError((Object _) {}));
   }
 
   /// Reloads state directly from persistent storage.
@@ -65,6 +75,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     final preset = PalettePreset.fromId(loaded.palettePresetId);
     AppTheme.current = ModulixThemeExtension.from(preset: preset);
     state = AsyncData(loaded);
+    unawaited(NotificationService.instance
+        .syncAllReminders(loaded).catchError((Object _) {}));
   }
 
   Future<void> updateLeaderboardIdentity({
@@ -201,6 +213,8 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     final updated = current.copyWith(editions: clearedEditions);
     state = AsyncData(updated);
     await StorageService.instance.save(updated);
+    unawaited(NotificationService.instance
+        .syncAllReminders(updated).catchError((Object _) {}));
     for (final edId in updated.editions.keys) {
       SyncService.instance
           .enqueueStateMutation(updated.copyWith(activeEdition: edId));
@@ -234,11 +248,6 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
           return e.copyWith(completedVideos: updated, dailyHistory: history);
         }));
     await _syncProjectVideos([videoId], true, editionId: editionId);
-    // Smart streak suppression update
-    if (state.value != null) {
-      unawaited(NotificationService.instance
-          .syncAllReminders(state.value!, hasStudiedToday: true));
-    }
     AnalyticsService.instance.logModuleCompleted(
       subject: state.value?.currentEdition.plan.targetSubject ?? '',
       type: 'video',
@@ -253,8 +262,11 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
           if (previous != null) {
             final rawDate = previous is Map ? previous['date'] : previous;
             final completedAt = DateTime.tryParse(rawDate?.toString() ?? '');
-            if (completedAt == null) return e.copyWith(completedVideos: updated);
-            final completedDay = MetricsService.todayKey(s.dayStartHour, completedAt.toLocal());
+            if (completedAt == null) {
+              return e.copyWith(completedVideos: updated);
+            }
+            final completedDay =
+                MetricsService.todayKey(s.dayStartHour, completedAt.toLocal());
             final history = Map<String, int>.from(e.dailyHistory);
             final count = history[completedDay] ?? 0;
             if (count > 1) {

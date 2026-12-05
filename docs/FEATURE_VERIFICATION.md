@@ -1,3 +1,24 @@
+# CKPT-231 streak reminder and leaderboard review
+
+Focused tests exercise dated reminders, study-day rollover, DST, actual SQLite
+activity and platform-channel scheduling after task completion and saved focus.
+Seven one-shot alerts are replenished on app use; they stop after a week without
+refresh. Android/OEM delivery remains unverified until a device reconnects.
+A full-suite run exposed an unhandled shared database-initialization error; the
+fix, concurrent-failure test and backup/sync regressions passed. The final full
+suite passed 579 tests with 12 isolated-backend skips, and analysis passed. No
+APK was built.
+
+Read-only production checks found owner-only RLS for profiles and time logs,
+anonymous access to the public leaderboard RPC but not the credit RPC, and no
+non-positive, future-dated or over-24-hour rows among 87 stored sessions at the
+time of inspection. This does not authenticate study: client-reported offline
+sessions can still be fabricated. The owner chose to retain offline and online
+sessions in the leaderboard with this limitation. Existing scores and logs were
+not changed.
+
+---
+
 # CKPT-230 task and project read errors
 
 SQLite failure fixtures verified that missing task or project storage produces an
@@ -23,8 +44,9 @@ review is pending: the phone disconnected from ADB. No APK was built or installe
 
 Scope limits: existing records without project identifiers cannot be reliably
 reattributed; leaderboard scores are client-reported and can lag until sync;
-notification streak suppression currently reads video history only and therefore
-may differ from the expanded Progress streak. Isolated multi-device/backend and
+streak reminders now use the same activity sources in source code and have a
+seven-day scheduling horizon; physical-device notification delivery remains
+unverified. Isolated multi-device/backend and
 real-world OEM behavior are not established by these local tests.
 
 ---

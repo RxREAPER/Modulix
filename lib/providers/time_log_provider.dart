@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/time_log.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
+import '../services/notification_service.dart';
 import '../services/sync_service.dart';
+import 'app_state_provider.dart';
 
 final timeLogsProvider =
     StateNotifierProvider<TimeLogsNotifier, List<TimeLog>>((ref) {
@@ -37,6 +39,19 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
   Object? loadError;
   Future<void> get loadFuture => _loadFuture ?? Future.value();
 
+  void _refreshStreakReminder() {
+    try {
+      final appState = _ref?.read(appStateProvider).valueOrNull;
+      if (appState != null) {
+        unawaited(NotificationService.instance
+            .syncAllReminders(appState)
+            .catchError((Object _) {}));
+      }
+    } catch (_) {
+      // Reminder refresh must not interrupt focus persistence.
+    }
+  }
+
   TimeLogsNotifier([this._ref]) : super([]) {
     _loadFuture = _load();
   }
@@ -61,6 +76,7 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
     } else {
       state = [...state.where((log) => log.id != entry.id), entry];
     }
+    _refreshStreakReminder();
     try {
       // If user is authenticated, post focus session to Supabase profiles via record_focus_session RPC
       final auth = AuthService.instance;
@@ -91,11 +107,13 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
     _loadFuture = _load();
     await _loadFuture;
     _ref?.invalidate(focusLogsReadyProvider);
+    if (loadError == null) _refreshStreakReminder();
   }
 
   Future<void> clearAll() async {
     state = [];
     await DatabaseService.instance.clearAllTimeLogs();
+    _refreshStreakReminder();
 
     final now = DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;

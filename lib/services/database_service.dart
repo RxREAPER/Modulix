@@ -23,6 +23,7 @@ class DatabaseService {
 
   Database? _db;
   Completer<Database>? _initCompleter;
+  Future<Database> Function()? _testInitializer;
 
   DatabaseService._();
 
@@ -32,12 +33,14 @@ class DatabaseService {
     final completer = Completer<Database>();
     _initCompleter = completer;
     try {
-      _db = await _initDb();
+      _db = await (_testInitializer?.call() ?? _initDb());
       completer.complete(_db);
       return _db!;
     } catch (e, st) {
       completer.completeError(e, st);
-      rethrow;
+      // The first caller must also observe the shared future. Otherwise the
+      // completer's error is unhandled when no concurrent caller is waiting.
+      return await completer.future;
     } finally {
       _initCompleter = null;
     }
@@ -46,6 +49,11 @@ class DatabaseService {
   @visibleForTesting
   void setTestDatabase(Database? testDb) {
     _db = testDb;
+  }
+
+  @visibleForTesting
+  void setTestDatabaseInitializer(Future<Database> Function()? initializer) {
+    _testInitializer = initializer;
   }
 
   Future<Database> _initDb([String? overridePath]) async {

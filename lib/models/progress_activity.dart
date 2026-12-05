@@ -10,6 +10,22 @@ class ProgressActivity {
   const ProgressActivity._(
       this.focusSeconds, this.completedTasks, this.streakDays);
 
+  /// Groups dated curriculum completions by study day without inventing dates.
+  static Map<String, int> datedCompletions(
+      Map<String, dynamic> completed, int dayStartHour,
+      {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final result = <String, int>{};
+    for (final value in completed.values) {
+      final raw = value is Map ? value['date'] : value;
+      final date = raw is String ? DateTime.tryParse(raw) : null;
+      if (date == null || date.isAfter(current)) continue;
+      final key = MetricsService.todayKey(dayStartHour, date.toLocal());
+      result[key] = (result[key] ?? 0) + 1;
+    }
+    return result;
+  }
+
   factory ProgressActivity.fromRecords(
       {required Map<String, int> videoHistory,
       required Map<String, int> qbanks,
