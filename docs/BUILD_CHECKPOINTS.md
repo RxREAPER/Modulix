@@ -6,35 +6,35 @@ This ledger tracks every incremental change made during development. Every featu
 - **Category:** Feature / navigation
 - **Files:** `lib/models/task_analytics.dart`, `lib/screens/analytics/`, `lib/app.dart`, task picker, onboarding, settings guides and focused tests; see `docs/tasks-analytics-route-audit.md`.
 - **Summary:** Use Tasks Hub for Progress task metrics and linked task/project reviews; redirect obsolete task and planner routes and correct stale guide wording.
-- **Verification:** Focused model, navigation and real-router redirect checks passed; analysis passed. Full suite and device verification are in progress.
+- **Verification:** Flutter analysis and full suite passed (548 passed, 12 isolated-backend skips); Task and Project review links checked in live preview.
 - **Status:** Pending APK build.
 
 ### `[CKPT-222]` — Verify legacy task redirects
 - **Category:** Test / audit
 - **Files:** `test/domain1_startup_lifecycle_test.dart`, `docs/tasks-analytics-route-audit.md` and verification notes.
 - **Summary:** Exercise `/daily-tasks` and `/planner` against the actual app router; document the legacy sync and data audit.
-- **Verification:** The focused redirect test passed. Full suite is in progress; no legacy data was deleted.
+- **Verification:** The focused redirect test passed; the full suite passed. CKPT-224 subsequently removed retired history.
 - **Status:** Pending APK build (test and documentation only).
 
 ### `[CKPT-223]` — Show completed task details
 - **Category:** Feature / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `test/task_review_navigation_test.dart`.
 - **Summary:** List tasks completed during the study day, label archived-project history and link completed items to the appropriate current screen.
-- **Verification:** Focused navigation checks and final full suite are in progress; device check pending.
+- **Verification:** Focused navigation and full suite passed; Task and Project review links checked in live preview.
 - **Status:** Pending APK build.
 
 ### `[CKPT-224]` — Remove retired Daily Tasks history
 - **Category:** Data cleanup / sync
 - **Files:** `lib/services/legacy_history_cleanup.dart`, `lib/providers/daily_tasks_provider.dart`, `lib/services/backup_service.dart`, `lib/services/sync_service.dart`, `supabase/migrations/20261205032910_remove_legacy_daily_history.sql`, and cleanup/backup tests.
 - **Summary:** At the owner's explicit request for all accounts, remove legacy history through December 5, 2026, preserve later history and other task data, and prevent old clients or backups restoring removed history.
-- **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration deployed; retired server dates are zero and unrelated-field digest matched. Full suite and device checks pending.
+- **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration deployed; retired server dates are zero and unrelated-field digest matched. Full suite passed; local history cleanup verified on the connected phone in live preview.
 - **Status:** Production migration applied; pending APK build.
 
 ### `[CKPT-225]` — Clean retired history on startup
 - **Category:** Data cleanup / lifecycle
 - **Files:** `lib/app.dart`, `test/domain1_startup_lifecycle_test.dart`.
 - **Summary:** Initialize the local legacy-history cleanup on app startup, including for offline and onboarding users.
-- **Verification:** Startup, redirect and cleanup tests passed. Full suite, final analysis and device check pending.
+- **Verification:** Startup, redirect and cleanup tests passed. Analysis and full suite passed; local history cleanup verified on the connected phone in live preview.
 - **Status:** Pending APK build.
 
 ## Debug build manifest — December 5 ambient update

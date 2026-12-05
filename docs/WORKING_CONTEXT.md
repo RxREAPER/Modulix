@@ -8,8 +8,10 @@
 
 ## Current task review work
 
-CKPT-221 replaces the old task analytics page and Progress legacy fallback with
-Tasks Hub metrics. See [the route audit](tasks-analytics-route-audit.md) for
+CKPT-221–225 replace the old task analytics page and Progress legacy fallback
+with Tasks Hub metrics and remove retired legacy history. Source `0054d9e` is
+live on the phone via hot restart; the installed APK is still `86453e9`. The user
+requested no APK build until they say so. See [the route audit](tasks-analytics-route-audit.md) for
 legacy dependencies, deletion constraints and remaining verification.
 
 ## What this repository contains

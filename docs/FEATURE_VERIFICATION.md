@@ -1,14 +1,21 @@
 # Feature logic and device verification
 
-## Tasks review — CKPT-221 (in progress)
+## Tasks and project review — CKPT-221–225
 
-- Task and project model tests passed for dated completion, configured day
-  boundaries, overdue work and archived history. Focused navigation checks passed
-  for both Progress entries, linked reviews and project detail. Full suite
-  and installed-device checks are pending. Flutter analysis passed; both legacy
-  task routes were checked against the actual app router. See
-  [route audit](tasks-analytics-route-audit.md). The authorized legacy history
-  cleanup is deployed; device verification is pending.
+- Flutter analysis passed; the full suite passed 548 tests with 12 isolated-backend
+  tests skipped. Focused tests cover task counts, study-day boundaries, archived
+  history, actual routing, cleanup, backup and sync.
+- The retired history cleanup is deployed for all accounts. The hosted table
+  has zero retired dates and a digest of other legacy row fields matched before
+  and after. Both legacy history preference keys on the connected Oppo are now
+  empty. Offline devices clear local history after updating; existing external
+  backup files are not modified, but restore filters their retired history.
+- Source commit `0054d9e` is running on the Oppo via `flutter attach` and hot
+  restart, with both cloud flags. Progress opened Task review; its link opened
+  Project review and the return link opened Task review again. The page is left
+  open for user review. This is a live preview, not an installed APK.
+- The user requested no APK build or install until they say so. The previous
+  installed debug APK remains from `86453e9`. See [route audit](tasks-analytics-route-audit.md).
 
 ## December 5 quiet audio audit — CKPT-220
 
