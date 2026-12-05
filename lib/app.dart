@@ -547,6 +547,8 @@ class ModulixApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeData = ref.watch(appThemeDataProvider);
     final router = ref.watch(routerProvider);
+    // Start the legacy-history cleanup even for offline and onboarding users.
+    ref.read(dailyTasksProvider.notifier);
 
     // Keep dynamic AppTheme bridge in lockstep with reactive riverpod theme extension
     AppTheme.current = themeData.extension;

@@ -30,6 +30,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration deployed; retired server dates are zero and unrelated-field digest matched. Full suite and device checks pending.
 - **Status:** Production migration applied; pending APK build.
 
+### `[CKPT-225]` — Clean retired history on startup
+- **Category:** Data cleanup / lifecycle
+- **Files:** `lib/app.dart`, `test/domain1_startup_lifecycle_test.dart`.
+- **Summary:** Initialize the local legacy-history cleanup on app startup, including for offline and onboarding users.
+- **Verification:** Startup, redirect and cleanup tests passed. Full suite, final analysis and device check pending.
+- **Status:** Pending APK build.
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling

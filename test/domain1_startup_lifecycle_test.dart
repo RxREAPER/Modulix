@@ -48,6 +48,21 @@ void main() {
       expect(rawModulix.doctorName, 'Dr. Sharma');
     });
 
+    testWidgets('startup removes retired history even without cloud sync', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'modulix_app_state': jsonEncode({'onboardingDone': false}),
+        'modulix_tasks_history_v1': jsonEncode({'2026-11-30': 3}),
+        'flowmd_tasks_history_v1': jsonEncode({'2026-11-30': 3}),
+      });
+      await StorageService.init();
+      await tester.pumpWidget(const ProviderScope(child: ModulixApp()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString('modulix_tasks_history_v1')!), isEmpty);
+      expect(jsonDecode(prefs.getString('flowmd_tasks_history_v1')!), isEmpty);
+    });
+
     testWidgets('legacy task routes redirect to the current Tasks Hub', (tester) async {
       SharedPreferences.setMockInitialValues({
         'modulix_app_state': jsonEncode({'onboardingDone': true}),
