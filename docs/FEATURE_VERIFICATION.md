@@ -9,7 +9,10 @@
   across all ten files. This numerical check does not establish subjective sound
   quality; the revised keyboard sound still needs a device listening check.
 - Removed the visible quick-mixes section; individual tracks and volume remain.
-  Analysis and 14 focused UI/theme tests passed. New APK/device check pending.
+  Analysis and 14 focused UI/theme tests passed. Debug APK from `86453e9`
+  installed on the Oppo, and the ambient page showed categories and volume with
+  no quick-mixes section. User volume remained 42%. Keyboard listening remains
+  pending. APK SHA-256 `5d14375afbcfc26592f8bc5b006f3a8b3f85e048335f7e90ee8f3118b3d365fc`.
 
 ## December 5 redesigned focus debug build
 

@@ -2,6 +2,18 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Debug build manifest — December 5 ambient update
+
+- Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling
+  keyboard recording gaps. Both cloud flags enabled.
+- Debug `1.39.0+144`, 250,471,761 bytes; SHA-256
+  `5d14375afbcfc26592f8bc5b006f3a8b3f85e048335f7e90ee8f3118b3d365fc`.
+  ZIP integrity and v2 signature passed; signer SHA-256
+  `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
+- Installed on Oppo with `adb install -r`. Ambient page opened with no quick-mix
+  section, category cards and volume control present. Existing volume retained.
+  Listening to the adjusted keyboard recording remains pending.
+
 ## Debug build manifest — December 5 focus redesign
 
 - Source commit `96bde29`; includes CKPT-218–219, the redesigned setup and
@@ -82,7 +94,7 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - **Files:** `lib/widgets/timer/ambient_sound_sheet.dart`, `test/ambient_audio_service_test.dart`, `assets/audio/seamless/city_keyboard.ogg`, `tool/audio/prepare_ambient_loops.sh`.
 - **Summary:** Remove the quick-mixes section. Add a soft continuous broadband bed to the keyboard recording, whose natural pauses created quiet gaps, and crossfade its loop again; retain original recordings.
 - **Verification:** `flutter analyze --no-pub` passed; 14 ambient/theme widget checks passed. FFmpeg `silencedetect` at -55 dB for 0.1 seconds found zero qualifying intervals in each of the ten resulting files. User reported audio sounds fine before the keyboard-specific adjustment; listen to that changed recording on device. Debug build/device check pending.
-- **Status:** ⏳ Pending APK Build
+- **Status:** ✅ Included and installed in debug build from `86453e9`; keyboard listening pending.
 
 ### `[CKPT-219]` — Simplify ambient sounds and apply requested icons
 - **Category:** UI / Focus timer
