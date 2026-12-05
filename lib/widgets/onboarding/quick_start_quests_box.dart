@@ -322,7 +322,7 @@ class QuickStartQuestsBox extends ConsumerWidget {
               isDark: isDark,
               onTap: () {
                 HapticFeedback.lightImpact();
-                context.push('/daily-tasks');
+                context.push('/tasks');
               },
             ),
             const SizedBox(height: 8),

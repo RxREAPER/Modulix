@@ -1,5 +1,13 @@
 # Feature logic and device verification
 
+## Tasks review — CKPT-221 (in progress)
+
+- Task and project model tests passed for dated completion, configured day
+  boundaries, overdue work and archived history. Focused navigation checks passed
+  for both Progress entries, linked reviews and project detail. Full suite,
+  analysis and installed-device checks are pending. See
+  [route audit](tasks-analytics-route-audit.md). Legacy records remain intact.
+
 ## December 5 quiet audio audit — CKPT-220
 
 - User reported the audio sounds fine and asked for no quiet sections in any

@@ -3,7 +3,7 @@
 `daily_tasks_provider.dart` and `daily_desk_task.dart` still implement a separate
 SharedPreferences-backed task system, with `screens/daily_tasks/` and
 `widgets/task_setup_sheet.dart`. Do not confuse these IDs or completion sets with
-SQLite `task_items`. The `/daily-tasks` route remains registered.
+SQLite `task_items`. The `/daily-tasks` route redirects to the current Tasks Hub; the legacy store remains for compatibility.
 
 The provider loads before mutations, maintains completed/deleted IDs and date
 history, rolls unfinished work over at the study-day boundary and clones recurring

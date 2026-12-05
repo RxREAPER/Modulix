@@ -282,6 +282,48 @@ void main() {
       expect(find.text('Subject Mastery'), findsNothing);
     });
 
+    testWidgets('Progress links current task and project reviews without legacy fallback', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(initialLocation: '/analytics', routes: [
+        GoRoute(path: '/analytics', builder: (_, __) => const AnalyticsScreen(), routes: [
+          GoRoute(path: 'tasks-analytics', builder: (_, __) => const DailyTasksAnalyticsPage()),
+          GoRoute(path: 'plan-insights', builder: (_, __) => const Scaffold(body: Text('Project review destination'))),
+        ]),
+        GoRoute(path: '/tasks', builder: (_, __) => const Scaffold(body: Text('Current tasks destination'))),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(ProviderScope(overrides: [
+        appStateProvider.overrideWith(() => _MockAppStateNotifier(testAppState)),
+        activeSyllabusProvider.overrideWithValue(const AsyncValue.data(testSubjects)),
+        timeLogsProvider.overrideWith((ref) => _MockTimeLogsNotifier(testTimeLogs)),
+        dailyTasksProvider.overrideWith((ref) => _MockDailyTasksNotifier(testTasksState)),
+        tasksHubProvider.overrideWith(() => _MockTasksHubNotifier(const TasksHubState())),
+      ], child: MaterialApp.router(routerConfig: router)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('No tasks scheduled today'), findsOneWidget);
+      await tester.tap(find.text('Tasks'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Task review'), findsOneWidget);
+      expect(find.text('Nothing scheduled for this study day.'), findsOneWidget);
+      expect(find.text('Review Upper Limb'), findsNothing);
+      await tester.tap(find.text('Open project review'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Project review destination'), findsOneWidget);
+      router.go('/analytics');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.text('Projects'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Project review destination'), findsOneWidget);
+    });
+
     testWidgets('AnalyticsScreen renders cold-start preview banner and navigates to /timer when CTA is tapped', (tester) async {
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -400,7 +442,7 @@ void main() {
       expect(find.text('Brachial Plexus'), findsOneWidget);
     });
 
-    testWidgets('DailyTasksAnalyticsPage renders 14-day activity matrix and categories', (tester) async {
+    testWidgets('Task review renders current scheduled tasks and activity', (tester) async {
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -423,8 +465,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Tasks Analytics'), findsOneWidget);
-      expect(find.text('14-Day Activity Matrix'), findsOneWidget);
+      expect(find.text('Task review'), findsOneWidget);
+      expect(find.text('Recent activity'), findsOneWidget);
       expect(find.text('Review Upper Limb'), findsOneWidget);
     });
 

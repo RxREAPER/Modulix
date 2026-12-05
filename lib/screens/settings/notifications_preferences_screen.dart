@@ -242,7 +242,6 @@ class NotificationsPreferencesScreen extends ConsumerWidget {
                   builder: (context) {
                     final anyEnabled = appState.dailyReminderEnabled ||
                         appState.streakReminderEnabled ||
-                        appState.moduleTasksReminderEnabled ||
                         appState.focusTimerAlertsEnabled;
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -342,27 +341,6 @@ class NotificationsPreferencesScreen extends ConsumerWidget {
                     context,
                     appState.streakReminderTime,
                     (newTime) => notifier.setStreakReminder(true, newTime),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Divider(height: 1, color: AppTheme.borderLight),
-                const SizedBox(height: 14),
-
-                // 3. Module Daily Tasks Queue
-                _NotificationRow(
-                  title: 'Module Daily Tasks Queue',
-                  subtitle: 'Morning queue briefing & goal completion',
-                  enabled: appState.moduleTasksReminderEnabled,
-                  timeDisplay: _formatTimeStr(appState.moduleTasksReminderTime),
-                  accentColor: Colors.teal,
-                  onToggle: (val) => notifier.setModuleTasksReminder(
-                    val,
-                    appState.moduleTasksReminderTime,
-                  ),
-                  onPickTime: () => _pickTime(
-                    context,
-                    appState.moduleTasksReminderTime,
-                    (newTime) => notifier.setModuleTasksReminder(true, newTime),
                   ),
                 ),
                 const SizedBox(height: 14),

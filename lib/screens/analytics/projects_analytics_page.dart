@@ -36,6 +36,11 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: TasksTheme.background,
         surfaceTintColor: Colors.transparent,
+        actions: [
+          TextButton(
+              onPressed: () => context.push('/analytics/tasks-analytics'),
+              child: const Text('Task review'))
+        ],
         title: Text('Project review',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

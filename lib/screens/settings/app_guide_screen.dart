@@ -124,15 +124,15 @@ class AppGuideScreen extends ConsumerWidget {
             icon: Icons.check_circle_outline_rounded,
             accentColor: const Color(0xFF2563EB),
             bullets: const [
-              'Daily desk tasks categorized by clinical modalities: MCQ, Revision, Notes, Video.',
-              'Project and stream grouping for focused clerkship, clinical wards, and Grand Tests.',
+              'Organize standalone tasks and project work in one place.',
+              'Group related work into projects and review your progress.',
               'Tactile haptic checkoff feedback with instant progress bar calculation.',
-              '5:00 AM study day boundary ensuring late-night sessions log to the correct study date.',
+              'Your configured study-day boundary keeps late-night activity on the right day.',
             ],
             actionLabel: 'Manage Tasks & Projects',
             onActionPressed: () {
               HapticFeedback.lightImpact();
-              context.push('/daily-tasks');
+              context.push('/tasks');
             },
           ),
           const SizedBox(height: 16),

@@ -2,6 +2,13 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### `[CKPT-221]` — Unify task review and current workflow
+- **Category:** Feature / navigation
+- **Files:** `lib/models/task_analytics.dart`, `lib/screens/analytics/`, `lib/app.dart`, task picker, onboarding, settings guides and focused tests; see `docs/tasks-analytics-route-audit.md`.
+- **Summary:** Use Tasks Hub for Progress task metrics and linked task/project reviews; redirect obsolete task and planner routes and correct stale guide wording.
+- **Verification:** Focused model and navigation checks passed; full suite, analysis and device verification are in progress.
+- **Status:** Pending APK build.
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling

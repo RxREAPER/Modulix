@@ -358,7 +358,7 @@ class PreferencesSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Calculates your daily streaks, focus timer resets, and desk pad boundaries',
+                  'Sets the boundary for daily streaks, tasks and focus totals',
                   style: TextStyle(fontSize: 12, color: AppTheme.mutedText),
                 ),
                 const SizedBox(height: 10),
@@ -711,80 +711,6 @@ class PreferencesSheet extends ConsumerWidget {
                             thumbColor: Colors.white,
                             value: appState.streakReminderEnabled,
                             onChanged: (val) => notifier.setStreakReminder(val),
-                          ),
-                        ],
-                      ),
-                      Divider(height: 16, color: AppTheme.borderLight),
-
-                      // 3. Module Daily Tasks Reminder
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Module Daily Tasks',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.inkForeground,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Morning queue briefing & goal completion',
-                                  style: TextStyle(
-                                      fontSize: 11, color: AppTheme.mutedText),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (appState.moduleTasksReminderEnabled)
-                            InkWell(
-                              onTap: () => _pickTime(
-                                context,
-                                appState.moduleTasksReminderTime,
-                                (t) => notifier.setModuleTasksReminder(true, t),
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.teal.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: Colors.teal.withValues(alpha: 0.3)),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.access_time_rounded,
-                                        size: 14, color: Colors.teal),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      _formatTimeStr(
-                                          appState.moduleTasksReminderTime),
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.teal,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          const SizedBox(width: 8),
-                          CupertinoSwitch(
-                            activeTrackColor: Colors.teal,
-                            inactiveTrackColor: AppTheme.borderLight,
-                            thumbColor: Colors.white,
-                            value: appState.moduleTasksReminderEnabled,
-                            onChanged: (val) =>
-                                notifier.setModuleTasksReminder(val),
                           ),
                         ],
                       ),

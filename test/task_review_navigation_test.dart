@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:modulix/models/task_item.dart';
+import 'package:modulix/models/task_project.dart';
+import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
+import 'package:modulix/screens/analytics/daily_tasks_analytics_page.dart';
+import 'package:modulix/screens/analytics/projects_analytics_page.dart';
+import 'package:modulix/services/metrics_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Tasks extends TasksHubNotifier {
+  final TasksHubState data;
+  _Tasks(this.data);
+  @override
+  Future<TasksHubState> build() async => data;
+}
+
+void main() {
+  testWidgets(
+      'reviews link to one another and a project task opens its project',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final now = DateTime.now();
+    final state = TasksHubState(projects: [
+      TaskProject(id: 'p', name: 'Renal review', createdAt: now)
+    ], tasks: [
+      TaskItem(
+          id: 't',
+          title: 'Read notes',
+          projectId: 'p',
+          dueDate: MetricsService.studyDayDate(5),
+          createdAt: now,
+          updatedAt: now),
+    ]);
+    final router = GoRouter(initialLocation: '/review', routes: [
+      GoRoute(
+          path: '/review', builder: (_, __) => const DailyTasksAnalyticsPage()),
+      GoRoute(
+          path: '/analytics/plan-insights',
+          builder: (_, __) => const ProjectsAnalyticsPage()),
+      GoRoute(
+          path: '/analytics/tasks-analytics',
+          builder: (_, __) => const DailyTasksAnalyticsPage()),
+      GoRoute(
+          path: '/tasks',
+          builder: (_, __) => const Scaffold(body: Text('Tasks destination'))),
+      GoRoute(
+          path: '/tasks/project/:projectId',
+          builder: (_, s) =>
+              Scaffold(body: Text('Project ${s.pathParameters['projectId']}'))),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      tasksHubProvider.overrideWith(() => _Tasks(state)),
+      projectFocusTotalsProvider.overrideWith((ref) async => {}),
+    ], child: MaterialApp.router(routerConfig: router)));
+    await tester.pumpAndSettle();
+    expect(find.text('Renal review'), findsOneWidget);
+    await tester.tap(find.text('Read notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project p'), findsOneWidget);
+    router.go('/review');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open project review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project review'), findsOneWidget);
+    await tester.tap(find.text('Task review'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scheduled today'), findsWidgets);
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tasks destination'), findsOneWidget);
+  });
+}

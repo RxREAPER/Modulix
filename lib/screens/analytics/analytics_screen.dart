@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/task_item.dart';
 import '../../models/project_analytics.dart';
+import '../../models/task_analytics.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
-import '../../providers/daily_tasks_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../providers/focus_timer_provider.dart';
@@ -67,7 +67,6 @@ class AnalyticsScreen extends ConsumerWidget {
     final appStateAsync = ref.watch(appStateProvider);
     final timeLogs = ref.watch(timeLogsProvider);
     final tasksHubState = ref.watch(tasksHubProvider).valueOrNull;
-    final dailyTasksState = ref.watch(dailyTasksProvider);
     final leaderboardState = ref.watch(leaderboardProvider);
     final dailyStanding = leaderboardState.userDailyStanding;
 
@@ -151,28 +150,14 @@ class AnalyticsScreen extends ConsumerWidget {
       }
     }
 
-    // ── 3. Daily Tasks Summary & Velocity Insights ───────────────────────
-    final hubToday = tasksHubState?.todayTasks ?? const <TaskItem>[];
-    final hubCompleted = tasksHubState?.todayCompletedTasks ?? const <TaskItem>[];
-
-    List<dynamic> todayTasks = hubToday;
-    List<dynamic> todayCompleted = hubCompleted;
-
-    if (todayTasks.isEmpty && todayCompleted.isEmpty && dailyTasksState.tasks.isNotEmpty) {
-      todayTasks = dailyTasksState.tasks
-          .where((t) => !dailyTasksState.completedIds.contains(t.id))
-          .toList();
-      todayCompleted = dailyTasksState.tasks
-          .where((t) => dailyTasksState.completedIds.contains(t.id))
-          .toList();
-    }
-
-    final allTodayTasks = [...todayTasks, ...todayCompleted];
-    final totalTasks = allTodayTasks.length;
-    final doneTasks = todayCompleted.length;
-    final pendingTasks = todayTasks.length;
-    final double tasksProgress =
-        totalTasks > 0 ? (doneTasks / totalTasks) : 0.0;
+    // Tasks and the detail page use the same Tasks Hub review.
+    final taskReview =
+        tasksHubState == null ? null : TaskAnalytics.fromState(tasksHubState);
+    final scheduled = taskReview?.scheduledToday ?? const <TaskItem>[];
+    final totalTasks = scheduled.length;
+    final doneTasks = scheduled.where((task) => task.isCompleted).length;
+    final pendingTasks = totalTasks - doneTasks;
+    final double tasksProgress = totalTasks > 0 ? doneTasks / totalTasks : 0.0;
 
     // ── 4. Focus Peak Subject ──────────────────────────────────────────────
     final Map<String, int> focusSubjectSeconds = {};
@@ -269,12 +254,14 @@ class AnalyticsScreen extends ConsumerWidget {
             // 2. Today's Focus Tasks Section (Reference Image 1 soft pastel pills)
             _TodayFocusTasksSection(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsTasksHub),
+              available: tasksHubState != null,
               tasksProgress: tasksProgress,
               totalTasks: totalTasks,
               doneTasks: doneTasks,
               pendingTasks: pendingTasks,
-              overdueCount: tasksHubState?.overdueTasks.length ?? 0,
-              onOpenDailyTasks: () => context.push('/analytics/tasks-analytics'),
+              overdueCount: taskReview?.overdue.length ?? 0,
+              onOpenDailyTasks: () =>
+                  context.push('/analytics/tasks-analytics'),
             ),
 
             const SizedBox(height: 18),
@@ -613,7 +600,8 @@ class _HeroMomentumHeader extends StatelessWidget {
 }
 
 class _ProjectsProgressCard extends StatelessWidget {
-  const _ProjectsProgressCard({super.key, required this.state, required this.onTap});
+  const _ProjectsProgressCard(
+      {super.key, required this.state, required this.onTap});
   final TasksHubState? state;
   final VoidCallback onTap;
 
@@ -622,40 +610,68 @@ class _ProjectsProgressCard extends StatelessWidget {
     final review = state == null ? null : ProjectAnalytics.fromState(state!);
     final total = review?.total ?? 0;
     final done = review?.completed ?? 0;
-    final insight = review == null ? 'Loading your review…'
-        : review.projects.isEmpty ? 'Start your next study project'
-        : review.overdue > 0 ? '${review.overdue} overdue ${review.overdue == 1 ? 'task needs' : 'tasks need'} attention'
-        : review.needsSetup > 0 ? '${review.needsSetup} ${review.needsSetup == 1 ? 'project needs' : 'projects need'} a first task'
-        : review.remaining == 0 ? 'All project tasks are complete'
-        : '${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} left to move forward';
+    final insight = review == null
+        ? 'Loading your review…'
+        : review.projects.isEmpty
+            ? 'Start your next study project'
+            : review.overdue > 0
+                ? '${review.overdue} overdue ${review.overdue == 1 ? 'task needs' : 'tasks need'} attention'
+                : review.needsSetup > 0
+                    ? '${review.needsSetup} ${review.needsSetup == 1 ? 'project needs' : 'projects need'} a first task'
+                    : review.remaining == 0
+                        ? 'All project tasks are complete'
+                        : '${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} left to move forward';
     Widget metric(String value, String label) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
-      children: [Text(value, style: AppTypography.metricValue(fontSize: 23)),
-        const SizedBox(height: 3), Text(label, style: AppTypography.cardSubtitle(fontSize: 11))]);
-    return Material(color: AppTheme.cardBackground, borderRadius: BorderRadius.circular(20),
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20),
-        child: Container(padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Expanded(child: Text('Projects', style: AppTypography.sectionHeading())),
-              if (total > 0) Text('$done/$total done', style: AppTypography.cardMeta()),
-              const SizedBox(width: 8), Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText)]),
-            const SizedBox(height: 12),
-            Text(insight, style: AppTypography.cardTitle(fontSize: 14)),
-            if (review != null && review.projects.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Wrap(spacing: 30, runSpacing: 14, children: [
-                metric('${review.projects.length}', 'Active projects'),
-                metric('${review.completedLastSevenDays}', 'Done in 7 days'),
-                metric('${review.remaining}', 'Tasks left'),
-              ]),
-            ],
-          ])),
-      ));
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(value, style: AppTypography.metricValue(fontSize: 23)),
+              const SizedBox(height: 3),
+              Text(label, style: AppTypography.cardSubtitle(fontSize: 11))
+            ]);
+    return Material(
+        color: AppTheme.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.borderLight)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                          child: Text('Projects',
+                              style: AppTypography.sectionHeading())),
+                      if (total > 0)
+                        Text('$done/$total done',
+                            style: AppTypography.cardMeta()),
+                      const SizedBox(width: 8),
+                      Icon(Icons.chevron_right_rounded,
+                          color: AppTheme.mutedText)
+                    ]),
+                    const SizedBox(height: 12),
+                    Text(insight, style: AppTypography.cardTitle(fontSize: 14)),
+                    if (review != null && review.projects.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      Wrap(spacing: 30, runSpacing: 14, children: [
+                        metric('${review.projects.length}', 'Active projects'),
+                        metric('${review.completedLastSevenDays}',
+                            'Done in 7 days'),
+                        metric('${review.remaining}', 'Tasks left'),
+                      ]),
+                    ],
+                  ])),
+        ));
   }
 }
 
 class _TodayFocusTasksSection extends StatelessWidget {
+  final bool available;
   final double tasksProgress;
   final int totalTasks;
   final int doneTasks;
@@ -665,23 +681,38 @@ class _TodayFocusTasksSection extends StatelessWidget {
 
   const _TodayFocusTasksSection({
     super.key,
-    required this.tasksProgress, required this.totalTasks, required this.doneTasks,
+    required this.available,
+    required this.tasksProgress,
+    required this.totalTasks,
+    required this.doneTasks,
     required this.pendingTasks,
-    required this.overdueCount, required this.onOpenDailyTasks,
+    required this.overdueCount,
+    required this.onOpenDailyTasks,
   });
 
   @override
   Widget build(BuildContext context) => _ProgressInsightCard(
-    title: 'Tasks',
-    detail: totalTasks == 0 ? 'No tasks scheduled today' : '$doneTasks of $totalTasks scheduled tasks complete',
-    supporting: overdueCount == 0 ? (pendingTasks > 0 ? '$pendingTasks remaining today' : null) : '$overdueCount overdue${pendingTasks > 0 ? ' · $pendingTasks remaining today' : ''}',
-    progress: totalTasks == 0 ? null : tasksProgress,
-    onTap: onOpenDailyTasks,
-  );
+        title: 'Tasks',
+        detail: !available
+            ? 'Task review is temporarily unavailable'
+            : totalTasks == 0
+            ? 'No tasks scheduled today'
+            : '$doneTasks of $totalTasks scheduled tasks complete',
+        supporting: overdueCount == 0
+            ? (pendingTasks > 0 ? '$pendingTasks remaining today' : null)
+            : '$overdueCount overdue${pendingTasks > 0 ? ' · $pendingTasks remaining today' : ''}',
+        progress: totalTasks == 0 ? null : tasksProgress,
+        onTap: onOpenDailyTasks,
+      );
 }
 
 class _ProgressInsightCard extends StatelessWidget {
-  const _ProgressInsightCard({required this.title, required this.detail, required this.supporting, required this.progress, required this.onTap});
+  const _ProgressInsightCard(
+      {required this.title,
+      required this.detail,
+      required this.supporting,
+      required this.progress,
+      required this.onTap});
   final String title;
   final String detail;
   final String? supporting;
@@ -690,33 +721,50 @@ class _ProgressInsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppTheme.cardBackground,
-    borderRadius: BorderRadius.circular(20),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.borderLight)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(title, style: AppTheme.headingStyle(fontSize: 21))),
-            Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
-          ]),
-          const SizedBox(height: 8),
-          Text(detail, style: TextStyle(color: AppTheme.inkForeground, fontSize: 13, fontWeight: FontWeight.w600)),
-          if (supporting != null) ...[
-            const SizedBox(height: 4),
-            Text(supporting!, style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
-          ],
-          if (progress != null) ...[
-            const SizedBox(height: 14),
-            ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress!.clamp(0.0, 1.0), minHeight: 4, color: AppTheme.accentPrimary, backgroundColor: AppTheme.accentPrimary.withValues(alpha: 0.12))),
-          ],
-        ]),
-      ),
-    ),
-  );
+        color: AppTheme.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.borderLight)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text(title,
+                        style: AppTheme.headingStyle(fontSize: 21))),
+                Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
+              ]),
+              const SizedBox(height: 8),
+              Text(detail,
+                  style: TextStyle(
+                      color: AppTheme.inkForeground,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
+              if (supporting != null) ...[
+                const SizedBox(height: 4),
+                Text(supporting!,
+                    style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
+              ],
+              if (progress != null) ...[
+                const SizedBox(height: 14),
+                ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                        value: progress!.clamp(0.0, 1.0),
+                        minHeight: 4,
+                        color: AppTheme.accentPrimary,
+                        backgroundColor:
+                            AppTheme.accentPrimary.withValues(alpha: 0.12))),
+              ],
+            ]),
+          ),
+        ),
+      );
 }
 
 // ── Focus & Deep Work Quick Stats Card ───────────────────────────────────────
@@ -816,9 +864,15 @@ class _FocusDeepWorkCard extends StatelessWidget {
                   ],
                 ),
                 ConcentricDonutIndicator(
-                  progress1: totalFocusSecs > 0 ? (videoFocusSecs / totalFocusSecs) : 0.0,
-                  progress2: totalFocusSecs > 0 ? (qbankFocusSecs / totalFocusSecs) : 0.0,
-                  progress3: totalFocusSecs > 0 ? (notesFocusSecs / totalFocusSecs) : 0.0,
+                  progress1: totalFocusSecs > 0
+                      ? (videoFocusSecs / totalFocusSecs)
+                      : 0.0,
+                  progress2: totalFocusSecs > 0
+                      ? (qbankFocusSecs / totalFocusSecs)
+                      : 0.0,
+                  progress3: totalFocusSecs > 0
+                      ? (notesFocusSecs / totalFocusSecs)
+                      : 0.0,
                   size: 44,
                   ringWidth: 3.5,
                   ringSpacing: 2.0,
@@ -1039,7 +1093,8 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                 // Daily Rank
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(9),
@@ -1062,7 +1117,9 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          dailyStanding.rank > 0 ? '#${dailyStanding.rank}' : '—',
+                          dailyStanding.rank > 0
+                              ? '#${dailyStanding.rank}'
+                              : '—',
                           style: const TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 19,
@@ -1079,7 +1136,8 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                 // Career Level
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(9),
@@ -1121,7 +1179,8 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                 // Studied Time
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(9),
@@ -1225,7 +1284,8 @@ class _SubjectMasteryHeroBanner extends StatelessWidget {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: AppTheme.accentSubtle,
                           borderRadius: BorderRadius.circular(6),

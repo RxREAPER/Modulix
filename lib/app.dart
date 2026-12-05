@@ -18,8 +18,6 @@ import 'screens/analytics/daily_tasks_analytics_page.dart';
 import 'screens/analytics/subject_mastery_analytics_page.dart';
 import 'screens/analytics/leaderboard_screen.dart';
 import 'screens/auth/auth_screen.dart';
-import 'screens/planner/planner_screen.dart';
-import 'screens/daily_tasks/daily_tasks_screen.dart';
 import 'screens/settings/syllabus_edition_screen.dart';
 import 'screens/settings/notifications_settings_screen.dart';
 import 'screens/settings/settings_screen.dart';
@@ -425,22 +423,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/plan', redirect: (_, __) => '/projects'),
       GoRoute(path: '/module-tasks', redirect: (_, __) => '/projects'),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: '/daily-tasks',
-        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-          state: state,
-          child: const DailyTasksScreen(),
-        ),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: '/planner',
-        pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
-          state: state,
-          child: const PlannerScreen(),
-        ),
-      ),
+      GoRoute(path: '/daily-tasks', redirect: (_, __) => '/tasks'),
+      GoRoute(path: '/planner', redirect: (_, __) => '/tasks'),
 
       GoRoute(
         path: '/auth',

@@ -8,7 +8,6 @@ import 'animations/timer_modes_animation.dart';
 import 'animations/flip_clock_animation.dart';
 import 'animations/pace_engine_animation.dart';
 import 'animations/bulk_complete_animation.dart';
-import 'animations/daily_tasks_animation.dart';
 
 
 class LearnTheAppSheet extends StatelessWidget {
@@ -319,27 +318,27 @@ class LearnTheAppSheet extends StatelessWidget {
 
                 // ── 6. DAILY STUDY TASKS & DESK PAD ─────────────────────────
                 _FeatureCard(
-                  title: 'Daily Desk Tasks & Checklist',
-                  tag: 'HABIT LOOP',
+                  title: 'Tasks & Projects',
+                  tag: 'STUDY PLANNING',
                   icon: Icons.checklist_rounded,
                   color: const Color(0xFF0EA5E9),
                   initiallyExpanded: false,
                   headline:
-                      'Organize daily targets into clean clinical modalities (MCQ, Revision, Notes, Video).',
-                  diagramWidget: const DailyTasksAnimationWidget(),
+                      'Organize your study tasks on their own or group them into projects.',
+                  diagramWidget: null,
                   steps: const [
-                    'Tap the Desk Pad icon or Setup on the Home screen to configure your tasks.',
-                    'Tag tasks with modalities (MCQ, Revision, Notes, Video) for instant visual clarity.',
-                    'Check off tasks with realistic tactile feedback and animated strikethrough styling.',
-                    'Reorder tasks dynamically via long-press drag to prioritize your high-yield focus.',
+                    'Open Tasks to see your scheduled work and add a task.',
+                    'Add a due date and choose a project when you want to group related work.',
+                    'Check off tasks as you complete them.',
+                    'Open Progress to review your tasks and project activity.',
                   ],
                   proTip:
-                      'Pro Tip: Completed tasks automatically record toward your daily study analytics ring.',
-                  actionLabel: 'Go to Home',
-                  actionIcon: Icons.home_rounded,
+                      'Pro Tip: Link a task to a focus session to review your work together.',
+                  actionLabel: 'Open Tasks',
+                  actionIcon: Icons.checklist_rounded,
                   onAction: () {
                     Navigator.pop(context);
-                    context.go('/');
+                    context.push('/tasks');
                   },
                 ),
                 const SizedBox(height: 14),
@@ -357,7 +356,7 @@ class LearnTheAppSheet extends StatelessWidget {
                   steps: const [
                     'Traditional apps cut off at 12:00 AM midnight, punishing doctors who study post-duty or into the early morning.',
                     'Modulix lets your study day run until 5:00 AM. Study sessions clocked at 1:30 AM or 3:00 AM count towards today\'s streak.',
-                    'Your daily desk pad tasks and daily target meters only reset once the 5:00 AM boundary passes.',
+                    'Task activity and study-day totals use your configured reset time.',
                     'You can customize this reset hour (from 3:00 AM to 7:00 AM) in your Settings tab.',
                   ],
                   proTip:
@@ -383,7 +382,7 @@ class LearnTheAppSheet extends StatelessWidget {
                   steps: const [
                     'Does Modulix send my data to a server?\nNo. Modulix is 100% offline-sovereign. Everything is stored directly on your phone.',
                     'How do I switch between Marrow 8 and 6.5?\nGo to Settings and tap "Marrow Edition 8" or "Marrow Edition 6.5". Your progress in each edition is kept safely separate!',
-                    'What if I take a day off?\nModulix automatically shifts your projected finish date. You can re-adjust your daily video target anytime.',
+                    'What if I take a day off?\nYou can revisit your projects and adjust their deadlines or daily pace.',
                     'How do I backup my progress?\nIn Settings, tap "Data & Privacy" > "Export Backup File" to share a JSON file to Google Drive, WhatsApp, or email.',
                   ],
                   proTip:

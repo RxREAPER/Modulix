@@ -6,6 +6,12 @@
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
 
+## Current task review work
+
+CKPT-221 replaces the old task analytics page and Progress legacy fallback with
+Tasks Hub metrics. See [the route audit](tasks-analytics-route-audit.md) for
+legacy dependencies, deletion constraints and remaining verification.
+
 ## What this repository contains
 
 Modulix is an offline-first Android study companion for NEET-PG, INI-CET, and USMLE preparation. It has three deployable concerns in one repository:

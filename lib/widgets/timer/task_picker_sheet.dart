@@ -199,7 +199,7 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                   labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                   tabs: const [
-                    Tab(text: 'Daily Tasks'),
+                    Tab(text: 'Today'),
                     Tab(text: 'Project tasks'),
                   ],
                 ),
@@ -244,7 +244,7 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
               Icon(Icons.checklist_rounded, size: 40, color: textSecondary.withValues(alpha: 0.5)),
               const SizedBox(height: 12),
               Text(
-                'No daily tasks scheduled for today',
+                'No tasks scheduled for today',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -291,7 +291,7 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                 onPressed: () {
                   widget.onSelect(SelectedTaskInfo(
                     subjectId: task.projectId ?? 'daily_task',
-                    subjectName: project?.name ?? 'Daily Task',
+                    subjectName: project?.name ?? 'Standalone task',
                     topicId: task.id,
                     topicTitle: task.title,
                     chapterName: project?.name ?? '',

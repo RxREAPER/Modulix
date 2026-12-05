@@ -9,6 +9,12 @@ work and seven study-day completion history. It groups tasks once by project.
 `time_log_provider.dart` owns focus records; project totals use SQL grouping and
 an auto-disposed provider watching time-log changes, not repeated full Dart scans.
 
+`models/task_analytics.dart` derives scheduled, remaining and overdue active
+work plus timestamped completion activity from Tasks Hub. The task review
+includes standalone tasks, while project review counts project-linked work.
+Archived tasks are excluded from active totals and included in dated history.
+Progress and both linked reviews do not fall back to legacy Daily Tasks.
+
 Project review uses the existing AppTypography, TasksTheme surfaces and subject
 sketch artwork. Progress shows task totals and the most relevant project insight.
 The review overview shows seven study-day completions, remaining active work and
@@ -54,7 +60,8 @@ on leaderboard ranks and counts.
 - Local focus totals, profile aggregates, RPC credit and leaderboard totals must
   not double count the same log. Server totals may include another device's logs.
 
-Tests: `project_analytics_test.dart`, `progress_analytics_backend_rules_test.dart`,
+Tests: `task_analytics_test.dart`, `task_review_navigation_test.dart`,
+`project_analytics_test.dart`, `progress_analytics_backend_rules_test.dart`,
 `progress_overhaul_test.dart`, `metrics_service_test.dart`, `leaderboard_test.dart`,
 `domain4_pacing_engine_test.dart`, `domain6_analytics_sheets_test.dart` and analytics
 widget tests. Device review needs before/after values from an actual temporary
