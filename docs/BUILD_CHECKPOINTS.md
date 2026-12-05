@@ -51,6 +51,13 @@ This ledger tracks every incremental change made during development. Every featu
 - **Verification:** Hot reload succeeded; both updated overview pages viewed on the connected phone. Flutter analysis and focused tests passed; chart selection verified on the phone.
 - **Status:** Pending APK build.
 
+### `[CKPT-228]` — Fit analytics dashboards at large text sizes
+- **Category:** Accessibility / UI
+- **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `test/analytics_dashboard_theme_test.dart`.
+- **Summary:** Scale the task overview ring and allow count labels to wrap, preventing overflows at large text sizes.
+- **Verification:** Both review screens passed a 2× text-size widget check across all five themes; fixes hot reloaded on the connected phone. Final analysis and navigation checks in progress.
+- **Status:** Pending APK build.
+
 ## Debug build manifest — December 5 ambient update
 
 - Source commit `86453e9`; includes CKPT-220, removing quick mixes and filling

@@ -191,9 +191,12 @@ class _TodayOverview extends StatelessWidget {
       ]),
       const SizedBox(height: 22),
       LayoutBuilder(builder: (context, constraints) {
+        final textScale =
+            MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+        final ringSize = 112.0 + 48.0 * (textScale - 1);
         final ring = SizedBox(
-            width: 112,
-            height: 112,
+            width: ringSize,
+            height: ringSize,
             child: Stack(alignment: Alignment.center, children: [
               SizedBox.expand(
                   child: CircularProgressIndicator(
@@ -228,7 +231,7 @@ class _TodayOverview extends StatelessWidget {
                     : TasksTheme.textSecondary),
           ]),
         ]);
-        return constraints.maxWidth < 310
+        return constraints.maxWidth < 310 || textScale > 1.3
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [ring, const SizedBox(height: 16), details])
@@ -267,9 +270,10 @@ class _CountPill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 5),
-          Text(label,
-              style: TasksTheme.bodySmall
-                  .copyWith(color: color, fontWeight: FontWeight.w700))
+          Flexible(
+              child: Text(label,
+                  style: TasksTheme.bodySmall
+                      .copyWith(color: color, fontWeight: FontWeight.w700)))
         ]),
       );
 }
