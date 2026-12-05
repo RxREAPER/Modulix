@@ -1,3 +1,13 @@
+# Debug APK — December 5 Progress and Focus update
+
+Debug APK from source `3a67779` was built with both cloud flags, passed archive
+and v2 signature verification, and was installed over the existing app on the
+Oppo without clearing data. Progress, Focus review and the separate session
+history opened with existing records. See the build manifest for the artifact
+hash and remaining verification limits.
+
+---
+
 # CKPT-232 Focus review and session history
 
 The Focus review now shows a selected-period total and an active-day ring. Three

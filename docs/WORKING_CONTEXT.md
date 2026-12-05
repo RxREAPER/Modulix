@@ -1,10 +1,17 @@
 # Modulix Working Context
 
 > **Purpose:** the concise, code-first context to read before changing Modulix.  
-> **Reviewed:** 2026-12-04 | **Release line:** `1.39.0+144` | **Installed debug build:** source commit `86453e9`, including CKPT-215–220 UI/audio; backend migrations CKPT-206 and CKPT-210–214 deployed separately
+> **Reviewed:** 2026-12-04 | **Release line:** `1.39.0+144` | **Installed debug build:** source commit `3a67779`, including CKPT-215–232 UI/audio and Progress changes; backend migrations CKPT-206 and CKPT-210–214 deployed separately
 >
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
+
+## Latest debug build
+
+The user authorized a debug APK; source `3a67779` was built with both cloud
+flags and installed on the connected Oppo without clearing data. It includes
+CKPT-221–232. Progress, Focus review and session history opened after install.
+See the latest manifest in `BUILD_CHECKPOINTS.md` for hash and outstanding checks.
 
 ## Current task review work
 

@@ -7,84 +7,97 @@ This ledger tracks every incremental change made during development. Every featu
 - **Files:** `lib/screens/analytics/focus_timer_analytics_page.dart`, `test/focus_review_widget_test.dart`, Progress feature and verification notes.
 - **Summary:** Add a visual active-day indicator and recorded focus total for the selected period; present three recent sessions and a separate searchable study-day history page with recorded session details and project links.
 - **Verification:** Focused navigation and large-text tests passed, Flutter analysis passed, and the full suite passed 579 tests with 12 isolated-backend skips. The live phone preview was hot reloaded and the history page opened.
-- **Status:** Pending APK build; deferred by user.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-229]` — Progress review and data consistency audit
 - **Category:** Analytics / data integrity
 - **Files:** Focus, Progress, subject, task, project and leaderboard review screens; focus, leaderboard and task providers; study-day metrics and activity models; focused tests; `docs/features/progress-current.md`.
 - **Summary:** Redesign Focus review, link the three reviews, align recorded focus and timestamped study activity, fix focus-to-project attribution and repeated finish calls, surface loading/errors honestly, correct QBank counts and leaderboard refresh/period handling, and remove a misleading focus breakdown.
 - **Verification:** Flutter analysis passed; full suite passed (568 tests, 12 isolated-backend skips), as did focused model, database, navigation and large-text checks. Relevant Progress pages opened in a live debug preview on the connected phone; see `FEATURE_VERIFICATION.md`.
-- **Status:** Pending APK build; user explicitly deferred building.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-230]` — Surface task and project read failures
 - **Category:** Data integrity / error handling
 - **Files:** `lib/providers/tasks_hub_provider.dart`, `lib/screens/analytics/analytics_screen.dart`, `test/progress_storage_failure_test.dart`, and Progress verification notes.
 - **Summary:** Propagate task and project database read failures instead of presenting empty task/project reviews; distinguish loading from unavailable data on the Progress overview.
 - **Verification:** Real SQLite failure fixtures, both review error states, Tasks Hub and review navigation checks passed; full Flutter suite passed (572 tests, 12 isolated-backend skips), and analysis passed. Normal review navigation was checked in the connected phone's live preview.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-231]` — Align streak reminders with recorded study
 - **Category:** Notifications / analytics
 - **Files:** `lib/services/notification_service.dart`, `lib/models/progress_activity.dart`, app-state, Tasks Hub and time-log providers, Progress overview, database initialization and reminder tests.
 - **Summary:** Use the Progress activity sources and study-day boundary for reminders. Schedule a rolling seven days of dated alerts, skip an already-active study day, and refresh after activity changes. The finite horizon stops indefinite alerts during prolonged inactivity. Also propagate a shared database initialization failure to every caller without an unhandled asynchronous error.
 - **Verification:** Focused tests cover study-day boundaries, daylight saving, saved activity, real scheduling channel calls, disabling alerts and task/focus refresh. Full suite passed (579 tests, 12 isolated-backend skips) and Flutter analysis passed. Scheduled one-shot alarms were visible on the connected phone; actual delivery is not yet verified.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-221]` — Unify task review and current workflow
 - **Category:** Feature / navigation
 - **Files:** `lib/models/task_analytics.dart`, `lib/screens/analytics/`, `lib/app.dart`, task picker, onboarding, settings guides and focused tests; see `docs/tasks-analytics-route-audit.md`.
 - **Summary:** Use Tasks Hub for Progress task metrics and linked task/project reviews; redirect obsolete task and planner routes and correct stale guide wording.
 - **Verification:** Flutter analysis and full suite passed (548 passed, 12 isolated-backend skips); Task and Project review links checked in live preview.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-222]` — Verify legacy task redirects
 - **Category:** Test / audit
 - **Files:** `test/domain1_startup_lifecycle_test.dart`, `docs/tasks-analytics-route-audit.md` and verification notes.
 - **Summary:** Exercise `/daily-tasks` and `/planner` against the actual app router; document the legacy sync and data audit.
 - **Verification:** The focused redirect test passed; the full suite passed. CKPT-224 subsequently removed retired history.
-- **Status:** Pending APK build (test and documentation only).
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-223]` — Show completed task details
 - **Category:** Feature / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `test/task_review_navigation_test.dart`.
 - **Summary:** List tasks completed during the study day, label archived-project history and link completed items to the appropriate current screen.
 - **Verification:** Focused navigation and full suite passed; Task and Project review links checked in live preview.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-224]` — Remove retired Daily Tasks history
 - **Category:** Data cleanup / sync
 - **Files:** `lib/services/legacy_history_cleanup.dart`, `lib/providers/daily_tasks_provider.dart`, `lib/services/backup_service.dart`, `lib/services/sync_service.dart`, `supabase/migrations/20261205032910_remove_legacy_daily_history.sql`, and cleanup/backup tests.
 - **Summary:** At the owner's explicit request for all accounts, remove legacy history through December 5, 2026, preserve later history and other task data, and prevent old clients or backups restoring removed history.
 - **Verification:** 25 focused cleanup, backup and sync tests passed; Flutter analysis passed. Isolated SQL transaction verified inserts and stale updates preserve unrelated fields. Production migration deployed; retired server dates are zero and unrelated-field digest matched. Full suite passed; local history cleanup verified on the connected phone in live preview.
-- **Status:** Production migration applied; pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-225]` — Clean retired history on startup
 - **Category:** Data cleanup / lifecycle
 - **Files:** `lib/app.dart`, `test/domain1_startup_lifecycle_test.dart`.
 - **Summary:** Initialize the local legacy-history cleanup on app startup, including for offline and onboarding users.
 - **Verification:** Startup, redirect and cleanup tests passed. Analysis and full suite passed; local history cleanup verified on the connected phone in live preview.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-226]` — Redesign task and project analytics visuals
 - **Category:** UI / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`, `lib/widgets/analytics/review_activity_chart.dart`, focused review and chart tests.
 - **Summary:** Replace flat analytics summaries with a task progress ring, project portfolio overview, project identity and status treatments, and selectable seven-day activity charts. Preserve actual Tasks Hub counts, archived history and recorded focus semantics.
 - **Verification:** Flutter analysis passed; focused review, navigation, chart and large-text tests passed. Both pages viewed in the live debug app; hot restart and later reload succeeded. No APK build requested.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-227]` — Refine analytics overview clarity
 - **Category:** UI / analytics
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `lib/screens/analytics/projects_analytics_page.dart`.
 - **Summary:** Soften overview accent surfaces, label task completion explicitly and show projects that still need their first task, and use correct singular/plural activity copy.
 - **Verification:** Hot reload succeeded; both updated overview pages viewed on the connected phone. Flutter analysis and focused tests passed; chart selection verified on the phone.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
 
 ### `[CKPT-228]` — Fit analytics dashboards at large text sizes
 - **Category:** Accessibility / UI
 - **Files:** `lib/screens/analytics/daily_tasks_analytics_page.dart`, `test/analytics_dashboard_theme_test.dart`.
 - **Summary:** Scale the task overview ring and allow count labels to wrap, preventing overflows at large text sizes.
 - **Verification:** Both review screens passed a 2× text-size widget check across all five themes; fixes hot reloaded on the connected phone. Flutter analysis and navigation regression checks passed.
-- **Status:** Pending APK build.
+- **Status:** Included in debug build from source `3a67779`.
+
+## Debug build manifest — December 5 Progress and Focus update
+
+- Source commit `3a67779`; includes CKPT-221–232 covering current task/project
+  analytics, retired-history cleanup, Progress data and error handling, streak
+  reminders, and the Focus review and session history. Both cloud flags enabled.
+- Debug `1.39.0+144`, 250,404,455 bytes; SHA-256
+  `ea8d5c93a397db6689f33befad9dc635fad3c8a3ae28f82a90a041a17d3eb9f1`.
+  ZIP integrity and v2 signature passed; signer SHA-256
+  `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`.
+- Installed on Oppo CPH2691 using `adb install -r`; existing project and focus
+  data remained visible. Progress, Focus review and session history opened.
+  Actual reminder delivery and 12 isolated-backend tests remain unverified.
 
 ## Debug build manifest — December 5 ambient update
 
