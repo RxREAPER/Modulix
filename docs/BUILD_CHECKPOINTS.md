@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-233] Home clock redesign
+- Replaced the Home flip tiles with a translucent digital clock and animated analog dial in `lib/widgets/study_desk_clock.dart`.
+- Clock analysis and two focused widget tests passed. Device preview and APK inclusion pending.
+
 ### `[CKPT-232]` — Refine Focus review and bound session history
 - **Category:** Analytics / interface
 - **Files:** `lib/screens/analytics/focus_timer_analytics_page.dart`, `test/focus_review_widget_test.dart`, Progress feature and verification notes.
