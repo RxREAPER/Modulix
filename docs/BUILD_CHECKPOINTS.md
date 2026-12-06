@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-235] Animated medal podium
+- Rebuilt the leaderboard's top three as one stage with rising metallic platforms, avatar medallions and orbiting light trails. Reduced motion uses a static presentation.
+- Podium animation layout test and scoped analysis passed. Loaded via hot restart on the connected Oppo. APK inclusion pending.
+
 ### [CKPT-234] Focus leaderboard redesign
 - Replaced the Progress leaderboard banner and top-three podium with a daily-rank medallion and animated standings. Both components respect reduced motion.
 - Changed files passed analysis and the podium and Progress widget tests. Device visual verification and APK inclusion pending.
