@@ -21,7 +21,6 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
-import '../../widgets/analytics/animated_trophy.dart';
 
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
@@ -969,245 +968,81 @@ class _LiveFlameBadgeState extends State<_LiveFlameBadge>
   }
 }
 
-/// Distinct, non-card special edition box for the Focus Leaderboard Arena.
 class _FocusLeaderboardSpecialBox extends StatelessWidget {
   final UserStanding dailyStanding;
   final VoidCallback onTap;
-
-  const _FocusLeaderboardSpecialBox({
-    required this.dailyStanding,
-    required this.onTap,
-  });
+  const _FocusLeaderboardSpecialBox(
+      {required this.dailyStanding, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppTheme.accentPrimary;
+    final rank = dailyStanding.rank;
     return ApplePressable(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0F172A), // Deep Slate 900
-              Color(0xFF1E1B4B), // Royal Indigo 950
-              Color(0xFF020617), // Midnight Slate 950
-            ],
-            stops: [0.0, 0.55, 1.0],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: const Color(0xFF6366F1).withValues(alpha: 0.55),
-            width: 1.4,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF6366F1).withValues(alpha: 0.22),
-              blurRadius: 16,
-              offset: const Offset(0, 5),
-            ),
-            BoxShadow(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.10),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Live Feature Indicator & Trophy
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                    child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF10B981), // Emerald pulse
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0xFF10B981),
-                            blurRadius: 6,
-                            spreadRadius: 1.5,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Flexible(
-                        child: Text(
-                      'FOCUS LEADERBOARD',
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11.0,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                        color: Color(0xFF38BDF8), // Electric cyan
-                      ),
-                    )),
-                  ],
-                )),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CheerfulAnimatedTrophy(
-                      rank: dailyStanding.rank > 0 && dailyStanding.rank <= 3
-                          ? dailyStanding.rank
-                          : 1,
-                      size: 28,
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: Colors.white.withValues(alpha: 0.45),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Middle: Metrics Dashboard (3-Column Vault Grid)
-            Row(
-              children: [
-                // Daily Rank
-                Expanded(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Column(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [
+                AppTheme.cardBackground,
+                Color.alphaBlend(
+                    accent.withValues(alpha: .12), AppTheme.cardBackground)
+              ]),
+              border: Border.all(color: AppTheme.cardBorder),
+              borderRadius: BorderRadius.circular(24)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                  child: Text('Focus leaderboard',
+                      style: AppTypography.sectionHeading())),
+              Icon(Icons.arrow_outward_rounded, color: accent),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              SizedBox.square(
+                  dimension: 76,
+                  child: Stack(alignment: Alignment.center, children: [
+                    TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 840),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, value, __) => Transform.scale(
+                            scale: .84 + .16 * value,
+                            child: Opacity(
+                                opacity: value,
+                                child: Container(
+                                    decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: accent.withValues(alpha: .1),
+                                        border: Border.all(
+                                            color:
+                                                accent.withValues(alpha: .55),
+                                            width: 2)))))),
+                    Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: FittedBox(
+                            child: Text(rank > 0 ? '#$rank' : '—',
+                                style:
+                                    AppTypography.metricValue(fontSize: 29)))),
+                  ])),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'DAILY RANK',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          dailyStanding.rank > 0
-                              ? '#${dailyStanding.rank}'
-                              : '—',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFFBBF24), // Vibrant gold
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // Career Level
-                Expanded(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'CAREER TIER',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          dailyStanding.level.shortCode,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFE2E8F0),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // Studied Time
-                Expanded(
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'TODAY',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          dailyStanding.formattedDuration,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF38BDF8),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+                    Text('Your daily rank',
+                        style: AppTypography.sectionHeading()),
+                    const SizedBox(height: 4),
+                    Text(
+                        '${dailyStanding.formattedDuration} today · ${dailyStanding.level.shortCode}',
+                        style: TextStyle(color: AppTheme.mutedText)),
+                  ])),
+            ]),
+          ]),
+        ));
   }
 }
 

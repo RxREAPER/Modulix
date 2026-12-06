@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-234] Focus leaderboard redesign
+- Replaced the Progress leaderboard banner and top-three podium with a daily-rank medallion and animated standings. Both components respect reduced motion.
+- Changed files passed analysis and the podium and Progress widget tests. Device visual verification and APK inclusion pending.
+
 ### [CKPT-233] Home clock redesign
 - Replaced the Home flip tiles with a translucent digital clock and animated analog dial in `lib/widgets/study_desk_clock.dart`.
 - Clock analysis and two focused widget tests passed. Device preview and APK inclusion pending.
