@@ -32,6 +32,28 @@ void main() {
     await StorageService.init();
   });
 
+  test('a two-per-day plan puts its first two unfinished videos on today', () async {
+    final container = ProviderContainer(overrides: [appStateProvider.overrideWith(_TestAppState.new)]);
+    addTearDown(container.dispose);
+    await container.read(appStateProvider.future);
+    await container.read(tasksHubProvider.future);
+    final notifier = container.read(tasksHubProvider.notifier);
+    final videos = List.generate(4, (i) => Video(
+      id: 'pace_$i', title: 'Lecture ${i + 1}', subjectId: 'anatomy',
+      chapterName: 'Unit', serialNumber: i + 1,
+    ));
+    final project = await notifier.createModuleProject(
+      name: 'Unit', subjectId: 'anatomy', subjectName: 'Anatomy',
+      unitName: 'Unit', videos: videos, perDayModules: 2,
+    );
+    addTearDown(() => notifier.deleteProject(project.id));
+    final state = container.read(tasksHubProvider).requireValue;
+    final today = state.todayTasks.where((task) => task.projectId == project.id).toList();
+    final tomorrow = state.tomorrowTasks.where((task) => task.projectId == project.id).toList();
+    expect(today.map((task) => task.moduleId), ['pace_0', 'pace_1']);
+    expect(tomorrow.map((task) => task.moduleId), ['pace_2', 'pace_3']);
+  });
+
   test(
       'library project retains completion and schedules remaining videos by deadline',
       () async {

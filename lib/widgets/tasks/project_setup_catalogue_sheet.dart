@@ -83,7 +83,11 @@ class _ProjectSetupCatalogueSheetState
     final today = MetricsService.studyDayDate(dayStartHour);
 
     if (_selectedDeadline != null) {
-      final days = _selectedDeadline!.difference(today).inDays + 1;
+      final deadline = _selectedDeadline!;
+      final days = DateTime.utc(deadline.year, deadline.month, deadline.day)
+              .difference(DateTime.utc(today.year, today.month, today.day))
+              .inDays +
+          1;
       if (days <= 0) {
         return '$totalModules modules · Deadline must be in the future';
       }

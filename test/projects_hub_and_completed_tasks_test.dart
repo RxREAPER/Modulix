@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:modulix/models/task_item.dart';
+import 'package:modulix/models/syllabus.dart';
+import 'package:modulix/providers/syllabus_provider.dart';
 import 'package:modulix/models/task_project.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/providers/quick_start_provider.dart';
@@ -97,6 +99,41 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(notifier.addedTasks.single.projectId, 'Neurology');
+  });
+
+  testWidgets('scheduled module videos stay under their project with their number and duration', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.now();
+    final today = MetricsService.studyDayDate(5, now);
+    final project = TaskProject(id: 'p', name: 'Renal', mode: 'module', createdAt: now);
+    final tasks = [
+      for (var i = 1; i <= 3; i++)
+        TaskItem(id: 'm$i', moduleId: 'v$i', title: 'Lecture $i', projectId: 'p',
+          dueDate: DateUtils.addDaysToDate(today, i == 3 ? 1 : 0),
+          createdAt: now, updatedAt: now),
+    ];
+    final notifier = _MockTasksHubNotifier(TasksHubState(projects: [project], tasks: tasks));
+    await tester.pumpWidget(ProviderScope(overrides: [
+      tasksHubProvider.overrideWith(() => notifier),
+      quickStartProvider.overrideWith((ref) => QuickStartNotifier(
+        ref, const QuickStartState(isDismissed: true),
+      )),
+      moduleVideoProvider.overrideWith((ref, key) => AsyncValue.data(Video(
+        id: key.id, title: 'Lecture', subjectId: 'renal', chapterName: 'Renal',
+        serialNumber: int.parse(key.id.substring(1)), durationMins: 22, durationSecs: 30,
+      ))),
+    ], child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: Column(children: [HomeTasksCard(), HomeProjectsCard()]))))));
+    await tester.pumpAndSettle();
+    expect(find.text('Lecture 1'), findsOneWidget);
+    expect(find.text('Lecture 2'), findsOneWidget);
+    expect(find.descendant(of: find.byType(HomeTasksCard), matching: find.text('Lecture 1')), findsNothing);
+    expect(find.descendant(of: find.byType(HomeProjectsCard), matching: find.text('Lecture 1')), findsOneWidget);
+    expect(find.text('Lecture 3'), findsOneWidget);
+    expect(find.text('22m 30s'), findsNWidgets(3));
+    expect(find.descendant(of: find.byType(HomeProjectsCard), matching: find.text('Today')), findsNWidgets(2));
+    expect(find.descendant(of: find.byType(HomeProjectsCard), matching: find.text('Tomorrow')), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('Tasks Hub shows completed today below open tasks and keeps its history', (tester) async {

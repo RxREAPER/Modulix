@@ -30,7 +30,8 @@ final activeSyllabusProvider = Provider<AsyncValue<List<Subject>>>((ref) {
 });
 
 /// Single subject by id from the active syllabus
-final subjectProvider = Provider.family<AsyncValue<Subject?>, String>((ref, id) {
+final subjectProvider =
+    Provider.family<AsyncValue<Subject?>, String>((ref, id) {
   final syllabus = ref.watch(activeSyllabusProvider);
   return syllabus.when(
     loading: () => const AsyncLoading(),
@@ -96,4 +97,29 @@ final suggestedVideosProvider = Provider<List<Video>>((ref) {
   } catch (_) {
     return const [];
   }
+});
+
+/// Index each edition once for linked project tasks.
+final _moduleVideoIndexProvider =
+    Provider.family<AsyncValue<Map<String, Video>>, String?>((ref, edition) {
+  final syllabus = switch (edition) {
+    'marrow_8' => ref.watch(_marrow8Provider),
+    'marrow_6_5' => ref.watch(_marrow65Provider),
+    null => ref.watch(activeSyllabusProvider),
+    _ => const AsyncValue<List<Subject>>.data([]),
+  };
+  return syllabus.whenData((subjects) => {
+        for (final subject in subjects)
+          for (final chapter in subject.chapters)
+            for (final video in chapter.videos) video.id: video,
+      });
+});
+
+/// Resolves metadata using the task's recorded edition.
+final moduleVideoProvider =
+    Provider.family<AsyncValue<Video?>, ({String? edition, String id})>(
+        (ref, key) {
+  return ref
+      .watch(_moduleVideoIndexProvider(key.edition))
+      .whenData((videos) => videos[key.id]);
 });

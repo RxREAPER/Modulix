@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart' show DateUtils;
 
 import '../models/syllabus.dart' show Video;
 import '../models/task_item.dart';
@@ -429,8 +430,12 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final deadlineDay = deadline == null
         ? null
         : DateTime(deadline.year, deadline.month, deadline.day);
-    final days =
-        deadlineDay == null ? 0 : deadlineDay.difference(today).inDays + 1;
+    final days = deadlineDay == null
+        ? 0
+        : DateTime.utc(deadlineDay.year, deadlineDay.month, deadlineDay.day)
+                .difference(DateTime.utc(today.year, today.month, today.day))
+                .inDays +
+            1;
     final pace = days > 0 && remaining > 0
         ? (remaining / days).ceil()
         : (perDayModules > 0 ? perDayModules : 1);
@@ -459,8 +464,9 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       final completed = completedVideos.containsKey(v.id);
       final completedAt =
           completion is String ? DateTime.tryParse(completion) : null;
-      final taskDueDate =
-          completed ? null : today.add(Duration(days: pendingIndex++ ~/ pace));
+      final taskDueDate = completed
+          ? null
+          : DateUtils.addDaysToDate(today, pendingIndex++ ~/ pace);
 
       newTasks.add(
         TaskItem(
@@ -495,13 +501,15 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
       }
     });
 
-    final updatedProjects = <TaskProject>[
-      ...(state.value?.projects ?? []),
-      project
-    ];
-    final updatedTasks = <TaskItem>[...(state.value?.tasks ?? []), ...newTasks];
-    state = AsyncData(
-        state.value!.copyWith(projects: updatedProjects, tasks: updatedTasks));
+    final current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData(current.copyWith(
+        projects: [...current.projects, project],
+        tasks: [...current.tasks, ...newTasks],
+      ));
+    } else {
+      ref.invalidateSelf();
+    }
 
     return project;
   }
@@ -645,7 +653,7 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
     final updates = <String, TaskItem>{};
     for (var i = 0; i < pending.length; i++) {
       updates[pending[i].id] = pending[i].copyWith(
-        dueDate: today.add(Duration(days: i ~/ pace)),
+        dueDate: DateUtils.addDaysToDate(today, i ~/ pace),
         updatedAt: DateTime.now(),
       );
     }

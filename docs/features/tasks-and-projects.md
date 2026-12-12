@@ -64,3 +64,9 @@ Upcoming list for the rest of the current seven-day window. Completion is
 grouped by completion timestamp. The Completed view retains its Today,
 Yesterday and Past 7 Days sections. Home, the Projects list and project detail
 use the same project identity header and accent assignment.
+
+Module tasks display their curriculum video number and exact duration when the
+recorded edition's video can be resolved. Older untagged tasks use the active
+edition. Their row shows the scheduled study day, and Home keeps them under
+their project rather than its standalone Today card. Deadline pace is calculated
+from civil calendar days and schedule dates advance by calendar day.

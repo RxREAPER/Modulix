@@ -13,6 +13,7 @@ import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/task_row.dart';
+import '../../widgets/tasks/module_task_row.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
@@ -1013,12 +1014,14 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
             ),
           ],
         ),
-        child: TaskRow(
-          task: task,
-          projectTitle: projectTitle,
-          onToggle: onToggle,
-          onPlay: onPlay,
-        ),
+        child: (task.moduleId?.isNotEmpty ?? false)
+            ? ModuleTaskRow(task: task, onToggle: onToggle, onPlay: onPlay)
+            : TaskRow(
+                task: task,
+                projectTitle: projectTitle,
+                onToggle: onToggle,
+                onPlay: onPlay,
+              ),
       ),
     );
   }

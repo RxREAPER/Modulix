@@ -16,6 +16,7 @@ import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
+import '../../widgets/tasks/module_task_row.dart';
 
 /// Redesigned Tasks Hub Screen featuring the Modulix stationery aesthetic,
 /// segmented horizon pills (Today, Tomorrow, This Week, 7-Day Log),
@@ -355,123 +356,139 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
             ),
           ],
         ),
-        child: Row(
-          children: [
-            // Checkbox squircle
-            ApplePressable(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                ref.read(tasksHubProvider.notifier).toggleComplete(task.id);
-              },
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: task.isCompleted
-                        ? (isDark
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFF059669))
-                        : (isDark
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFFCBD5E1)),
-                    width: 1.6,
-                  ),
-                  color: task.isCompleted
-                      ? (isDark
-                          ? const Color(0xFF34D399)
-                          : const Color(0xFF059669))
-                      : Colors.transparent,
-                ),
-                child: task.isCompleted
-                    ? const Icon(Icons.check_rounded,
-                        size: 16, color: Colors.white)
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Title & meta details
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      task.title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+        child: (task.moduleId?.isNotEmpty ?? false)
+            ? ModuleTaskRow(
+                task: task,
+                projectTitle: project?.displayName,
+                onToggle: () =>
+                    ref.read(tasksHubProvider.notifier).toggleComplete(task.id),
+                onPlay: task.isCompleted
+                    ? null
+                    : () => TaskTimerLauncher.prepare(context, ref, task),
+              )
+            : Row(
+                children: [
+                  // Checkbox squircle
+                  ApplePressable(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      ref
+                          .read(tasksHubProvider.notifier)
+                          .toggleComplete(task.id);
+                    },
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: task.isCompleted
+                              ? (isDark
+                                  ? const Color(0xFF34D399)
+                                  : const Color(0xFF059669))
+                              : (isDark
+                                  ? const Color(0xFF64748B)
+                                  : const Color(0xFFCBD5E1)),
+                          width: 1.6,
+                        ),
                         color: task.isCompleted
                             ? (isDark
-                                ? const Color(0xFF64748B)
-                                : const Color(0xFF94A3B8))
-                            : (isDark ? Colors.white : AppTheme.inkForeground),
-                        decoration: task.isCompleted
-                            ? TextDecoration.lineThrough
-                            : null,
-                        decorationColor: isDark
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF94A3B8),
-                        height: 1.25,
+                                ? const Color(0xFF34D399)
+                                : const Color(0xFF059669))
+                            : Colors.transparent,
+                      ),
+                      child: task.isCompleted
+                          ? const Icon(Icons.check_rounded,
+                              size: 16, color: Colors.white)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // Title & meta details
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            task.title,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: task.isCompleted
+                                  ? (isDark
+                                      ? const Color(0xFF64748B)
+                                      : const Color(0xFF94A3B8))
+                                  : (isDark
+                                      ? Colors.white
+                                      : AppTheme.inkForeground),
+                              decoration: task.isCompleted
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              decorationColor: isDark
+                                  ? const Color(0xFF64748B)
+                                  : const Color(0xFF94A3B8),
+                              height: 1.25,
+                            ),
+                          ),
+                          if (project != null ||
+                              (task.estimatedMinutes ?? 0) > 0 ||
+                              showDueDate)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                children: [
+                                  if (project != null)
+                                    Text(project.displayName,
+                                        style: TasksTheme.bodySmall),
+                                  if ((task.estimatedMinutes ?? 0) > 0)
+                                    Text('${task.estimatedMinutes}m',
+                                        style: TasksTheme.bodySmall),
+                                  if (showDueDate && task.dueDate != null)
+                                    Text(
+                                        DateFormat.MMMd().format(task.dueDate!),
+                                        style: TasksTheme.bodySmall),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (project != null ||
-                        (task.estimatedMinutes ?? 0) > 0 ||
-                        showDueDate)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            if (project != null)
-                              Text(project.displayName,
-                                  style: TasksTheme.bodySmall),
-                            if ((task.estimatedMinutes ?? 0) > 0)
-                              Text('${task.estimatedMinutes}m',
-                                  style: TasksTheme.bodySmall),
-                            if (showDueDate && task.dueDate != null)
-                              Text(DateFormat.MMMd().format(task.dueDate!),
-                                  style: TasksTheme.bodySmall),
-                          ],
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Play focus launcher button
+                  if (!task.isCompleted)
+                    ApplePressable(
+                      onTap: () => TaskTimerLauncher.launch(context, ref, task),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                              : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color:
+                                AppTheme.accentPrimary.withValues(alpha: 0.3),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          size: 19,
+                          color: AppTheme.accentPrimary,
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-
-            // Play focus launcher button
-            if (!task.isCompleted)
-              ApplePressable(
-                onTap: () => TaskTimerLauncher.launch(context, ref, task),
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                        : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.accentPrimary.withValues(alpha: 0.3),
-                      width: 0.8,
                     ),
-                  ),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    size: 19,
-                    color: AppTheme.accentPrimary,
-                  ),
-                ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }

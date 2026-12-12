@@ -1,3 +1,16 @@
+# CKPT-247 Module project task scheduling
+
+Scoped analysis, 21 task/project tests and six project setup/workflow tests
+passed. Tests cover a two-video daily pace, deadline scheduling, completion
+preservation, today-first project preview, edition metadata and duration.
+Hot reloaded on the Oppo and inspected an existing module project. Its project
+card showed videos 57 and 58 as Today and 59 as Tomorrow with durations. Home
+Today remained limited to standalone tasks. No project data was changed on the
+device. Missing or unavailable curriculum metadata does not invent a video
+number or duration.
+
+---
+
 # CKPT-246 Home clock and Tasks day view
 
 Scoped analysis and 31 targeted tests passed. Clock widget tests check long

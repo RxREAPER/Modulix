@@ -25,6 +25,7 @@ import '../../models/task_project.dart';
 import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/task_row.dart';
+import '../../widgets/tasks/module_task_row.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../providers/quick_start_provider.dart';
 
@@ -208,11 +209,11 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
     final isDark = AppTheme.current.isDark;
 
     final todayTasks = tasksState?.todayTasks
-            .where((task) => task.projectId == null)
+            .where((task) => task.projectId == null || task.projectId!.isEmpty)
             .toList() ??
         const <TaskItem>[];
     final completedTasks = tasksState?.todayCompletedTasks
-            .where((task) => task.projectId == null)
+            .where((task) => task.projectId == null || task.projectId!.isEmpty)
             .toList() ??
         const <TaskItem>[];
     final allTasks = [
@@ -553,6 +554,9 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
     required FocusTimerState timerState,
     required bool isDark,
   }) {
+    final project = task.projectId == null
+        ? null
+        : ref.read(tasksHubProvider).valueOrNull?.projectById(task.projectId!);
     final isDone = task.isCompleted;
     final isFocusActive =
         timerState.isRunning && timerState.boundTaskId == task.id;
@@ -755,7 +759,20 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
             color: Colors.redAccent,
           ),
         ),
-        child: rowContent,
+        child: (task.moduleId?.isNotEmpty ?? false)
+            ? Material(
+                color: TasksTheme.surface,
+                borderRadius: BorderRadius.circular(15),
+                child: ModuleTaskRow(
+                  task: task,
+                  projectTitle: project?.displayName,
+                  onToggle: () => ref
+                      .read(tasksHubProvider.notifier)
+                      .toggleTaskComplete(task.id),
+                  onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+                ),
+              )
+            : rowContent,
       ),
     );
 
@@ -878,14 +895,24 @@ class _HomeProjectPanel extends ConsumerWidget {
           if (pending.isNotEmpty) ...[
             Divider(height: 1, color: TasksTheme.divider),
             for (final task in preview)
-              TaskRow(
-                key: ValueKey(task.id),
-                task: task,
-                onToggle: () => ref
-                    .read(tasksHubProvider.notifier)
-                    .toggleTaskComplete(task.id),
-                onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
-              ),
+              if (task.moduleId?.isNotEmpty ?? false)
+                ModuleTaskRow(
+                  key: ValueKey(task.id),
+                  task: task,
+                  onToggle: () => ref
+                      .read(tasksHubProvider.notifier)
+                      .toggleTaskComplete(task.id),
+                  onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+                )
+              else
+                TaskRow(
+                  key: ValueKey(task.id),
+                  task: task,
+                  onToggle: () => ref
+                      .read(tasksHubProvider.notifier)
+                      .toggleTaskComplete(task.id),
+                  onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+                ),
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 16, 5),

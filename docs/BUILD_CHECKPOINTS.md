@@ -2,6 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-247] Module project scheduling and rows
+- Module tasks use a dedicated row with curriculum video number, exact duration and study-day label. Project cards show today's videos first and retain the three-task preview.
+- Module metadata is resolved by recorded edition, with active-edition fallback for older tasks. Project tasks remain under projects on Home.
+- Scheduling uses civil calendar days across daylight-saving changes, and a reload is requested if the task state is loading after project creation.
+- Changed providers, task rows, Home, project and Tasks screens, setup guide and focused tests. Scoped analysis and targeted tests passed. Hot reloaded and inspected existing module project on Oppo. APK pending.
+
 ### [CKPT-246] Home clock recovery and Tasks day view
 - The Home clock snaps on return from navigation or background and animates only consecutive seconds. It follows the device time format and reduced-motion preference.
 - Tasks Hub uses uniform row insets, shows current-day completions beneath open work, and groups future work under Upcoming. Completed history stays available.
