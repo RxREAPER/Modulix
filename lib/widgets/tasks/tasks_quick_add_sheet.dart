@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/task_item.dart';
-import '../../models/task_project.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../services/metrics_service.dart';
@@ -11,9 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../feedback/modulix_toast.dart';
 
-/// Modal quick-add sheet redesigned to authentic Modulix stationery aesthetics.
-/// Strictly NO timer chips or duration pills. Clean typography, date chips,
-/// project selector, priority flag, and full-width creation button.
+/// Creates or edits a task in its existing context.
 class TasksQuickAddSheet extends ConsumerStatefulWidget {
   final DateTime? initialDueDate;
   final String? initialProjectId;
@@ -123,14 +120,6 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final hub = ref.watch(tasksHubProvider);
-    final projects = hub.valueOrNull?.projects
-            .where(
-              (project) => !project.isArchived || project.id == _projectId,
-            )
-            .toList() ??
-        <TaskProject>[];
-    final project = projects.where((p) => p.id == _projectId).firstOrNull;
     final canSubmit = _controller.text.trim().isNotEmpty && !_isSubmitting;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -213,21 +202,8 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
                               )),
                             ]),
                       ),
-                      Divider(
-                          height: 1, indent: 46, color: AppTheme.borderLight),
-                      _choiceRow(
-                        icon: Icons.folder_outlined,
-                        title: project?.displayName ?? 'Standalone task',
-                        onTap: hub.isLoading || hub.hasError
-                            ? null
-                            : () => _pickProject(projects),
-                      ),
                     ]),
                   ),
-                  if (hub.isLoading) const LinearProgressIndicator(),
-                  if (hub.hasError)
-                    Text('Could not load projects',
-                        style: TextStyle(color: AppTheme.mutedText)),
                   const SizedBox(height: 8),
                   SizedBox(
                       width: double.infinity,
@@ -246,131 +222,5 @@ class _TasksQuickAddSheetState extends ConsumerState<TasksQuickAddSheet> {
         ),
       ),
     );
-  }
-
-  Widget _choiceRow(
-      {required IconData icon,
-      required String title,
-      required VoidCallback? onTap}) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(children: [
-            Icon(icon, color: AppTheme.accentPrimary),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13))),
-            Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickProject(List<TaskProject> projects) async {
-    HapticFeedback.selectionClick();
-    final isDark = AppTheme.current.isDark;
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        decoration: BoxDecoration(
-          color: TasksTheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.1)
-                : AppTheme.borderLight,
-            width: 0.8,
-          ),
-        ),
-        child: SafeArea(
-          child: ConstrainedBox(
-              constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * .65),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 10, bottom: 8),
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white24 : Colors.black12,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.cancel_outlined,
-                      size: 20,
-                      color:
-                          isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                    ),
-                    title: Text(
-                      'Standalone task',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : AppTheme.mutedText,
-                      ),
-                    ),
-                    onTap: () => Navigator.pop(context, ''),
-                  ),
-                  ...projects.map(
-                    (p) => ListTile(
-                      leading: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _hexToColor(p.colorHex),
-                        ),
-                      ),
-                      title: Text(
-                        p.displayName,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white : AppTheme.inkForeground,
-                        ),
-                      ),
-                      onTap: () => Navigator.pop(context, p.id),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              )),
-        ),
-      ),
-    );
-    if (result != null && mounted) {
-      setState(() {
-        _projectId = result.isEmpty ? null : result;
-        if (widget.task == null && _projectId != null && _dueDate == null) {
-          _dueDate = MetricsService.studyDayDate(
-              ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5);
-        }
-      });
-    }
-  }
-
-  static Color _hexToColor(String hex) {
-    try {
-      final clean = hex.replaceAll('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return AppTheme.accentPrimary;
-    }
   }
 }

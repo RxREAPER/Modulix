@@ -1,3 +1,11 @@
+# CKPT-239 Task project selector removal
+
+Scoped analysis and eight task/project widget tests passed. The change was hot
+reloaded on the connected phone. Existing task project IDs remain intact.
+No APK was built.
+
+---
+
 # CKPT-238 Task composer and focus target
 
 Scoped analysis and 11 existing project, task editing and focus attribution tests

@@ -186,7 +186,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New task'), findsOneWidget);
-    expect(find.text('Standalone task'), findsOneWidget);
+    expect(find.text('Standalone task'), findsNothing);
     await tester.tap(find.text('Add task'));
     expect(notifier.addedTasks, isEmpty);
 

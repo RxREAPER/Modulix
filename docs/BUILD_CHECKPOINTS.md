@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-239] Remove task project selector
+- Removed the project selection row and pop-up from the task composer. Existing project associations and project-context task creation are preserved.
+- Scoped analysis and eight widget tests passed. Hot reloaded; APK inclusion pending.
+
 ### [CKPT-238] Task composer and focus target
 - Rebuilt the task composer as a compact card with project selection and no date or priority controls. New project tasks default to the current study day; editing preserves existing dates and priorities.
 - Rebuilt the Focus target list in the Tasks visual style and guarded target changes during an active session.
