@@ -12,6 +12,7 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
+import '../../widgets/tasks/inline_task_entry.dart';
 
 /// Redesigned Tasks Hub Screen featuring the Modulix stationery aesthetic,
 /// segmented horizon pills (Today, Tomorrow, This Week, 7-Day Log),
@@ -217,6 +218,15 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+            child: InlineTaskEntry(
+              key: ValueKey(_selectedTab),
+              studyDayOffset: _selectedTab == 1 ? 1 : 0,
+            ),
+          ),
+        ),
         if (overdueTasks.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(

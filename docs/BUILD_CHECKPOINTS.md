@@ -2,6 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-245] Restore Tasks entry and share project typography
+- Restored inline task entry on Today, Tomorrow and This week in the Tasks Hub. Tomorrow schedules for the next study day.
+- Home, Projects and project detail share a project header with upright titles, quieter metadata, matching accents and initials.
+- Changed Tasks Hub, project detail, Home, inline task entry, the shared project card and project widget tests.
+- Scoped analysis and eleven targeted tests passed. Hot reloaded on the Oppo and opened both the detail header and Tasks editor. APK inclusion pending.
+
 ### [CKPT-244] Distinguish Home project cards
 - Added project accent strips and initials beside subject art. Adjacent cards have more space and shared or default colors resolve through a palette.
 - Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo. APK inclusion pending.

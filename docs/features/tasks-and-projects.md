@@ -57,3 +57,8 @@ tasks first within that day. Each Home project and project detail has an inline
 entry. It saves through Tasks Hub with the current study day and the project ID
 from the source screen. Manual project tasks carry no curriculum module ID.
 Home and project task rows prepare the existing task in Focus and wait for Start.
+
+The main Tasks Hub also offers inline creation in Today, Tomorrow and This week.
+Tomorrow schedules for the next study day. Today and This week use the current
+study day. Home, the Projects list and project detail use the same project
+identity header and accent assignment.

@@ -3,17 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../data/subjects_metadata.dart';
 import '../../models/task_item.dart';
 import '../../models/task_project.dart';
-import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
-import '../../widgets/curriculum/subject_sketch_icon.dart';
+import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
@@ -562,8 +560,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(tasksHubProvider);
     final isDark = AppTheme.current.isDark;
-    final dayStartHour =
-        ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5;
 
     return TasksThemeWrapper(
       child: Scaffold(
@@ -583,182 +579,27 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                 final project = state.projects
                     .where((p) => p.id == widget.projectId)
                     .firstOrNull;
-                final title = project?.name ?? 'Project';
-                final meta = project?.subjectId != null
-                    ? subjectMeta(project!.subjectId!)
-                    : const SubjectMeta(
-                        accent: Color(0xFF10B981),
-                        bgLight: Color(0xFFECFDF5),
-                        bgDark: Color(0xFF064E3B),
-                        icon: Icons.menu_book_rounded,
-                        displayName: 'General Study',
-                      );
+                final title = project?.displayName ?? 'Project';
                 final activeTasks =
                     state.activeTasksForProject(widget.projectId);
                 final completedTasks =
                     state.completedTasksForProject(widget.projectId);
-                final totalTasks = activeTasks.length + completedTasks.length;
-                final progressRatio =
-                    totalTasks > 0 ? completedTasks.length / totalTasks : 0.0;
-
                 return Column(
                   children: [
-                    _buildHeader(context, isDark, project, title, dayStartHour),
+                    _buildHeader(context, isDark, project),
                     Expanded(
                       child: CustomScrollView(
                         physics: const BouncingScrollPhysics(),
                         slivers: [
                           if (project != null)
                             SliverToBoxAdapter(
-                              child: Container(
-                                margin:
-                                    const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: TasksTheme.surface,
-                                  borderRadius: BorderRadius.circular(
-                                      TasksTheme.radiusCard),
-                                  border: Border.all(
-                                    color: isDark
-                                        ? Colors.white.withValues(alpha: 0.08)
-                                        : AppTheme.borderLight,
-                                    width: 0.8,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                          alpha: isDark ? 0.25 : 0.04),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Subject & Unit Row (Tagless)
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 36,
-                                          height: 36,
-                                          decoration: BoxDecoration(
-                                            color: meta.accent
-                                                .withValues(alpha: 0.12),
-                                            borderRadius:
-                                                BorderRadius.circular(11),
-                                            border: Border.all(
-                                              color: meta.accent
-                                                  .withValues(alpha: 0.25),
-                                              width: 0.8,
-                                            ),
-                                          ),
-                                          child: project.subjectId == null ||
-                                                  project.subjectId == 'general'
-                                              ? Icon(meta.icon,
-                                                  size: 19, color: meta.accent)
-                                              : Center(
-                                                  child: SubjectSketchIcon(
-                                                      subjectId:
-                                                          project.subjectId!,
-                                                      size: 22)),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(
-                                            project.subjectName ??
-                                                'Personal project',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark
-                                                  ? const Color(0xFFCBD5E1)
-                                                  : AppTheme.inkForeground,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 14),
-
-                                    // Project Title
-                                    Text(
-                                      project.displayName,
-                                      style: AppTheme.headingStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.4,
-                                        color: isDark
-                                            ? Colors.white
-                                            : AppTheme.inkForeground,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 14),
-
-                                    // Progress bar & text
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          '$totalTasks ${totalTasks == 1 ? 'task' : 'tasks'} · ${completedTasks.length} done',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: isDark
-                                                ? const Color(0xFF94A3B8)
-                                                : AppTheme.mutedText,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${(progressRatio * 100).round()}%',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: meta.accent,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: LinearProgressIndicator(
-                                        value: progressRatio,
-                                        minHeight: 6,
-                                        backgroundColor: isDark
-                                            ? Colors.white
-                                                .withValues(alpha: 0.08)
-                                            : AppTheme.parchmentSurface,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                                meta.accent),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Inset Metrics Strip
-                                    _buildMetricsStrip(project),
-                                    if (activeTasks.isNotEmpty) ...[
-                                      const SizedBox(height: 16),
-                                      Text('NEXT UP',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.6,
-                                            color: AppTheme.mutedText,
-                                          )),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        activeTasks.first.title,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppTheme.inkForeground,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                                child: ProjectOverviewCard(
+                                  project: project,
+                                  state: state,
+                                  showPace: true,
                                 ),
                               ),
                             ),
@@ -778,8 +619,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                           if (activeTasks.isEmpty && completedTasks.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
-                              child:
-                                  _buildEmptyState(title, isDark, dayStartHour),
+                              child: _buildEmptyState(title, isDark),
                             )
                           else ...[
                             if (activeTasks.isNotEmpty) ...[
@@ -875,8 +715,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isDark, TaskProject? project,
-      String title, int dayStartHour) {
+  Widget _buildHeader(BuildContext context, bool isDark, TaskProject? project) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Row(
@@ -919,34 +758,13 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Project',
-                  style: AppTheme.headingStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    color: isDark ? Colors.white : AppTheme.inkForeground,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  project?.subjectName ?? 'Study plan',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color:
-                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            child: Text(
+              'Project',
+              style: AppTheme.headingStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
           if (project != null) ...[
@@ -1050,7 +868,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
     );
   }
 
-  Widget _buildEmptyState(String title, bool isDark, int dayStartHour) {
+  Widget _buildEmptyState(String title, bool isDark) {
     return Center(
       child: Container(
         margin: const EdgeInsets.all(24),
@@ -1137,46 +955,6 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildMetricsStrip(TaskProject project) {
-    Widget detail(IconData icon, String text) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: AppTheme.parchmentSurface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: TasksTheme.border, width: 0.8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 15, color: TasksTheme.textSecondary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(text,
-                    style:
-                        TextStyle(fontSize: 12, color: TasksTheme.textPrimary)),
-              ),
-            ],
-          ),
-        );
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        detail(
-            Icons.speed_rounded,
-            project.isModuleBased
-                ? '${project.perDayModules ?? 2} modules/day'
-                : 'Personal project'),
-        detail(
-            Icons.event_outlined,
-            project.deadline != null
-                ? 'Due ${DateFormat('dd MMM yyyy').format(project.deadline!)}'
-                : 'No deadline'),
-      ],
     );
   }
 

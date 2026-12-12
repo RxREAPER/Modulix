@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
@@ -23,7 +22,7 @@ import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import '../../models/task_project.dart';
-import '../../widgets/curriculum/subject_sketch_icon.dart';
+import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
@@ -776,7 +775,7 @@ class HomeProjectsCard extends ConsumerWidget {
     final hub = ref.watch(tasksHubProvider);
     final state = hub.valueOrNull;
     final projects = state?.activeProjects ?? const <TaskProject>[];
-    final accents = _projectAccents(projects);
+    final accents = ProjectOverviewCard.accentsFor(projects);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -832,45 +831,6 @@ class HomeProjectsCard extends ConsumerWidget {
       ],
     );
   }
-
-  // Assign colors in creation order so reordering the cards preserves their accents.
-  Map<String, Color> _projectAccents(List<TaskProject> projects) {
-    const palette = [
-      Color(0xFF2679A6),
-      Color(0xFF99528B),
-      Color(0xFF27806B),
-      Color(0xFFB45E30),
-      Color(0xFF695FC2),
-      Color(0xFF9C4557),
-      Color(0xFF627C38),
-      Color(0xFF976A20),
-    ];
-    final ordered = [...projects]..sort((first, second) {
-        final date = first.createdAt.compareTo(second.createdAt);
-        return date == 0 ? first.id.compareTo(second.id) : date;
-      });
-    final used = <Color>{};
-    final accents = <String, Color>{};
-    for (final project in ordered) {
-      final hex = project.colorHex.replaceFirst('#', '');
-      final rgb = hex.length == 6 ? int.tryParse(hex, radix: 16) : null;
-      final preferred =
-          rgb == null || rgb == 0x6b7280 ? null : Color(0xff000000 | rgb);
-      var index = project.id.codeUnits
-          .fold(0, (hash, unit) => (31 * hash + unit) % palette.length);
-      final initial = index;
-      while (used.contains(palette[index])) {
-        index = (index + 1) % palette.length;
-        if (index == initial) break;
-      }
-      final accent = preferred != null && !used.contains(preferred)
-          ? preferred
-          : palette[index];
-      used.add(accent);
-      accents[project.id] = accent;
-    }
-    return accents;
-  }
 }
 
 class _HomeProjectPanel extends ConsumerWidget {
@@ -887,8 +847,6 @@ class _HomeProjectPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = state.activeTasksForProject(project.id);
-    final completed = state.completedTasksForProject(project.id).length;
-    final total = pending.length + completed;
     final now = DateTime.now();
     final today = <TaskItem>[];
     final later = <TaskItem>[];
@@ -898,25 +856,8 @@ class _HomeProjectPanel extends ConsumerWidget {
     today.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final preview = [...today, ...later].take(3);
     final title = project.displayName;
-    final subjectId = project.subjectId;
-    final subjectName = project.subjectName?.trim();
-    final initials = title
-        .split(RegExp(r'\s+'))
-        .take(2)
-        .map((word) => word.characters.first.toUpperCase())
-        .join();
-    final monogramInk =
-        accent.computeLuminance() > .179 ? Colors.black : Colors.white;
-    final surface = TasksTheme.surface;
-    final tinted = Color.alphaBlend(accent.withValues(alpha: .14), surface);
-    final metadata = [
-      if (total > 0) '$completed of $total complete',
-      if (project.deadline case final deadline?)
-        'Due ${DateFormat.MMMd().format(deadline)}',
-    ];
-
     return Material(
-      color: surface,
+      color: TasksTheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: TasksTheme.border),
@@ -925,118 +866,14 @@ class _HomeProjectPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Ink(
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: accent, width: 4)),
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [tinted, surface],
-              ),
-            ),
-            child: InkWell(
-              onTap: () => context.push(project.isModuleBased
-                  ? '/tasks/project/${project.id}'
-                  : '/projects/custom/${project.id}'),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 17, 16, 15),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (subjectName != null &&
-                                  subjectName.isNotEmpty &&
-                                  subjectName != title) ...[
-                                Text(subjectName, style: TasksTheme.bodySmall),
-                                const SizedBox(height: 3),
-                              ],
-                              Text(
-                                title,
-                                style: AppTheme.headingStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        ExcludeSemantics(
-                          child: Stack(
-                            alignment: Alignment.bottomRight,
-                            children: [
-                              Container(
-                                width: 54,
-                                height: 54,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: .13),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child:
-                                    subjectId == null || subjectId == 'general'
-                                        ? Icon(Icons.folder_open_rounded,
-                                            color: accent, size: 26)
-                                        : SubjectSketchIcon(
-                                            subjectId: subjectId, size: 33),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: accent,
-                                  borderRadius: const BorderRadius.only(
-                                    topLeft: Radius.circular(7),
-                                    bottomRight: Radius.circular(10),
-                                  ),
-                                ),
-                                child: Text(initials,
-                                    style: TextStyle(
-                                      color: monogramInk,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    )),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(Icons.chevron_right_rounded,
-                            color: AppTheme.mutedText, size: 20),
-                      ],
-                    ),
-                    if (metadata.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          for (final item in metadata)
-                            Text(item, style: TasksTheme.bodySmall),
-                        ],
-                      ),
-                    ],
-                    if (total > 0) ...[
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: completed / total,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(4),
-                        color: accent,
-                        backgroundColor: accent.withValues(alpha: .13),
-                        semanticsLabel: 'Project progress',
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+          ProjectOverviewCard(
+            project: project,
+            state: state,
+            accent: accent,
+            embedded: true,
+            onOpen: () => context.push(project.isModuleBased
+                ? '/tasks/project/${project.id}'
+                : '/projects/custom/${project.id}'),
           ),
           if (pending.isNotEmpty) ...[
             Divider(height: 1, color: TasksTheme.divider),

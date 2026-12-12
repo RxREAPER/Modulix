@@ -1,3 +1,12 @@
+# CKPT-245 Tasks entry and project identity
+
+Eleven task, project and workflow tests passed. The Tasks Hub test verified that
+adding in Tomorrow saves a standalone task for the next configured study day.
+Hot reloaded on the Oppo, opened a Home project to check the matching detail
+header, and opened the inline Tasks editor. No task was saved on the phone.
+
+---
+
 # CKPT-244 Home project card accents
 
 Scoped analysis and eight Home and project widget tests passed. Hot reloaded on

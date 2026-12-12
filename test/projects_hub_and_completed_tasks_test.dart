@@ -12,6 +12,7 @@ import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
+import 'package:modulix/screens/tasks/tasks_hub_screen.dart';
 
 import 'package:modulix/widgets/tasks/inline_task_entry.dart';
 
@@ -83,6 +84,29 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(notifier.addedTasks.single.projectId, 'Neurology');
+  });
+
+  testWidgets('Tasks Hub creates a standalone task under Tomorrow', (tester) async {
+    final notifier = _MockTasksHubNotifier(const TasksHubState(dayStartHour: 6));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      child: const MaterialApp(home: TasksHubScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Add task'), findsOneWidget);
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomorrow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Review ECGs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    final task = notifier.addedTasks.single;
+    expect(task.projectId, isNull);
+    expect(task.isDueTomorrow(6), isTrue);
   });
 
   testWidgets('inline task inherits its project and appears in Today', (tester) async {
