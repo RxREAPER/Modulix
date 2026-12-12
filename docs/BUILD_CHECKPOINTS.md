@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-244] Distinguish Home project cards
+- Added project accent strips and initials beside subject art. Adjacent cards have more space and shared or default colors resolve through a palette.
+- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo. APK inclusion pending.
+
 ### [CKPT-243] Redesign the Home Projects section
 - Replaced the shared Home Projects container with individual project panels. Each panel combines a subject-tinted header, project progress, task preview and inline add action.
 - Changed file: `lib/screens/home/home_screen.dart`.

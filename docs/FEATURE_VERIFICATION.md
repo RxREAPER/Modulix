@@ -1,3 +1,11 @@
+# CKPT-244 Home project card accents
+
+Scoped analysis and eight Home and project widget tests passed. Hot reloaded on
+the Oppo and reopened the Home project card. The phone showed one active project.
+The Home widget test exercised a list of three active projects.
+
+---
+
 # CKPT-243 Home Projects panels
 
 Scoped analysis and eight project and Home widget tests passed. The new Home

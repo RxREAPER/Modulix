@@ -50,8 +50,8 @@ name beneath the task. The timer picker offers search across Today and all
 unfinished standalone or active-project tasks, retaining the task ID for logs.
 
 Home Today shows standalone tasks. The Home Projects section gives each active
-project its own panel with subject artwork, progress and a direct link to the
-project. Each panel previews
+project its own panel with subject artwork, project initials, an accent strip,
+progress and a direct link to the project. Each panel previews
 up to three unfinished tasks, prioritizing today's study day and showing newer
 tasks first within that day. Each Home project and project detail has an inline
 entry. It saves through Tasks Hub with the current study day and the project ID

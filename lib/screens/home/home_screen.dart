@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../data/subjects_metadata.dart';
-
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
@@ -778,6 +776,7 @@ class HomeProjectsCard extends ConsumerWidget {
     final hub = ref.watch(tasksHubProvider);
     final state = hub.valueOrNull;
     final projects = state?.activeProjects ?? const <TaskProject>[];
+    final accents = _projectAccents(projects);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -823,19 +822,67 @@ class HomeProjectsCard extends ConsumerWidget {
           for (final project in projects)
             Padding(
               key: ValueKey(project.id),
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _HomeProjectPanel(project: project, state: state),
+              padding: const EdgeInsets.only(bottom: 18),
+              child: _HomeProjectPanel(
+                project: project,
+                state: state,
+                accent: accents[project.id]!,
+              ),
             ),
       ],
     );
+  }
+
+  // Assign colors in creation order so reordering the cards preserves their accents.
+  Map<String, Color> _projectAccents(List<TaskProject> projects) {
+    const palette = [
+      Color(0xFF2679A6),
+      Color(0xFF99528B),
+      Color(0xFF27806B),
+      Color(0xFFB45E30),
+      Color(0xFF695FC2),
+      Color(0xFF9C4557),
+      Color(0xFF627C38),
+      Color(0xFF976A20),
+    ];
+    final ordered = [...projects]..sort((first, second) {
+        final date = first.createdAt.compareTo(second.createdAt);
+        return date == 0 ? first.id.compareTo(second.id) : date;
+      });
+    final used = <Color>{};
+    final accents = <String, Color>{};
+    for (final project in ordered) {
+      final hex = project.colorHex.replaceFirst('#', '');
+      final rgb = hex.length == 6 ? int.tryParse(hex, radix: 16) : null;
+      final preferred =
+          rgb == null || rgb == 0x6b7280 ? null : Color(0xff000000 | rgb);
+      var index = project.id.codeUnits
+          .fold(0, (hash, unit) => (31 * hash + unit) % palette.length);
+      final initial = index;
+      while (used.contains(palette[index])) {
+        index = (index + 1) % palette.length;
+        if (index == initial) break;
+      }
+      final accent = preferred != null && !used.contains(preferred)
+          ? preferred
+          : palette[index];
+      used.add(accent);
+      accents[project.id] = accent;
+    }
+    return accents;
   }
 }
 
 class _HomeProjectPanel extends ConsumerWidget {
   final TaskProject project;
   final TasksHubState state;
+  final Color accent;
 
-  const _HomeProjectPanel({required this.project, required this.state});
+  const _HomeProjectPanel({
+    required this.project,
+    required this.state,
+    required this.accent,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -853,13 +900,13 @@ class _HomeProjectPanel extends ConsumerWidget {
     final title = project.displayName;
     final subjectId = project.subjectId;
     final subjectName = project.subjectName?.trim();
-    final projectColor =
-        int.tryParse(project.colorHex.replaceFirst('#', ''), radix: 16);
-    final accent = subjectId != null && subjectId != 'general'
-        ? subjectMeta(subjectId).accent
-        : projectColor == null
-            ? AppTheme.accentPrimary
-            : Color(0xff000000 | (projectColor & 0xffffff));
+    final initials = title
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((word) => word.characters.first.toUpperCase())
+        .join();
+    final monogramInk =
+        accent.computeLuminance() > .179 ? Colors.black : Colors.white;
     final surface = TasksTheme.surface;
     final tinted = Color.alphaBlend(accent.withValues(alpha: .14), surface);
     final metadata = [
@@ -880,6 +927,7 @@ class _HomeProjectPanel extends ConsumerWidget {
         children: [
           Ink(
             decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: accent, width: 4)),
               gradient: LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
@@ -919,19 +967,44 @@ class _HomeProjectPanel extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          width: 50,
-                          height: 50,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(14),
+                        ExcludeSemantics(
+                          child: Stack(
+                            alignment: Alignment.bottomRight,
+                            children: [
+                              Container(
+                                width: 54,
+                                height: 54,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: .13),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child:
+                                    subjectId == null || subjectId == 'general'
+                                        ? Icon(Icons.folder_open_rounded,
+                                            color: accent, size: 26)
+                                        : SubjectSketchIcon(
+                                            subjectId: subjectId, size: 33),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 5, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: const BorderRadius.only(
+                                    topLeft: Radius.circular(7),
+                                    bottomRight: Radius.circular(10),
+                                  ),
+                                ),
+                                child: Text(initials,
+                                    style: TextStyle(
+                                      color: monogramInk,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    )),
+                              ),
+                            ],
                           ),
-                          child: subjectId == null || subjectId == 'general'
-                              ? Icon(Icons.folder_open_rounded,
-                                  color: accent, size: 26)
-                              : SubjectSketchIcon(
-                                  subjectId: subjectId, size: 33),
                         ),
                         const SizedBox(width: 6),
                         Icon(Icons.chevron_right_rounded,
