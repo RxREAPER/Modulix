@@ -2,6 +2,13 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-246] Home clock recovery and Tasks day view
+- The Home clock snaps on return from navigation or background and animates only consecutive seconds. It follows the device time format and reduced-motion preference.
+- Tasks Hub uses uniform row insets, shows current-day completions beneath open work, and groups future work under Upcoming. Completed history stays available.
+- The Home project preview regression checks a three-task limit with today's work first.
+- Changed files: `lib/widgets/study_desk_clock.dart`, `lib/screens/tasks/tasks_hub_screen.dart`, `lib/widgets/tasks/inline_task_entry.dart`, and widget tests.
+- Scoped analysis and 31 targeted tests passed. Phone disconnected during Flutter attach. Device verification and APK inclusion pending.
+
 ### [CKPT-245] Restore Tasks entry and share project typography
 - Restored inline task entry on Today, Tomorrow and This week in the Tasks Hub. Tomorrow schedules for the next study day.
 - Home, Projects and project detail share a project header with upright titles, quieter metadata, matching accents and initials.

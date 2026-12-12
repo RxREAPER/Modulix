@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/task_item.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/errors/app_error_state_view.dart';
@@ -24,9 +27,49 @@ class TasksHubScreen extends ConsumerStatefulWidget {
   ConsumerState<TasksHubScreen> createState() => _TasksHubScreenState();
 }
 
-class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
-  // 0: Today, 1: Tomorrow, 2: This Week, 3: 7-Day Log
-  int _selectedTab = 0;
+class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
+    with WidgetsBindingObserver {
+  bool _showCompleted = false;
+  Timer? _dayBoundary;
+  int? _dayStartHour;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _watchStudyDay(int dayStartHour) {
+    _dayStartHour = dayStartHour;
+    _dayBoundary?.cancel();
+    final now = DateTime.now();
+    final studyDay = MetricsService.studyDayDate(dayStartHour, now);
+    final next =
+        DateTime(studyDay.year, studyDay.month, studyDay.day + 1, dayStartHour);
+    final delay =
+        next.isAfter(now) ? next.difference(now) : const Duration(minutes: 1);
+    _dayBoundary = Timer(delay, () {
+      if (!mounted) return;
+      setState(() {});
+      _watchStudyDay(dayStartHour);
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final hour = _dayStartHour;
+    if (state == AppLifecycleState.resumed && hour != null) {
+      setState(() {});
+      _watchStudyDay(hour);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _dayBoundary?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,14 +102,17 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               ],
             ),
             data: (state) {
+              if (_dayStartHour != state.dayStartHour) {
+                _watchStudyDay(state.dayStartHour);
+              }
               return Column(
                 children: [
                   _buildHeader(context, isDark),
-                  _buildHorizonPillBar(state, isDark),
+                  _buildViewBar(state),
                   Expanded(
-                    child: _selectedTab == 3
+                    child: _showCompleted
                         ? _build7DayLogTab(state, isDark)
-                        : _buildHorizonTasksTab(state, isDark),
+                        : _buildTasksList(state, isDark),
                   ),
                 ],
               );
@@ -151,40 +197,24 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     );
   }
 
-  Widget _buildHorizonPillBar(TasksHubState state, bool isDark) {
-    const labels = ['Today', 'Tomorrow', 'This week', 'Completed'];
+  Widget _buildViewBar(TasksHubState state) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Row(
         children: [
-          PopupMenuButton<int>(
-            tooltip: 'Choose task view',
-            initialValue: _selectedTab,
-            onSelected: (value) => setState(() => _selectedTab = value),
-            itemBuilder: (context) => [
-              for (var index = 0; index < 3; index++)
-                PopupMenuItem(value: index, child: Text(labels[index])),
-            ],
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(labels[_selectedTab], style: TasksTheme.headlineMedium),
-                const SizedBox(width: 6),
-                Icon(Icons.keyboard_arrow_down_rounded,
-                    color: TasksTheme.textSecondary),
-              ],
-            ),
-          ),
-          const Spacer(),
+          Expanded(
+              child: Text(
+            _showCompleted ? 'Completed' : 'Today',
+            style: TasksTheme.headlineMedium,
+          )),
           TextButton.icon(
-            onPressed: () =>
-                setState(() => _selectedTab = _selectedTab == 3 ? 0 : 3),
+            onPressed: () => setState(() => _showCompleted = !_showCompleted),
             icon: Icon(
-                _selectedTab == 3
+                _showCompleted
                     ? Icons.today_outlined
                     : Icons.check_circle_outline,
                 size: 18),
-            label: Text(_selectedTab == 3
+            label: Text(_showCompleted
                 ? 'Today'
                 : 'Completed (${state.completedPast7Days.length})'),
           ),
@@ -193,108 +223,73 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     );
   }
 
-  Widget _buildHorizonTasksTab(TasksHubState state, bool isDark) {
-    List<TaskItem> tasks;
-    String horizonTitle;
-
-    switch (_selectedTab) {
-      case 1:
-        tasks = state.tomorrowTasks;
-        horizonTitle = 'Tomorrow';
-        break;
-      case 2:
-        tasks = state.thisWeekTasks;
-        horizonTitle = 'This Week';
-        break;
-      case 0:
-      default:
-        tasks = state.todayTasks;
-        horizonTitle = 'Today';
-        break;
-    }
-
-    final overdueTasks = _selectedTab == 0 ? state.overdueTasks : <TaskItem>[];
+  Widget _buildTasksList(TasksHubState state, bool isDark) {
+    final tasks = state.todayTasks;
+    final overdue = state.overdueTasks;
+    final completed = state.todayCompletedLog;
+    final todayIds = tasks.map((task) => task.id).toSet();
+    final upcoming = state.thisWeekTasks
+        .where((task) => !todayIds.contains(task.id))
+        .toList();
 
     return CustomScrollView(
+      key: const PageStorageKey('tasks-today'),
       physics: const BouncingScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-            child: InlineTaskEntry(
-              key: ValueKey(_selectedTab),
-              studyDayOffset: _selectedTab == 1 ? 1 : 0,
-            ),
+            padding: EdgeInsets.fromLTRB(16, 2, 16, 10),
+            child: InlineTaskEntry(),
           ),
         ),
-        if (overdueTasks.isNotEmpty) ...[
+        if (overdue.isNotEmpty)
+          _taskSection('Overdue', overdue, state, isDark, isOverdue: true),
+        if (tasks.isNotEmpty) _taskSection('To do', tasks, state, isDark),
+        if (completed.isNotEmpty)
+          _taskSection('Completed today', completed, state, isDark),
+        if (upcoming.isNotEmpty)
+          _taskSection('Upcoming', upcoming, state, isDark, showDueDate: true),
+        if (tasks.isEmpty &&
+            overdue.isEmpty &&
+            completed.isEmpty &&
+            upcoming.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _buildEmptyState('Today', isDark),
+          ),
+      ],
+    );
+  }
+
+  Widget _taskSection(
+      String title, List<TaskItem> tasks, TasksHubState state, bool isDark,
+      {bool isOverdue = false, bool showDueDate = false}) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      sliver: SliverMainAxisGroup(
+        slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444)
-                      .withValues(alpha: isDark ? 0.15 : 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      size: 18,
-                      color: Color(0xFFEF4444),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${overdueTasks.length} overdue ${overdueTasks.length == 1 ? "task" : "tasks"} need attention',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFEF4444),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(title,
+                  style: TasksTheme.bodySmall.copyWith(
+                    color: AppTheme.inkForeground,
+                    fontWeight: FontWeight.w700,
+                  )),
             ),
           ),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final task = overdueTasks[index];
-                return _buildTaskCard(task, state, isDark, isOverdue: true);
-              },
-              childCount: overdueTasks.length,
+          SliverList.builder(
+            itemCount: tasks.length,
+            itemBuilder: (context, index) => _buildTaskCard(
+              tasks[index],
+              state,
+              isDark,
+              isOverdue: isOverdue,
+              showDueDate: showDueDate,
             ),
           ),
         ],
-        if (tasks.isEmpty && overdueTasks.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: _buildEmptyState(horizonTitle, isDark),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final task = tasks[index];
-                  return _buildTaskCard(task, state, isDark);
-                },
-                childCount: tasks.length,
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 
@@ -303,6 +298,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     TasksHubState state,
     bool isDark, {
     bool isOverdue = false,
+    bool showDueDate = false,
   }) {
     final project =
         task.projectId != null ? state.projectById(task.projectId!) : null;
@@ -423,73 +419,27 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                         height: 1.25,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (project != null) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : AppTheme.parchmentSurface,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.10)
-                                    : AppTheme.borderLight,
-                                width: 0.5,
-                              ),
-                            ),
-                            child: Text(
-                              project.name,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                color: isDark
-                                    ? const Color(0xFFCBD5E1)
-                                    : AppTheme.inkForeground,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        if (task.estimatedMinutes != null &&
-                            task.estimatedMinutes! > 0) ...[
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 11,
-                            color: isDark
-                                ? const Color(0xFF94A3B8)
-                                : AppTheme.mutedText,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${task.estimatedMinutes}m',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? const Color(0xFF94A3B8)
-                                  : AppTheme.mutedText,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        if (isOverdue) ...[
-                          const Text(
-                            'Overdue',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFEF4444),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    if (project != null ||
+                        (task.estimatedMinutes ?? 0) > 0 ||
+                        showDueDate)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          children: [
+                            if (project != null)
+                              Text(project.displayName,
+                                  style: TasksTheme.bodySmall),
+                            if ((task.estimatedMinutes ?? 0) > 0)
+                              Text('${task.estimatedMinutes}m',
+                                  style: TasksTheme.bodySmall),
+                            if (showDueDate && task.dueDate != null)
+                              Text(DateFormat.MMMd().format(task.dueDate!),
+                                  style: TasksTheme.bodySmall),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -497,28 +447,29 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             const SizedBox(width: 8),
 
             // Play focus launcher button
-            ApplePressable(
-              onTap: () => TaskTimerLauncher.launch(context, ref, task),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                      : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppTheme.accentPrimary.withValues(alpha: 0.3),
-                    width: 0.8,
+            if (!task.isCompleted)
+              ApplePressable(
+                onTap: () => TaskTimerLauncher.launch(context, ref, task),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppTheme.accentPrimary.withValues(alpha: 0.22)
+                        : AppTheme.accentPrimary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppTheme.accentPrimary.withValues(alpha: 0.3),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    size: 19,
+                    color: AppTheme.accentPrimary,
                   ),
                 ),
-                child: Icon(
-                  Icons.play_arrow_rounded,
-                  size: 19,
-                  color: AppTheme.accentPrimary,
-                ),
               ),
-            ),
           ],
         ),
       ),

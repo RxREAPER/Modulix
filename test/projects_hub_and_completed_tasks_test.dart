@@ -54,6 +54,13 @@ void main() {
     final tasks = [
       TaskItem(id: 'solo', title: 'Solo task', dueDate: today, createdAt: now, updatedAt: now),
       TaskItem(id: 'renal', title: 'Renal task', projectId: 'Renal', dueDate: today, createdAt: now, updatedAt: now),
+      for (var index = 1; index <= 3; index++)
+        TaskItem(id: 'future-$index', title: 'Renal follow-up $index', projectId: 'Renal',
+          dueDate: DateUtils.addDaysToDate(today, index), priority: TaskItemPriority.values[index - 1],
+          createdAt: now, updatedAt: now),
+      TaskItem(id: 'complete', title: 'Completed renal task', projectId: 'Renal',
+        dueDate: today, isCompleted: true, completedAt: now, createdAt: now, updatedAt: now),
+
     ];
     final notifier = _MockTasksHubNotifier(TasksHubState(projects: projects, tasks: tasks));
     await tester.pumpWidget(ProviderScope(
@@ -74,6 +81,12 @@ void main() {
     expect(find.descendant(of: todayCard, matching: find.text('Solo task')), findsOneWidget);
     expect(find.descendant(of: todayCard, matching: find.text('Renal task')), findsNothing);
     expect(find.descendant(of: projectCard, matching: find.text('Renal task')), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Renal task')).dy,
+        lessThan(tester.getTopLeft(find.text('Renal follow-up 1')).dy));
+    expect(find.text('Renal follow-up 2'), findsOneWidget);
+    expect(find.text('Renal follow-up 3'), findsNothing);
+    expect(find.text('Completed renal task'), findsNothing);
+
     expect(find.text('Add task to Archived'), findsNothing);
 
     final add = find.text('Add task to Neurology');
@@ -86,27 +99,44 @@ void main() {
     expect(notifier.addedTasks.single.projectId, 'Neurology');
   });
 
-  testWidgets('Tasks Hub creates a standalone task under Tomorrow', (tester) async {
-    final notifier = _MockTasksHubNotifier(const TasksHubState(dayStartHour: 6));
+  testWidgets('Tasks Hub shows completed today below open tasks and keeps its history', (tester) async {
+    final now = DateTime.now();
+    final day = MetricsService.studyDayDate(6, now);
+    final tasks = [
+      TaskItem(id: 'due', title: 'Review notes', dueDate: day, createdAt: now, updatedAt: now),
+      TaskItem(id: 'old', title: 'Old open task', dueDate: day.subtract(const Duration(days: 1)), createdAt: now, updatedAt: now),
+      TaskItem(id: 'done', title: 'Finished today', isCompleted: true, completedAt: now, createdAt: now, updatedAt: now),
+      TaskItem(id: 'history', title: 'Finished yesterday', isCompleted: true,
+        completedAt: now.subtract(const Duration(days: 1)), createdAt: now, updatedAt: now),
+      TaskItem(id: 'planned', title: 'Read tomorrow', dueDate: DateUtils.addDaysToDate(day, 1), createdAt: now, updatedAt: now),
+    ];
+    final notifier = _MockTasksHubNotifier(TasksHubState(dayStartHour: 6, tasks: tasks));
     await tester.pumpWidget(ProviderScope(
       overrides: [tasksHubProvider.overrideWith(() => notifier)],
       child: const MaterialApp(home: TasksHubScreen()),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Add task'), findsOneWidget);
-    await tester.tap(find.text('Today'));
+    expect(find.byTooltip('Choose task view'), findsNothing);
+    final openTask = find.byKey(const ValueKey('due'));
+    final overdueTask = find.byKey(const ValueKey('old'));
+    expect(tester.getSize(openTask), tester.getSize(overdueTask));
+    expect(tester.getTopLeft(find.text('Finished today')).dy,
+        greaterThan(tester.getTopLeft(find.text('Review notes')).dy));
+    expect(find.text('Finished yesterday'), findsNothing);
+    expect(find.text('Upcoming'), findsOneWidget);
+    await tester.tap(find.text('Completed (2)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tomorrow'));
+    expect(find.text('Finished yesterday'), findsOneWidget);
+    await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add task'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Review ECGs');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-
     final task = notifier.addedTasks.single;
     expect(task.projectId, isNull);
-    expect(task.isDueTomorrow(6), isTrue);
+    expect(task.isDueToday(6), isTrue);
   });
 
   testWidgets('inline task inherits its project and appears in Today', (tester) async {

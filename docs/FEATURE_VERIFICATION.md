@@ -1,3 +1,15 @@
+# CKPT-246 Home clock and Tasks day view
+
+Scoped analysis and 31 targeted tests passed. Clock widget tests check long
+navigation gaps, background/resume, minute wrap, reduced motion, 24-hour time
+and a narrow layout with large text. Startup tests render Home through the app
+router. Task widget tests check matching overdue and open row dimensions,
+current-day completions, history, and the three-task project preview with today
+first. The phone disconnected during Flutter attach. Device verification remains
+pending.
+
+---
+
 # CKPT-245 Tasks entry and project identity
 
 Eleven task, project and workflow tests passed. The Tasks Hub test verified that

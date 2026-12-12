@@ -25,8 +25,11 @@ placement belong to `services/tour/` and `widgets/tour/`.
 - Use `AppStateNotifier` for settings/profile mutations; its save queue and
   targeted cloud mutations avoid overlapping writes and redundant uploads.
 - Home summaries must derive from TasksHubState, not maintain a second task list.
-- Study clock (`widgets/study_desk_clock.dart`) stops ticking in the background;
-  time and task rollover use the configured study-day boundary.
+- The Home clock (`widgets/study_desk_clock.dart`) pauses offstage and in the
+  background. On return it snaps to the current wall time. The marker animates
+  one second at a time, including the minute boundary, and respects reduced
+  motion and the device's 24-hour setting. Task rollover follows the configured
+  study-day boundary.
 - Router extras are contracts: timer binding must distinguish curriculum units,
   daily tasks and SQLite task IDs. Preserve unknown/deleted-project fallbacks.
 - Preserve existing typography, subject sketches and theme tokens. Tour cards

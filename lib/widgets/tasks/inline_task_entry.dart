@@ -9,14 +9,12 @@ import '../../theme/app_theme.dart';
 class InlineTaskEntry extends ConsumerStatefulWidget {
   final String? projectId;
   final String? projectName;
-  final int studyDayOffset;
   final ValueChanged<TaskItem>? onSaved;
 
   const InlineTaskEntry({
     super.key,
     this.projectId,
     this.projectName,
-    this.studyDayOffset = 0,
     this.onSaved,
   });
 
@@ -51,10 +49,7 @@ class _InlineTaskEntryState extends ConsumerState<InlineTaskEntry> {
     }
     final task = TasksHubNotifier.buildNewTask(
       title: title,
-      dueDate: DateUtils.addDaysToDate(
-        MetricsService.studyDayDate(hub.dayStartHour),
-        widget.studyDayOffset,
-      ),
+      dueDate: MetricsService.studyDayDate(hub.dayStartHour),
       projectId: projectId,
     );
     setState(() {

@@ -8,10 +8,12 @@ import '../theme/app_theme.dart';
 
 class StudyDeskClock extends StatefulWidget {
   final String? doctorName;
+  final DateTime Function()? now;
 
   const StudyDeskClock({
     super.key,
     this.doctorName,
+    this.now,
   });
 
   @override
@@ -19,66 +21,114 @@ class StudyDeskClock extends StatefulWidget {
 }
 
 class _StudyDeskClockState extends State<StudyDeskClock>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late final _orbit = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+    value: 1,
+  );
   late DateTime _time;
+  late double _from;
+  late double _to;
   Timer? _timer;
+  bool _visible = false;
+  bool _foreground = true;
+  bool _reduceMotion = false;
+
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _time = DateTime.now();
-    _startTimer();
+    final binding = WidgetsBinding.instance;
+    binding.addObserver(this);
+    _foreground = binding.lifecycleState == null ||
+        binding.lifecycleState == AppLifecycleState.resumed;
+    _time = _now();
+    _from = _to = _time.second.toDouble();
   }
 
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {
-          _time = DateTime.now();
-        });
-      }
-    });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final visible =
+        TickerMode.valuesOf(context).enabled && (ModalRoute.isCurrentOf(context) ?? true);
+    if (_visible != visible) {
+      _visible = visible;
+      _syncClock();
+    } else if (_reduceMotion) {
+      _orbit.value = 1;
+    }
   }
 
-  void _stopTimer() {
+  void _syncClock() {
     _timer?.cancel();
     _timer = null;
+    _orbit.value = 1;
+    if (!_foreground || !_visible) return;
+    _time = _now();
+    _from = _to = _time.second.toDouble();
+    _scheduleTick();
+  }
+
+  void _scheduleTick() {
+    // Keep the display aligned to wall-clock second boundaries after resume.
+    _timer = Timer(Duration(milliseconds: 1000 - _now().millisecond), _tick);
+  }
+
+  void _tick() {
+    final now = _now();
+    final consecutive = now.millisecondsSinceEpoch ~/ 1000 ==
+        _time.millisecondsSinceEpoch ~/ 1000 + 1;
+    final animate =
+        consecutive && !_reduceMotion && now.second == (_time.second + 1) % 60;
+    setState(() {
+      _from = animate ? _time.second.toDouble() : now.second.toDouble();
+      _to = animate ? _from + 1 : _from;
+      _time = now;
+    });
+    if (animate) {
+      _orbit.forward(from: 0);
+    } else {
+      _orbit.value = 1;
+    }
+    _scheduleTick();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      // Eliminate background CPU wakeups and conserve battery
-      _stopTimer();
-    } else if (state == AppLifecycleState.resumed) {
-      if (mounted) {
-        setState(() {
-          _time = DateTime.now();
-        });
-      }
-      _startTimer();
-    }
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground == foreground) return;
+    setState(() {
+      _foreground = foreground;
+      _syncClock();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _stopTimer();
+    _timer?.cancel();
+    _orbit.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final time = DateFormat('h:mm').format(_time);
-    final period = DateFormat('a').format(_time);
+    final use24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
+    final time = use24Hour
+        ? MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(_time),
+            alwaysUse24HourFormat: true,
+          )
+        : DateFormat('h:mm').format(_time);
+    final period = use24Hour ? '' : DateFormat('a').format(_time);
     final date = DateFormat('EEEE, d MMMM').format(_time);
     final accent = AppTheme.accentPrimary;
     return Semantics(
       key: TourTargetRegistry.keyFor(TourTargetId.studyDeskClockTarget),
-      label: '$time $period, $date',
+      label: period.isEmpty ? '$time, $date' : '$time $period, $date',
       excludeSemantics: true,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -110,10 +160,11 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                   fontSize: 52,
                                   letterSpacing: -2,
                                   fontWeight: FontWeight.w500)),
-                          TextSpan(
-                              text: '  $period',
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          if (period.isNotEmpty)
+                            TextSpan(
+                                text: '  $period',
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w600)),
                         ]),
                         style: TextStyle(
                             color: AppTheme.inkForeground,
@@ -122,16 +173,19 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                             ]))),
               ])),
           const SizedBox(width: 12),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: _time.millisecondsSinceEpoch / 1000),
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 800),
-            curve: Curves.easeInOut,
-            builder: (_, seconds, __) => CustomPaint(
-                size: const Size.square(72),
-                painter:
-                    _OrbitDial(seconds, _time, accent, AppTheme.inkForeground)),
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _orbit,
+              builder: (context, child) {
+                final turn = Curves.easeInOut.transform(_orbit.value);
+                final seconds = ui.lerpDouble(_from, _to, turn)!;
+                return CustomPaint(
+                  size: const Size.square(72),
+                  painter: _OrbitDial(
+                      seconds, _time, accent, AppTheme.inkForeground),
+                );
+              },
+            ),
           ),
         ]),
       ),
@@ -175,7 +229,7 @@ class _OrbitDial extends CustomPainter {
           ..strokeWidth = 3);
     canvas.drawLine(center, point(time.minute / 60, 21), pen..strokeWidth = 2);
     canvas.drawCircle(
-        point(seconds / 60, 33),
+        point((seconds % 60) / 60, 33),
         4,
         pen
           ..style = PaintingStyle.fill
@@ -185,7 +239,8 @@ class _OrbitDial extends CustomPainter {
   @override
   bool shouldRepaint(_OrbitDial old) =>
       seconds != old.seconds ||
-      time != old.time ||
+      time.hour != old.time.hour ||
+      time.minute != old.time.minute ||
       accent != old.accent ||
       ink != old.ink;
 }
