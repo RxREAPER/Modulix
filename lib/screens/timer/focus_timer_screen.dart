@@ -1038,6 +1038,12 @@ class _SessionConfigSheet extends ConsumerWidget {
     final line = AppTheme.borderLight;
 
     void chooseTarget() {
+      if (timer.sessionActive || timer.isRunning || timer.isAutoBreak) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Finish your current session before choosing another task.'),
+        ));
+        return;
+      }
       Navigator.pop(context);
       if (!parentContext.mounted) return;
       TaskPickerSheet.show(parentContext, theme: timer.theme, onSelect: (task) {

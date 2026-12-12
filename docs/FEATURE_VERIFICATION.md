@@ -1,3 +1,12 @@
+# CKPT-238 Task composer and focus target
+
+Scoped analysis and 11 existing project, task editing and focus attribution tests
+passed. The composer and target picker opened on the Oppo after hot reload. The
+compact final composer opened with no date controls. Creating a real task and
+finishing a timer session were not performed on the user's device. APK pending.
+
+---
+
 # CKPT-237 Task and focus connections
 
 Scoped analysis passed. Twelve existing task, project workflow and focus attribution

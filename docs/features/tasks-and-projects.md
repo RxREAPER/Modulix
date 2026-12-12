@@ -48,3 +48,7 @@ to validate ownership takeover and cross-device convergence end to end.
 Home's Today card and the Today task page display the linked project's display
 name beneath the task. The timer picker offers search across Today and all
 unfinished standalone or active-project tasks, retaining the task ID for logs.
+
+The compact task composer keeps project selection visible and preserves stored
+dates and priorities when editing. New tasks created within or assigned to a
+project default to the current study day when no date was supplied.

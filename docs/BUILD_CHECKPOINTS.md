@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-238] Task composer and focus target
+- Rebuilt the task composer as a compact card with project selection and no date or priority controls. New project tasks default to the current study day; editing preserves existing dates and priorities.
+- Rebuilt the Focus target list in the Tasks visual style and guarded target changes during an active session.
+- Scoped analysis and 11 task, project and focus tests passed. Hot reloaded on the Oppo; composer and target picker opened. APK inclusion pending.
+
 ### [CKPT-237] Task and focus connections
 - Home and Today display the linked project's display name. The timer target picker searches Today and all unfinished tasks, including standalone tasks, and keeps task IDs for focus attribution.
 - Scoped analysis and 12 task, project and focus tests passed. Device verification and APK build pending.
