@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-240] Remove task composer
+- Removed the task composer, creation and editing entry points from Home, Tasks, Projects and project review. Existing task records and focus actions are retained.
+- Scoped analysis and eight task/project tests passed. Hot reloaded; APK inclusion pending.
+
 ### [CKPT-239] Remove task project selector
 - Removed the project selection row and pop-up from the task composer. Existing project associations and project-context task creation are preserved.
 - Scoped analysis and eight widget tests passed. Hot reloaded; APK inclusion pending.

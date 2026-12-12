@@ -327,7 +327,7 @@ class LearnTheAppSheet extends StatelessWidget {
                       'Organize your study tasks on their own or group them into projects.',
                   diagramWidget: null,
                   steps: const [
-                    'Open Tasks to see your scheduled work and add a task.',
+                    'Open Tasks to see your scheduled work.',
                     'Add a due date and choose a project when you want to group related work.',
                     'Check off tasks as you complete them.',
                     'Open Progress to review your tasks and project activity.',

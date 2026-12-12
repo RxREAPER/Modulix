@@ -9,7 +9,6 @@ import '../../providers/tasks_hub_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
-import '../../services/metrics_service.dart';
 import '../../widgets/study_desk_clock.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
@@ -26,7 +25,6 @@ import '../../models/task_project.dart';
 import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../providers/quick_start_provider.dart';
-import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -197,7 +195,6 @@ class HomeTasksCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final tasksState = ref.watch(tasksHubProvider).valueOrNull;
-    final today = MetricsService.studyDayDate(tasksState?.dayStartHour ?? 5);
     final timerState = ref.watch(focusTimerProvider);
     final isDark = AppTheme.current.isDark;
 
@@ -219,24 +216,7 @@ class HomeTasksCard extends ConsumerWidget {
     VoidCallback? tutorialComplete;
 
     if (hasTutorial) {
-      if (!quickStartState.hasSetTarget) {
-        tutorialTitle = 'Add your first task';
-        tutorialSubtitle = 'Getting started';
-        tutorialAction = () {
-          HapticFeedback.lightImpact();
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => TasksQuickAddSheet(initialDueDate: today),
-          );
-        };
-        tutorialComplete = () {
-          ref.read(quickStartProvider.notifier).completeNextPending();
-          ModulixToast.show(context,
-              title: 'Tutorial Target', message: 'Target task checked off');
-        };
-      } else if (!quickStartState.hasFocused) {
+      if (!quickStartState.hasFocused) {
         tutorialTitle = 'Start your first focus session';
         tutorialSubtitle = 'Tutorial · Tap to open timer';
         tutorialAction = () {
@@ -343,14 +323,6 @@ class HomeTasksCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Add task',
-                onPressed: () =>
-                    TasksQuickAddSheet.show(context, initialDueDate: today),
-                icon: const Icon(Icons.add_circle_outline_rounded),
-                color: AppTheme.accentPrimary,
-                visualDensity: VisualDensity.compact,
-              ),
               ApplePressable(
                 pressedScale: 0.92,
                 onTap: () => context.push('/tasks'),
@@ -396,54 +368,11 @@ class HomeTasksCard extends ConsumerWidget {
 
           // Active Tasks List Area (with organic tutorial quest integrated as a temporary task)
           if (allTasks.isEmpty && !hasTutorial)
-            ApplePressable(
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => TasksQuickAddSheet(initialDueDate: today),
-              ),
-              child: Container(
-                key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.04)
-                      : Colors.black.withValues(alpha: 0.025),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.05),
-                    width: 0.75,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 15,
-                      color: isDark
-                          ? const Color(0xFF38BDF8)
-                          : AppTheme.accentPrimary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Add a task',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : AppTheme.mutedText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            Padding(
+              key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text('No tasks today',
+                  style: TextStyle(color: AppTheme.mutedText)),
             )
           else ...[
             if (hasTutorial && tutorialTitle != null)
@@ -702,7 +631,6 @@ class HomeTasksCard extends ConsumerWidget {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => TasksQuickAddSheet.show(context, task: task),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

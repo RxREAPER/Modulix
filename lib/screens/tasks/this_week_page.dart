@@ -5,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/task_row.dart';
-import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
@@ -37,18 +35,6 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
     }
   }
 
-  void _showQuickAdd(int dayStartHour) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TasksQuickAddSheet(
-        initialDueDate: MetricsService.studyDayDate(dayStartHour)
-            .add(const Duration(days: 2)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(tasksHubProvider);
@@ -68,7 +54,8 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                 Expanded(
                   child: tasksAsync.when(
                     loading: () => Center(
-                      child: CircularProgressIndicator(color: AppTheme.accentPrimary),
+                      child: CircularProgressIndicator(
+                          color: AppTheme.accentPrimary),
                     ),
                     error: (err, _) => Center(
                       child: Text(
@@ -79,7 +66,9 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                     data: (state) {
                       final activeTasks = state.thisWeekTasks;
                       final completedTasks = state.thisWeekCompletedTasks;
-                      final projectMap = {for (final p in state.projects) p.id: p.name};
+                      final projectMap = {
+                        for (final p in state.projects) p.id: p.name
+                      };
 
                       if (activeTasks.isEmpty && completedTasks.isEmpty) {
                         return _buildEmptyState(isDark, dayStartHour);
@@ -89,27 +78,34 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                         physics: const BouncingScrollPhysics(),
                         slivers: [
                           if (activeTasks.isNotEmpty) ...[
-                            _buildSectionHeader('PLANNED THIS WEEK (${activeTasks.length})', isDark),
+                            _buildSectionHeader(
+                                'PLANNED THIS WEEK (${activeTasks.length})',
+                                isDark),
                             SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
                                 delegate: SliverChildBuilderDelegate(
                                   (context, index) {
                                     final task = activeTasks[index];
-                                    final isAnimating = _animatingTaskIds.contains(task.id);
+                                    final isAnimating =
+                                        _animatingTaskIds.contains(task.id);
 
                                     return TweenAnimationBuilder<double>(
                                       key: ValueKey(task.id),
-                                      duration: const Duration(milliseconds: 260),
+                                      duration:
+                                          const Duration(milliseconds: 260),
                                       tween: Tween<double>(
                                         begin: 0.0,
                                         end: isAnimating ? 1.0 : 0.0,
                                       ),
                                       builder: (context, value, child) {
                                         return Transform.translate(
-                                          offset: Offset(value * 30.0, value * 15.0),
+                                          offset: Offset(
+                                              value * 30.0, value * 15.0),
                                           child: Opacity(
-                                            opacity: (1.0 - value * 0.6).clamp(0.0, 1.0),
+                                            opacity: (1.0 - value * 0.6)
+                                                .clamp(0.0, 1.0),
                                             child: child,
                                           ),
                                         );
@@ -123,7 +119,8 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                                             : null,
                                         isDark: isDark,
                                         onToggle: () => _handleToggle(task.id),
-                                        onPlay: () => TaskTimerLauncher.launch(context, ref, task),
+                                        onPlay: () => TaskTimerLauncher.launch(
+                                            context, ref, task),
                                       ),
                                     );
                                   },
@@ -132,11 +129,12 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                               ),
                             ),
                           ],
-
                           if (completedTasks.isNotEmpty) ...[
-                            _buildSectionHeader('COMPLETED (${completedTasks.length})', isDark),
+                            _buildSectionHeader(
+                                'COMPLETED (${completedTasks.length})', isDark),
                             SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList(
                                 delegate: SliverChildBuilderDelegate(
                                   (context, index) {
@@ -157,7 +155,6 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                               ),
                             ),
                           ],
-
                           const SliverToBoxAdapter(
                             child: SizedBox(height: 80),
                           ),
@@ -210,7 +207,8 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 16,
-                color: isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
+                color:
+                    isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
               ),
             ),
           ),
@@ -235,45 +233,11 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                    color:
+                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                 ),
               ],
-            ),
-          ),
-          ApplePressable(
-            onTap: () => _showQuickAdd(dayStartHour),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                    : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: AppTheme.accentPrimary.withValues(alpha: 0.3),
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.add_rounded,
-                    size: 17,
-                    color: AppTheme.accentPrimary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Add',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accentPrimary,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],
@@ -290,7 +254,9 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
           color: TasksTheme.surface,
           borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : AppTheme.borderLight,
             width: 0.8,
           ),
           boxShadow: [
@@ -308,10 +274,14 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.06) : AppTheme.parchmentSurface,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : AppTheme.parchmentSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppTheme.borderLight,
                   width: 0.8,
                 ),
               ),
@@ -342,31 +312,6 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
               ),
             ),
             const SizedBox(height: 18),
-            ApplePressable(
-              onTap: () => _showQuickAdd(dayStartHour),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentPrimary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                    SizedBox(width: 6),
-                    Text(
-                      'Plan for week',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -432,7 +377,9 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
           color: TasksTheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : AppTheme.borderLight,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : AppTheme.borderLight,
             width: 0.8,
           ),
           boxShadow: [
@@ -448,7 +395,6 @@ class _ThisWeekPageState extends ConsumerState<ThisWeekPage> {
           projectTitle: projectTitle,
           onToggle: onToggle,
           onPlay: onPlay,
-          onTap: () => TasksQuickAddSheet.show(context, task: task),
         ),
       ),
     );

@@ -49,6 +49,6 @@ Home's Today card and the Today task page display the linked project's display
 name beneath the task. The timer picker offers search across Today and all
 unfinished standalone or active-project tasks, retaining the task ID for logs.
 
-The compact task composer preserves existing project associations, dates and
-priorities when editing. New tasks created within a project default to the
-current study day when no date was supplied. The project selector is removed.
+The task composer and its create/edit entry points have been removed pending a
+replacement. Existing task and project records remain available for review,
+completion and focus.

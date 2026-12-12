@@ -4,14 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/tasks/task_row.dart';
-import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
@@ -34,17 +32,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         setState(() => _animatingTaskIds.remove(taskId));
       }
     }
-  }
-
-  void _showQuickAdd(int dayStartHour) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TasksQuickAddSheet(
-        initialDueDate: MetricsService.studyDayDate(dayStartHour),
-      ),
-    );
   }
 
   @override
@@ -252,41 +239,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               ],
             ),
           ),
-          ApplePressable(
-            onTap: () => _showQuickAdd(dayStartHour),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                    : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: AppTheme.accentPrimary.withValues(alpha: 0.3),
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.add_rounded,
-                    size: 17,
-                    color: AppTheme.accentPrimary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Add',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accentPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -359,32 +311,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
               ),
             ),
             const SizedBox(height: 18),
-            ApplePressable(
-              onTap: () => _showQuickAdd(dayStartHour),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentPrimary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                    SizedBox(width: 6),
-                    Text(
-                      'Plan a target',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -468,7 +394,6 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           projectTitle: projectTitle,
           onToggle: onToggle,
           onPlay: onPlay,
-          onTap: () => TasksQuickAddSheet.show(context, task: task),
         ),
       ),
     );

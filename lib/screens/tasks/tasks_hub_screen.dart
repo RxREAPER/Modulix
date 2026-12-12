@@ -5,14 +5,12 @@ import 'package:intl/intl.dart';
 
 import '../../models/task_item.dart';
 import '../../providers/tasks_hub_provider.dart';
-import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
-import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
 /// Redesigned Tasks Hub Screen featuring the Modulix stationery aesthetic,
@@ -28,33 +26,6 @@ class TasksHubScreen extends ConsumerStatefulWidget {
 class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
   // 0: Today, 1: Tomorrow, 2: This Week, 3: 7-Day Log
   int _selectedTab = 0;
-
-  DateTime _targetDueDateForSelectedTab() {
-    final now = MetricsService.studyDayDate(
-      ref.read(tasksHubProvider).valueOrNull?.dayStartHour ?? 5,
-    );
-    switch (_selectedTab) {
-      case 1:
-        return now.add(const Duration(days: 1));
-      case 2:
-        return now.add(const Duration(days: 3));
-      case 0:
-      default:
-        return now;
-    }
-  }
-
-  void _openQuickAddModal() {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TasksQuickAddSheet(
-        initialDueDate: _targetDueDateForSelectedTab(),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +112,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 16,
-                color: isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
+                color:
+                    isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
               ),
             ),
           ),
@@ -166,45 +138,11 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                    color:
+                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                 ),
               ],
-            ),
-          ),
-          ApplePressable(
-            onTap: _openQuickAddModal,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                    : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppTheme.accentPrimary.withValues(alpha: 0.35),
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.add_rounded,
-                    size: 16,
-                    color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Add',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? AppTheme.accentPrimary : AppTheme.inkForeground,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],
@@ -231,15 +169,23 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               children: [
                 Text(labels[_selectedTab], style: TasksTheme.headlineMedium),
                 const SizedBox(width: 6),
-                Icon(Icons.keyboard_arrow_down_rounded, color: TasksTheme.textSecondary),
+                Icon(Icons.keyboard_arrow_down_rounded,
+                    color: TasksTheme.textSecondary),
               ],
             ),
           ),
           const Spacer(),
           TextButton.icon(
-            onPressed: () => setState(() => _selectedTab = _selectedTab == 3 ? 0 : 3),
-            icon: Icon(_selectedTab == 3 ? Icons.today_outlined : Icons.check_circle_outline, size: 18),
-            label: Text(_selectedTab == 3 ? 'Today' : 'Completed (${state.completedPast7Days.length})'),
+            onPressed: () =>
+                setState(() => _selectedTab = _selectedTab == 3 ? 0 : 3),
+            icon: Icon(
+                _selectedTab == 3
+                    ? Icons.today_outlined
+                    : Icons.check_circle_outline,
+                size: 18),
+            label: Text(_selectedTab == 3
+                ? 'Today'
+                : 'Completed (${state.completedPast7Days.length})'),
           ),
         ],
       ),
@@ -276,9 +222,11 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.15 : 0.08),
+                  color: const Color(0xFFEF4444)
+                      .withValues(alpha: isDark ? 0.15 : 0.08),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: const Color(0xFFEF4444).withValues(alpha: 0.3),
@@ -318,7 +266,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             ),
           ),
         ],
-
         if (tasks.isEmpty && overdueTasks.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -347,7 +294,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     bool isDark, {
     bool isOverdue = false,
   }) {
-    final project = task.projectId != null ? state.projectById(task.projectId!) : null;
+    final project =
+        task.projectId != null ? state.projectById(task.projectId!) : null;
 
     return Dismissible(
       key: ValueKey(task.id),
@@ -416,16 +364,23 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: task.isCompleted
-                        ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
-                        : (isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1)),
+                        ? (isDark
+                            ? const Color(0xFF34D399)
+                            : const Color(0xFF059669))
+                        : (isDark
+                            ? const Color(0xFF64748B)
+                            : const Color(0xFFCBD5E1)),
                     width: 1.6,
                   ),
                   color: task.isCompleted
-                      ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                      ? (isDark
+                          ? const Color(0xFF34D399)
+                          : const Color(0xFF059669))
                       : Colors.transparent,
                 ),
                 child: task.isCompleted
-                    ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                    ? const Icon(Icons.check_rounded,
+                        size: 16, color: Colors.white)
                     : null,
               ),
             ),
@@ -435,84 +390,97 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => TasksQuickAddSheet.show(context, task: task),
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    task.title,
-                    style: TextStyle(
-                            fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: task.isCompleted
-                          ? (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8))
-                          : (isDark ? Colors.white : AppTheme.inkForeground),
-                      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                      decorationColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                      height: 1.25,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      task.title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: task.isCompleted
+                            ? (isDark
+                                ? const Color(0xFF64748B)
+                                : const Color(0xFF94A3B8))
+                            : (isDark ? Colors.white : AppTheme.inkForeground),
+                        decoration: task.isCompleted
+                            ? TextDecoration.lineThrough
+                            : null,
+                        decorationColor: isDark
+                            ? const Color(0xFF64748B)
+                            : const Color(0xFF94A3B8),
+                        height: 1.25,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (project != null) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : AppTheme.parchmentSurface,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (project != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
                               color: isDark
-                                  ? Colors.white.withValues(alpha: 0.10)
-                                  : AppTheme.borderLight,
-                              width: 0.5,
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : AppTheme.parchmentSurface,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.10)
+                                    : AppTheme.borderLight,
+                                width: 0.5,
+                              ),
+                            ),
+                            child: Text(
+                              project.name,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: isDark
+                                    ? const Color(0xFFCBD5E1)
+                                    : AppTheme.inkForeground,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            project.name,
+                          const SizedBox(width: 6),
+                        ],
+                        if (task.estimatedMinutes != null &&
+                            task.estimatedMinutes! > 0) ...[
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 11,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : AppTheme.mutedText,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${task.estimatedMinutes}m',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : AppTheme.mutedText,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        if (isOverdue) ...[
+                          const Text(
+                            'Overdue',
                             style: TextStyle(
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFEF4444),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
+                        ],
                       ],
-                      if (task.estimatedMinutes != null && task.estimatedMinutes! > 0) ...[
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 11,
-                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          '${task.estimatedMinutes}m',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (isOverdue) ...[
-                        const Text(
-                          'Overdue',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFEF4444),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -592,7 +560,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 child: Icon(
                   Icons.check_circle_outline_rounded,
                   size: 28,
-                  color: isDark ? const Color(0xFF34D399) : const Color(0xFF059669),
+                  color: isDark
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFF059669),
                 ),
               ),
               const SizedBox(height: 16),
@@ -606,7 +576,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'No tasks due. Add a task to plan your study.',
+                'No tasks due.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -615,43 +585,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              ApplePressable(
-                onTap: _openQuickAddModal,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : AppTheme.parchmentSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : AppTheme.borderLight,
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add_rounded,
-                        size: 16,
-                        color: AppTheme.accentPrimary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Add a task for ${horizon.toLowerCase()}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.inkForeground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -663,7 +596,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
     final todayList = state.todayCompletedLog;
     final yesterdayList = state.yesterdayCompletedTasks;
     final olderList = state.olderCompletedTasks;
-    final totalCount = todayList.length + yesterdayList.length + olderList.length;
+    final totalCount =
+        todayList.length + yesterdayList.length + olderList.length;
 
     if (totalCount == 0) {
       return Center(
@@ -710,7 +644,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   child: Icon(
                     Icons.history_rounded,
                     size: 28,
-                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                    color: isDark
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFF94A3B8),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -729,7 +665,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                    color:
+                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
                   ),
                 ),
               ],
@@ -772,7 +709,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                       'Completed tasks are retained in this rolling 7-day log before permanent graduation.',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : AppTheme.mutedText,
                       ),
                     ),
                   ),
@@ -781,46 +720,46 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
             ),
           ),
         ),
-
         if (todayList.isNotEmpty) ...[
           _buildLogSectionHeader('Completed Today', todayList.length, isDark),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildCompletedCard(todayList[index], isDark),
+                (context, index) =>
+                    _buildCompletedCard(todayList[index], isDark),
                 childCount: todayList.length,
               ),
             ),
           ),
         ],
-
         if (yesterdayList.isNotEmpty) ...[
-          _buildLogSectionHeader('Completed Yesterday', yesterdayList.length, isDark),
+          _buildLogSectionHeader(
+              'Completed Yesterday', yesterdayList.length, isDark),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildCompletedCard(yesterdayList[index], isDark),
+                (context, index) =>
+                    _buildCompletedCard(yesterdayList[index], isDark),
                 childCount: yesterdayList.length,
               ),
             ),
           ),
         ],
-
         if (olderList.isNotEmpty) ...[
           _buildLogSectionHeader('Past 7 Days', olderList.length, isDark),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildCompletedCard(olderList[index], isDark),
+                (context, index) =>
+                    _buildCompletedCard(olderList[index], isDark),
                 childCount: olderList.length,
               ),
             ),
           ),
         ],
-
         const SliverToBoxAdapter(
           child: SizedBox(height: 32),
         ),
@@ -849,7 +788,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                color:
+                    isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
               ),
             ),
           ],
@@ -907,11 +847,15 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 Text(
                   task.title,
                   style: TextStyle(
-                        fontSize: 13.5,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                     decoration: TextDecoration.lineThrough,
-                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                    decorationColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                    color: isDark
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFF94A3B8),
+                    decorationColor: isDark
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFF94A3B8),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -919,7 +863,9 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                   'Completed at $timeStr',
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                    color: isDark
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFF94A3B8),
                   ),
                 ),
               ],
@@ -946,7 +892,8 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
+                  color:
+                      isDark ? const Color(0xFFCBD5E1) : AppTheme.inkForeground,
                 ),
               ),
             ),

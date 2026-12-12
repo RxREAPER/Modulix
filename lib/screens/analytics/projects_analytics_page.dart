@@ -13,7 +13,6 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/analytics/review_activity_chart.dart';
-import '../../widgets/tasks/tasks_quick_add_sheet.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
@@ -283,9 +282,6 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                 Navigator.pop(sheetContext);
                 if (review.nextTask != null) {
                   TaskTimerLauncher.launch(context, ref, review.nextTask!);
-                } else if (review.total == 0 && review.project.isSelfStudy) {
-                  TasksQuickAddSheet.show(context,
-                      initialProjectId: review.project.id);
                 } else {
                   context.push('/projects/custom/${review.project.id}');
                 }
@@ -294,9 +290,7 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                   ? 'Focus on next task'
                   : review.isComplete
                       ? 'Archive completed project'
-                      : review.total == 0 && review.project.isSelfStudy
-                          ? 'Add first task'
-                          : 'Open project'),
+                      : 'Open project'),
             ),
             if (review.isComplete ||
                 review.nextTask != null ||

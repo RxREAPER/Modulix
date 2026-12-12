@@ -1,3 +1,11 @@
+# CKPT-240 Task composer removal
+
+Scoped analysis and eight task/project workflow tests passed. The removal was hot
+reloaded on the connected phone. Creating or editing tasks through the removed
+composer is unavailable pending a replacement. No APK was built.
+
+---
+
 # CKPT-239 Task project selector removal
 
 Scoped analysis and eight task/project widget tests passed. The change was hot

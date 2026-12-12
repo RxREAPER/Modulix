@@ -9,7 +9,6 @@ import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
-import 'package:modulix/widgets/tasks/tasks_quick_add_sheet.dart';
 
 class _MockTasksHubNotifier extends TasksHubNotifier {
   final TasksHubState _initial;
@@ -37,7 +36,7 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('empty project review fits large text and offers a real setup action', (tester) async {
+  testWidgets('empty project review fits large text and opens project', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(360, 850);
     tester.view.devicePixelRatio = 1;
@@ -61,9 +60,6 @@ void main() {
     await tester.tap(find.text('A longer personal revision project'));
     await tester.pumpAndSettle();
     expect(find.text('Project insights'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Add first task').hitTestable(), 250,
-        scrollable: find.byType(Scrollable).last);
-    expect(find.text('Add first task'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -125,77 +121,6 @@ void main() {
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('Focus on next task'), findsOneWidget);
-  });
-
-  testWidgets('Editing a task preserves its existing details', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final now = DateTime(2026, 1, 1);
-    final original = TaskItem(
-      id: 'existing',
-      title: 'Old title',
-      note: 'Keep this note',
-      estimatedMinutes: 45,
-      moduleId: 'module-1',
-      createdAt: now,
-      updatedAt: now,
-    );
-    final notifier = _MockTasksHubNotifier(TasksHubState(tasks: [original]));
-    await tester.pumpWidget(ProviderScope(
-      overrides: [tasksHubProvider.overrideWith(() => notifier)],
-      child: MaterialApp(home: Builder(builder: (context) => Scaffold(
-        body: TextButton(
-          onPressed: () => TasksQuickAddSheet.show(context, task: original),
-          child: const Text('Edit'),
-        ),
-      ))),
-    ));
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'New title');
-    await tester.pump();
-    await tester.tap(find.text('Save changes'));
-    await tester.pumpAndSettle();
-    final updated = notifier.updatedTasks.single;
-    expect(updated.title, 'New title');
-    expect(updated.id, original.id);
-    expect(updated.note, original.note);
-    expect(updated.estimatedMinutes, original.estimatedMinutes);
-    expect(updated.moduleId, original.moduleId);
-  });
-
-  testWidgets('Quick add keeps scheduling controls visible and requires a title', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final notifier = _MockTasksHubNotifier(const TasksHubState());
-    tester.view.physicalSize = const Size(360, 680);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(ProviderScope(
-      overrides: [tasksHubProvider.overrideWith(() => notifier)],
-      child: MaterialApp(
-        home: Builder(builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => TasksQuickAddSheet.show(context),
-            child: const Text('Open composer'),
-          ),
-        )),
-      ),
-    ));
-    await tester.tap(find.text('Open composer'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('New task'), findsOneWidget);
-    expect(find.text('Standalone task'), findsNothing);
-    await tester.tap(find.text('Add task'));
-    expect(notifier.addedTasks, isEmpty);
-
-    await tester.enterText(find.byType(TextField), 'Review ECGs');
-    await tester.pump();
-    await tester.tap(find.text('Add task'));
-    await tester.pumpAndSettle();
-    expect(notifier.addedTasks.single.title, 'Review ECGs');
-    expect(find.text('New task'), findsNothing);
   });
 
   group('TasksHubState Rolling 7-Day Window & Categorization', () {
