@@ -5,8 +5,10 @@ navigation gaps, background/resume, minute wrap, reduced motion, 24-hour time
 and a narrow layout with large text. Startup tests render Home through the app
 router. Task widget tests check matching overdue and open row dimensions,
 current-day completions, history, and the three-task project preview with today
-first. The phone disconnected during Flutter attach. Device verification remains
-pending.
+first. On the connected Oppo, Flutter hot restart loaded the changes. The Home
+clock rendered after returning from Tasks. The Tasks page displayed open work
+followed by completed-today items, and Completed retained Today, Yesterday and
+Past 7 Days. An overdue row was not available for visual inspection.
 
 ---
 

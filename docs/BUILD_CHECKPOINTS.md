@@ -7,7 +7,7 @@ This ledger tracks every incremental change made during development. Every featu
 - Tasks Hub uses uniform row insets, shows current-day completions beneath open work, and groups future work under Upcoming. Completed history stays available.
 - The Home project preview regression checks a three-task limit with today's work first.
 - Changed files: `lib/widgets/study_desk_clock.dart`, `lib/screens/tasks/tasks_hub_screen.dart`, `lib/widgets/tasks/inline_task_entry.dart`, and widget tests.
-- Scoped analysis and 31 targeted tests passed. Phone disconnected during Flutter attach. Device verification and APK inclusion pending.
+- Scoped analysis and 31 targeted tests passed. Hot restarted and checked Home, Tasks and Completed on the Oppo. Overdue row visual check and APK inclusion pending.
 
 ### [CKPT-245] Restore Tasks entry and share project typography
 - Restored inline task entry on Today, Tomorrow and This week in the Tasks Hub. Tomorrow schedules for the next study day.
