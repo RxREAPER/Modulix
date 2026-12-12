@@ -1,3 +1,16 @@
+# CKPT-248 module scheduling device review
+
+On the Oppo, read-only inspection of the local task database and UI matched
+two module projects with a pace of two videos per study day. At 03:20 on
+December 13, the configured 05:00 boundary made December 12 the current study
+day. Both Home project cards and the Tasks page showed each project's first
+two videos as Today and the next videos as Tomorrow. One project detail page
+also showed the correct video numbers, exact durations and days. The Tasks
+Upcoming list showed later video tasks with their associated project names.
+No task records were changed during this review.
+
+---
+
 # CKPT-247 Module project task scheduling
 
 Scoped analysis, 21 task/project tests and six project setup/workflow tests

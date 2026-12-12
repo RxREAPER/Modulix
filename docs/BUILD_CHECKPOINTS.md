@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-248] Verify module scheduling on device
+- Compared the stored schedules of two existing module projects with Home, one project detail and the Tasks page. Their project associations and study-day labels matched.
+- Read-only Oppo verification completed. No APK built.
+
 ### [CKPT-247] Module project scheduling and rows
 - Module tasks use a dedicated row with curriculum video number, exact duration and study-day label. Project cards show today's videos first and retain the three-task preview.
 - Module metadata is resolved by recorded edition, with active-edition fallback for older tasks. Project tasks remain under projects on Home.
