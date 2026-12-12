@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-243] Redesign the Home Projects section
+- Replaced the shared Home Projects container with individual project panels. Each panel combines a subject-tinted header, project progress, task preview and inline add action.
+- Changed file: `lib/screens/home/home_screen.dart`.
+- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo, inspected the layout and opened the project from its header. APK inclusion pending.
+
 ### [CKPT-242] Group Home tasks by project
 - Home Today shows standalone tasks. Each active project gets its own task preview and named inline add action.
 - The inline editor uses an underline with quiet controls in Home and project details. Project tasks retain their Focus action.

@@ -1,3 +1,12 @@
+# CKPT-243 Home Projects panels
+
+Scoped analysis and eight project and Home widget tests passed. The new Home
+Projects section was hot reloaded on the Oppo. Its project header, progress,
+three task rows and add action were visible. Tapping the header opened the
+matching project detail.
+
+---
+
 # CKPT-242 Home task grouping
 
 Scoped analysis and 10 task and project tests passed. The Home widget test

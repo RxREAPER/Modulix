@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../data/subjects_metadata.dart';
 
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
@@ -22,7 +25,7 @@ import '../../widgets/brand/modulix_logo.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import '../../models/task_project.dart';
-import '../../widgets/tasks/project_overview_card.dart';
+import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
@@ -772,165 +775,212 @@ class HomeProjectsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
-    final tasksState = ref.watch(tasksHubProvider).valueOrNull;
-    final isDark = AppTheme.current.isDark;
+    final hub = ref.watch(tasksHubProvider);
+    final state = hub.valueOrNull;
+    final projects = state?.activeProjects ?? const <TaskProject>[];
 
-    final activeProjects = tasksState?.activeProjects ?? const [];
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: TasksTheme.surface,
-        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.05),
-          width: 0.5,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Projects', style: TasksTheme.headlineLarge),
+            ),
+            TextButton(
+              onPressed: () => context.push('/projects'),
+              child: const Text('See all'),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Title, active count, New button, and View all button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Projects',
-                      style: AppTheme.headingStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.inkForeground,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => context.push('/projects'),
-                child: const Text('See all'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Content Area
-          if (activeProjects.isEmpty)
-            ApplePressable(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                ProjectSetupCatalogueSheet.show(context);
-              },
-              child: Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.04)
-                      : Colors.black.withValues(alpha: 0.025),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.05),
-                    width: 0.75,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 15,
-                      color: isDark
-                          ? const Color(0xFF38BDF8)
-                          : AppTheme.accentPrimary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Create a project',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : AppTheme.mutedText,
-                      ),
-                    ),
-                  ],
-                ),
+        const SizedBox(height: 8),
+        if (state == null)
+          if (hub.hasError)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => ref.invalidate(tasksHubProvider),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry loading projects'),
               ),
             )
           else
-            for (final project in activeProjects)
-              _buildProjectItem(
-                context: context,
-                ref: ref,
-                project: project,
-                state: tasksState!,
-              ),
-        ],
-      ),
+            const LinearProgressIndicator()
+        else if (projects.isEmpty)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.inkForeground,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+              side: BorderSide(color: TasksTheme.border),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+            ),
+            onPressed: () => ProjectSetupCatalogueSheet.show(context),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Create a project'),
+          )
+        else
+          for (final project in projects)
+            Padding(
+              key: ValueKey(project.id),
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _HomeProjectPanel(project: project, state: state),
+            ),
+      ],
     );
   }
+}
 
-  Widget _buildProjectItem({
-    required BuildContext context,
-    required WidgetRef ref,
-    required TaskProject project,
-    required TasksHubState state,
-  }) {
+class _HomeProjectPanel extends ConsumerWidget {
+  final TaskProject project;
+  final TasksHubState state;
+
+  const _HomeProjectPanel({required this.project, required this.state});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final pending = state.activeTasksForProject(project.id);
+    final completed = state.completedTasksForProject(project.id).length;
+    final total = pending.length + completed;
     final now = DateTime.now();
-    final todaysTasks = pending
-        .where((task) => task.isDueToday(state.dayStartHour, now))
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final preview = [
-      ...todaysTasks,
-      ...pending.where((task) => !task.isDueToday(state.dayStartHour, now)),
-    ].take(3);
-    return Padding(
-      key: ValueKey(project.id),
-      padding: const EdgeInsets.only(bottom: 12),
+    final today = <TaskItem>[];
+    final later = <TaskItem>[];
+    for (final task in pending) {
+      (task.isDueToday(state.dayStartHour, now) ? today : later).add(task);
+    }
+    today.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final preview = [...today, ...later].take(3);
+    final title = project.displayName;
+    final subjectId = project.subjectId;
+    final subjectName = project.subjectName?.trim();
+    final projectColor =
+        int.tryParse(project.colorHex.replaceFirst('#', ''), radix: 16);
+    final accent = subjectId != null && subjectId != 'general'
+        ? subjectMeta(subjectId).accent
+        : projectColor == null
+            ? AppTheme.accentPrimary
+            : Color(0xff000000 | (projectColor & 0xffffff));
+    final surface = TasksTheme.surface;
+    final tinted = Color.alphaBlend(accent.withValues(alpha: .14), surface);
+    final metadata = [
+      if (total > 0) '$completed of $total complete',
+      if (project.deadline case final deadline?)
+        'Due ${DateFormat.MMMd().format(deadline)}',
+    ];
+
+    return Material(
+      color: surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: TasksTheme.border),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ProjectOverviewCard(
-            project: project,
-            state: state,
-            compact: true,
-            onOpen: () => context.push(project.isModuleBased
-                ? '/tasks/project/${project.id}'
-                : '/projects/custom/${project.id}'),
-          ),
-          for (final task in preview)
-            TaskRow(
-              key: ValueKey(task.id),
-              task: task,
-              onToggle: () => ref
-                  .read(tasksHubProvider.notifier)
-                  .toggleTaskComplete(task.id),
-              onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+          Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [tinted, surface],
+              ),
             ),
-          InlineTaskEntry(
-              projectId: project.id, projectName: project.displayName),
+            child: InkWell(
+              onTap: () => context.push(project.isModuleBased
+                  ? '/tasks/project/${project.id}'
+                  : '/projects/custom/${project.id}'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 17, 16, 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (subjectName != null &&
+                                  subjectName.isNotEmpty &&
+                                  subjectName != title) ...[
+                                Text(subjectName, style: TasksTheme.bodySmall),
+                                const SizedBox(height: 3),
+                              ],
+                              Text(
+                                title,
+                                style: AppTheme.headingStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 50,
+                          height: 50,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: subjectId == null || subjectId == 'general'
+                              ? Icon(Icons.folder_open_rounded,
+                                  color: accent, size: 26)
+                              : SubjectSketchIcon(
+                                  subjectId: subjectId, size: 33),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(Icons.chevron_right_rounded,
+                            color: AppTheme.mutedText, size: 20),
+                      ],
+                    ),
+                    if (metadata.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          for (final item in metadata)
+                            Text(item, style: TasksTheme.bodySmall),
+                        ],
+                      ),
+                    ],
+                    if (total > 0) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: completed / total,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(4),
+                        color: accent,
+                        backgroundColor: accent.withValues(alpha: .13),
+                        semanticsLabel: 'Project progress',
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (pending.isNotEmpty) ...[
+            Divider(height: 1, color: TasksTheme.divider),
+            for (final task in preview)
+              TaskRow(
+                key: ValueKey(task.id),
+                task: task,
+                onToggle: () => ref
+                    .read(tasksHubProvider.notifier)
+                    .toggleTaskComplete(task.id),
+                onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+              ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 16, 5),
+            child: InlineTaskEntry(projectId: project.id, projectName: title),
+          ),
         ],
       ),
     );
