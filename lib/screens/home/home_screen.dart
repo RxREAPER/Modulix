@@ -35,7 +35,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final appStateAsync = ref.watch(appStateProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark || AppTheme.current.isDark;
+    final isDark = Theme.of(context).brightness == Brightness.dark ||
+        AppTheme.current.isDark;
 
     return appStateAsync.when(
       loading: () => const Scaffold(
@@ -59,7 +60,8 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       data: (state) {
-        final doctorName = state.doctorName.isNotEmpty ? state.doctorName : 'Doctor';
+        final doctorName =
+            state.doctorName.isNotEmpty ? state.doctorName : 'Doctor';
 
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -108,7 +110,8 @@ class HomeScreen extends ConsumerWidget {
                                     border: Border.all(
                                       color: isDark
                                           ? Colors.white.withValues(alpha: 0.12)
-                                          : Colors.black.withValues(alpha: 0.07),
+                                          : Colors.black
+                                              .withValues(alpha: 0.07),
                                       width: 0.6,
                                     ),
                                   ),
@@ -160,7 +163,8 @@ class HomeScreen extends ConsumerWidget {
                       // ② Standout Unified Hero Clock Card (with generous breathing room for the gradient)
                       Padding(
                         padding: const EdgeInsets.only(top: 18),
-                        child: RepaintBoundary(child: StudyDeskClock(doctorName: doctorName)),
+                        child: RepaintBoundary(
+                            child: StudyDeskClock(doctorName: doctorName)),
                       ),
 
                       // ③ Today Section
@@ -206,7 +210,8 @@ class HomeTasksCard extends ConsumerWidget {
     final pendingCount = todayTasks.length;
     final isAllDone = totalCount > 0 && completedCount == totalCount;
     final quickStartState = ref.watch(quickStartProvider);
-    final hasTutorial = !quickStartState.isDismissed && !quickStartState.isAllCompleted;
+    final hasTutorial =
+        !quickStartState.isDismissed && !quickStartState.isAllCompleted;
 
     String? tutorialTitle;
     String? tutorialSubtitle;
@@ -228,7 +233,8 @@ class HomeTasksCard extends ConsumerWidget {
         };
         tutorialComplete = () {
           ref.read(quickStartProvider.notifier).completeNextPending();
-          ModulixToast.show(context, title: 'Tutorial Target', message: 'Target task checked off');
+          ModulixToast.show(context,
+              title: 'Tutorial Target', message: 'Target task checked off');
         };
       } else if (!quickStartState.hasFocused) {
         tutorialTitle = 'Start your first focus session';
@@ -239,7 +245,8 @@ class HomeTasksCard extends ConsumerWidget {
         };
         tutorialComplete = () {
           ref.read(quickStartProvider.notifier).completeNextPending();
-          ModulixToast.show(context, title: 'Tutorial Target', message: 'Focus task checked off');
+          ModulixToast.show(context,
+              title: 'Tutorial Target', message: 'Focus task checked off');
         };
       } else if (!quickStartState.hasExploredCurriculum) {
         tutorialTitle = 'Explore the library';
@@ -251,7 +258,8 @@ class HomeTasksCard extends ConsumerWidget {
         };
         tutorialComplete = () {
           ref.read(quickStartProvider.notifier).markCurriculumVisited();
-          ModulixToast.show(context, title: 'Tutorial Target', message: 'Curriculum task checked off');
+          ModulixToast.show(context,
+              title: 'Tutorial Target', message: 'Curriculum task checked off');
         };
       } else if (!quickStartState.hasPersonalizedClock) {
         tutorialTitle = 'Personalize your study clock';
@@ -263,7 +271,8 @@ class HomeTasksCard extends ConsumerWidget {
         };
         tutorialComplete = () {
           ref.read(quickStartProvider.notifier).markClockPersonalized();
-          ModulixToast.show(context, title: 'Tutorial Target', message: 'Personalization checked off');
+          ModulixToast.show(context,
+              title: 'Tutorial Target', message: 'Personalization checked off');
         };
       }
     }
@@ -321,9 +330,12 @@ class HomeTasksCard extends ConsumerWidget {
                               : '$pendingCount pending',
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight: isAllDone ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight:
+                            isAllDone ? FontWeight.w700 : FontWeight.w600,
                         color: isAllDone
-                            ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                            ? (isDark
+                                ? const Color(0xFF34D399)
+                                : const Color(0xFF059669))
                             : AppTheme.mutedText,
                       ),
                     ),
@@ -333,7 +345,8 @@ class HomeTasksCard extends ConsumerWidget {
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Add task',
-                onPressed: () => TasksQuickAddSheet.show(context, initialDueDate: today),
+                onPressed: () =>
+                    TasksQuickAddSheet.show(context, initialDueDate: today),
                 icon: const Icon(Icons.add_circle_outline_rounded),
                 color: AppTheme.accentPrimary,
                 visualDensity: VisualDensity.compact,
@@ -354,7 +367,8 @@ class HomeTasksCard extends ConsumerWidget {
                       width: 0.75,
                     ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -392,7 +406,8 @@ class HomeTasksCard extends ConsumerWidget {
               child: Container(
                 key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.04)
@@ -411,7 +426,9 @@ class HomeTasksCard extends ConsumerWidget {
                     Icon(
                       Icons.add_circle_outline_rounded,
                       size: 15,
-                      color: isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary,
+                      color: isDark
+                          ? const Color(0xFF38BDF8)
+                          : AppTheme.accentPrimary,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -419,7 +436,9 @@ class HomeTasksCard extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : AppTheme.mutedText,
                       ),
                     ),
                   ],
@@ -443,6 +462,9 @@ class HomeTasksCard extends ConsumerWidget {
                 context: context,
                 ref: ref,
                 task: task,
+                projectTitle: task.projectId == null
+                    ? null
+                    : tasksState?.projectById(task.projectId!)?.displayName,
                 timerState: timerState,
                 isDark: isDark,
                 isFirst: isFirst,
@@ -585,12 +607,14 @@ class HomeTasksCard extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required TaskItem task,
+    required String? projectTitle,
     required FocusTimerState timerState,
     required bool isDark,
     required bool isFirst,
   }) {
     final isDone = task.isCompleted;
-    final isFocusActive = timerState.isRunning && timerState.boundTaskId == task.id;
+    final isFocusActive =
+        timerState.isRunning && timerState.boundTaskId == task.id;
 
     final rowContent = Container(
       decoration: BoxDecoration(
@@ -604,8 +628,12 @@ class HomeTasksCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
           color: isDark
-              ? (isDone ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.12))
-              : (isDone ? Colors.black.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.08)),
+              ? (isDone
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : Colors.white.withValues(alpha: 0.12))
+              : (isDone
+                  ? Colors.black.withValues(alpha: 0.04)
+                  : Colors.black.withValues(alpha: 0.08)),
           width: 0.75,
         ),
         boxShadow: [
@@ -631,7 +659,9 @@ class HomeTasksCard extends ConsumerWidget {
                   context,
                   message: 'Completed "${task.title}"',
                   onUndo: () {
-                    ref.read(tasksHubProvider.notifier).toggleTaskComplete(task.id);
+                    ref
+                        .read(tasksHubProvider.notifier)
+                        .toggleTaskComplete(task.id);
                   },
                 );
               }
@@ -674,45 +704,68 @@ class HomeTasksCard extends ConsumerWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => TasksQuickAddSheet.show(context, task: task),
               child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  task.title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isDone ? FontWeight.w400 : FontWeight.w600,
-                    color: isDone
-                        ? (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8))
-                        : AppTheme.inkForeground,
-                    decoration: isDone ? TextDecoration.lineThrough : null,
-                    decorationColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                    height: 1.25,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    task.title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: isDone ? FontWeight.w400 : FontWeight.w600,
+                      color: isDone
+                          ? (isDark
+                              ? const Color(0xFF64748B)
+                              : const Color(0xFF94A3B8))
+                          : AppTheme.inkForeground,
+                      decoration: isDone ? TextDecoration.lineThrough : null,
+                      decorationColor: isDark
+                          ? const Color(0xFF64748B)
+                          : const Color(0xFF94A3B8),
+                      height: 1.25,
+                    ),
                   ),
-                ),
-                if (task.estimatedMinutes != null && task.estimatedMinutes! > 0) ...[
-                  const SizedBox(height: 3),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 11,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${task.estimatedMinutes}m',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                  if (projectTitle != null && projectTitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      Icon(Icons.folder_open_rounded,
+                          size: 13, color: AppTheme.mutedText),
+                      const SizedBox(width: 5),
+                      Expanded(
+                          child: Text(projectTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 11.5, color: AppTheme.mutedText))),
+                    ]),
+                  ],
+                  if (task.estimatedMinutes != null &&
+                      task.estimatedMinutes! > 0) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 11,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : AppTheme.mutedText,
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${task.estimatedMinutes}m',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : AppTheme.mutedText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
               ),
             ),
           ),
@@ -726,8 +779,12 @@ class HomeTasksCard extends ConsumerWidget {
               height: 32,
               decoration: BoxDecoration(
                 color: isFocusActive
-                    ? (isDark ? const Color(0xFF0369A1) : const Color(0xFF0284C7))
-                    : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
+                    ? (isDark
+                        ? const Color(0xFF0369A1)
+                        : const Color(0xFF0284C7))
+                    : (isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.05)),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -845,7 +902,6 @@ class HomeProjectsCard extends ConsumerWidget {
                         letterSpacing: -0.2,
                       ),
                     ),
-
                   ],
                 ),
               ),
@@ -866,7 +922,8 @@ class HomeProjectsCard extends ConsumerWidget {
               },
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.04)
@@ -885,7 +942,9 @@ class HomeProjectsCard extends ConsumerWidget {
                     Icon(
                       Icons.add_circle_outline_rounded,
                       size: 15,
-                      color: isDark ? const Color(0xFF38BDF8) : AppTheme.accentPrimary,
+                      color: isDark
+                          ? const Color(0xFF38BDF8)
+                          : AppTheme.accentPrimary,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -893,7 +952,9 @@ class HomeProjectsCard extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : AppTheme.mutedText,
                       ),
                     ),
                   ],
@@ -937,9 +998,9 @@ class HomeProjectsCard extends ConsumerWidget {
 
 String _formatDoctorTitle(String name) {
   final displayName = name.trim().replaceFirst(
-    RegExp(r'^(?:dr(?:\s+|\.\s*|$))+', caseSensitive: false),
-    '',
-  );
+        RegExp(r'^(?:dr(?:\s+|\.\s*|$))+', caseSensitive: false),
+        '',
+      );
   if (displayName.isEmpty || displayName.toLowerCase() == 'doctor') {
     return 'Doctor';
   }

@@ -44,3 +44,7 @@ and restore, then delete only temporary records. Simulate app connectivity
 failure and verify pending changes drain on recovery. Keep a pretest backup and
 compare original cloud record hashes after cleanup. Two real devices are needed
 to validate ownership takeover and cross-device convergence end to end.
+
+Home's Today card and the Today task page display the linked project's display
+name beneath the task. The timer picker offers search across Today and all
+unfinished standalone or active-project tasks, retaining the task ID for logs.

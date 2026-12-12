@@ -59,6 +59,7 @@ class TaskPickerSheet extends ConsumerStatefulWidget {
 class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  String _query = '';
 
   @override
   void initState() {
@@ -110,7 +111,8 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
 
               // Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Row(
                   children: [
                     Container(
@@ -121,7 +123,8 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Center(
-                        child: Icon(Icons.track_changes_rounded, color: accent, size: 20),
+                        child: Icon(Icons.track_changes_rounded,
+                            color: accent, size: 20),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -196,15 +199,33 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                   dividerColor: Colors.transparent,
                   labelColor: Colors.white,
                   unselectedLabelColor: textSecondary,
-                  labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  labelStyle: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 13),
+                  unselectedLabelStyle: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 13),
                   tabs: const [
                     Tab(text: 'Today'),
-                    Tab(text: 'Project tasks'),
+                    Tab(text: 'All tasks'),
                   ],
                 ),
               ),
 
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: TextField(
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search tasks or projects',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: AppTheme.parchmentSurface,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
 
               // Tab Views
@@ -227,11 +248,36 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
     );
   }
 
-  Widget _buildDailyTasksTab(Color accent, Color textPrimary, Color textSecondary) {
+  Widget _buildDailyTasksTab(
+      Color accent, Color textPrimary, Color textSecondary) {
     final tasksHubAsync = ref.watch(tasksHubProvider);
     final tasksHub = tasksHubAsync.valueOrNull ?? const TasksHubState();
-    final todayTasks = tasksHub.todayTasks;
-    final completedTasks = tasksHub.todayCompletedTasks;
+    if (tasksHubAsync.isLoading && !tasksHubAsync.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (tasksHubAsync.hasError && !tasksHubAsync.hasValue) {
+      return Center(
+          child: Text('Could not load tasks',
+              style: TextStyle(color: textSecondary)));
+    }
+    bool matches(String title, String? project) =>
+        _query.isEmpty ||
+        title.toLowerCase().contains(_query) ||
+        (project?.toLowerCase().contains(_query) ?? false);
+    final todayTasks = tasksHub.todayTasks
+        .where((t) => matches(
+            t.title,
+            t.projectId == null
+                ? null
+                : tasksHub.projectById(t.projectId!)?.displayName))
+        .toList();
+    final completedTasks = tasksHub.todayCompletedTasks
+        .where((t) => matches(
+            t.title,
+            t.projectId == null
+                ? null
+                : tasksHub.projectById(t.projectId!)?.displayName))
+        .toList();
     final projects = {for (final p in tasksHub.projects) p.id: p};
 
     if (todayTasks.isEmpty && completedTasks.isEmpty) {
@@ -241,10 +287,13 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.checklist_rounded, size: 40, color: textSecondary.withValues(alpha: 0.5)),
+              Icon(Icons.checklist_rounded,
+                  size: 40, color: textSecondary.withValues(alpha: 0.5)),
               const SizedBox(height: 12),
               Text(
-                'No tasks scheduled for today',
+                _query.isEmpty
+                    ? 'No tasks scheduled for today'
+                    : 'No matching tasks',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -281,8 +330,9 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
             ),
           ),
           ...todayTasks.map((task) {
-            final project = task.projectId != null ? projects[task.projectId] : null;
-            final durationMins = task.estimatedMinutes ?? 25;
+            final project =
+                task.projectId != null ? projects[task.projectId] : null;
+            final durationMins = task.estimatedMinutes;
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -290,18 +340,19 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                 pressedScale: 0.98,
                 onPressed: () {
                   widget.onSelect(SelectedTaskInfo(
-                    subjectId: task.projectId ?? 'daily_task',
-                    subjectName: project?.name ?? 'Standalone task',
+                    subjectId: project?.subjectId ?? 'tasks',
+                    subjectName: project?.displayName ?? 'Standalone task',
                     topicId: task.id,
                     topicTitle: task.title,
-                    chapterName: project?.name ?? '',
+                    chapterName: project?.unitName ?? '',
                     topicType: 'task',
                     presetDurationMins: durationMins,
                   ));
                   Navigator.pop(context);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     color: AppTheme.cardWhite,
                     borderRadius: BorderRadius.circular(14),
@@ -324,7 +375,8 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                           shape: BoxShape.circle,
                         ),
                         child: Center(
-                          child: Icon(Icons.play_arrow_rounded, color: accent, size: 18),
+                          child: Icon(Icons.play_arrow_rounded,
+                              color: accent, size: 18),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -358,23 +410,25 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.parchmentSurface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppTheme.borderLight, width: 0.8),
-                        ),
-                        child: Text(
-                          '${durationMins}m',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: textSecondary,
+                      if (durationMins != null && durationMins > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.parchmentSurface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                                color: AppTheme.borderLight, width: 0.8),
+                          ),
+                          child: Text(
+                            '${durationMins}m',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: textSecondary,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -382,7 +436,6 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
             );
           }),
         ],
-
         if (completedTasks.isNotEmpty) ...[
           const SizedBox(height: 12),
           Padding(
@@ -403,7 +456,8 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppTheme.parchmentSurface,
                     borderRadius: BorderRadius.circular(12),
@@ -411,7 +465,8 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF10B981)),
+                      const Icon(Icons.check_circle_rounded,
+                          size: 18, color: Color(0xFF10B981)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -437,45 +492,64 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet>
     );
   }
 
-  Widget _buildModuleTasksTab(Color accent, Color textPrimary, Color textSecondary) {
+  Widget _buildModuleTasksTab(
+      Color accent, Color textPrimary, Color textSecondary) {
     final hub = ref.watch(tasksHubProvider);
     return hub.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => Center(child: Text('Could not load project tasks', style: TextStyle(color: textSecondary))),
+      error: (_, __) => Center(
+          child: Text('Could not load project tasks',
+              style: TextStyle(color: textSecondary))),
       data: (state) {
-        final projects = state.activeProjects.where((p) => state.activeTasksForProject(p.id).isNotEmpty).toList();
-        if (projects.isEmpty) {
-          return Center(child: Text('No unfinished project tasks', style: TextStyle(color: textSecondary)));
+        final tasks = state.tasks.where((task) {
+          if (task.isCompleted) return false;
+          final project = task.projectId == null
+              ? null
+              : state.projectById(task.projectId!);
+          if (project != null && project.isArchived) return false;
+          return _query.isEmpty ||
+              task.title.toLowerCase().contains(_query) ||
+              (project?.displayName.toLowerCase().contains(_query) ?? false);
+        }).toList();
+        if (tasks.isEmpty) {
+          return Center(
+              child: Text(
+                  _query.isEmpty ? 'No unfinished tasks' : 'No matching tasks',
+                  style: TextStyle(color: textSecondary)));
         }
-        return ListView(
+        return ListView.separated(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
-          children: [
-            for (final project in projects) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(project.displayName, style: AppTheme.headingStyle(fontSize: 18)),
-              ),
-              for (final task in state.activeTasksForProject(project.id))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.play_circle_outline_rounded, color: accent),
-                  title: Text(task.title, style: TextStyle(color: textPrimary, fontSize: 14)),
-                  subtitle: project.subjectName == null ? null : Text(project.subjectName!, style: TextStyle(color: textSecondary)),
-                  onTap: () {
-                    widget.onSelect(SelectedTaskInfo(
-                      subjectId: project.subjectId ?? 'daily_task',
-                      subjectName: project.subjectName ?? project.displayName,
-                      topicId: task.id,
-                      topicTitle: task.title,
-                      chapterName: project.unitName ?? '',
-                      topicType: 'task',
-                      presetDurationMins: task.estimatedMinutes ?? 25,
-                    ));
-                    Navigator.pop(context);
-                  },
-                ),
-            ],
-          ],
+          itemCount: tasks.length,
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final task = tasks[index];
+            final project = task.projectId == null
+                ? null
+                : state.projectById(task.projectId!);
+            return ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              leading: Icon(Icons.play_circle_outline_rounded, color: accent),
+              title: Text(task.title,
+                  style: TextStyle(
+                      color: textPrimary, fontWeight: FontWeight.w600)),
+              subtitle: Text(project?.displayName ?? 'Standalone task',
+                  style: TextStyle(color: textSecondary)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                widget.onSelect(SelectedTaskInfo(
+                  subjectId: project?.subjectId ?? 'tasks',
+                  subjectName: project?.displayName ?? 'Standalone task',
+                  topicId: task.id,
+                  topicTitle: task.title,
+                  chapterName: project?.unitName ?? '',
+                  topicType: 'task',
+                  presetDurationMins: task.estimatedMinutes,
+                ));
+                Navigator.pop(context);
+              },
+            );
+          },
         );
       },
     );

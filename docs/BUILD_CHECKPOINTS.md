@@ -2,6 +2,10 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-237] Task and focus connections
+- Home and Today display the linked project's display name. The timer target picker searches Today and all unfinished tasks, including standalone tasks, and keeps task IDs for focus attribution.
+- Scoped analysis and 12 task, project and focus tests passed. Device verification and APK build pending.
+
 ### [CKPT-235] Animated medal podium
 - Rebuilt the leaderboard's top three as one stage with rising metallic platforms, avatar medallions and orbiting light trails. Reduced motion uses a static presentation.
 - Podium animation layout test and scoped analysis passed. Loaded via hot restart on the connected Oppo. APK inclusion pending.

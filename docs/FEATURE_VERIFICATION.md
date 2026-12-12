@@ -1,3 +1,11 @@
+# CKPT-237 Task and focus connections
+
+Scoped analysis passed. Twelve existing task, project workflow and focus attribution
+tests passed. The updated Home, Today and timer picker require device verification.
+No APK was built for this checkpoint.
+
+---
+
 # Debug APK — December 5 Progress and Focus update
 
 Debug APK from source `3a67779` was built with both cloud flags, passed archive
