@@ -1,3 +1,12 @@
+# CKPT-249 Tasks page refinement
+
+Scoped analysis and 21 task/project workflow tests passed. The Tasks widget
+suite additionally verifies that a failed deletion leaves the task visible and
+reports the error. Hot reloaded and visually inspected the Tasks page on Oppo;
+the list and completion controls were not exercised against live records.
+
+---
+
 # CKPT-248 module scheduling device review
 
 On the Oppo, read-only inspection of the local task database and UI matched

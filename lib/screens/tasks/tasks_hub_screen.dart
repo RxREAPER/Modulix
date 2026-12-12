@@ -18,9 +18,7 @@ import '../../widgets/timer/task_timer_launcher.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/module_task_row.dart';
 
-/// Redesigned Tasks Hub Screen featuring the Modulix stationery aesthetic,
-/// segmented horizon pills (Today, Tomorrow, This Week, 7-Day Log),
-/// rich squircle task cards, inline quick-add composer, and rolling archive.
+/// Tasks scheduled for the current study day and recent completion history.
 class TasksHubScreen extends ConsumerStatefulWidget {
   const TasksHubScreen({super.key});
 
@@ -126,73 +124,16 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
 
   Widget _buildHeader(BuildContext context, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 20, 4),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          ApplePressable(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.of(context).maybePop();
-            },
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : AppTheme.cardWhite,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.12)
-                      : AppTheme.borderLight,
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 16,
-                color:
-                    isDark ? const Color(0xFFE2E8F0) : AppTheme.inkForeground,
-              ),
-            ),
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Tasks',
-                  style: AppTheme.headingStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    color: isDark ? Colors.white : AppTheme.inkForeground,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Plan and review your tasks',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color:
-                        isDark ? const Color(0xFF94A3B8) : AppTheme.mutedText,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Tasks', style: TasksTheme.headlineLarge)),
         ],
       ),
     );
@@ -200,20 +141,21 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
 
   Widget _buildViewBar(TasksHubState state) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
       child: Row(
         children: [
           Expanded(
-              child: Text(
-            _showCompleted ? 'Completed' : 'Today',
-            style: TasksTheme.headlineMedium,
-          )),
+            child: Text(
+              _showCompleted ? 'Completed' : 'Today',
+              style: TasksTheme.headlineMedium,
+            ),
+          ),
           TextButton.icon(
             onPressed: () => setState(() => _showCompleted = !_showCompleted),
             icon: Icon(
                 _showCompleted
-                    ? Icons.today_outlined
-                    : Icons.check_circle_outline,
+                    ? Icons.arrow_back_rounded
+                    : Icons.history_rounded,
                 size: 18),
             label: Text(_showCompleted
                 ? 'Today'
@@ -272,11 +214,15 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text(title,
-                  style: TasksTheme.bodySmall.copyWith(
-                    color: AppTheme.inkForeground,
-                    fontWeight: FontWeight.w700,
-                  )),
+              child: Row(children: [
+                Expanded(
+                    child: Text(title,
+                        style: TasksTheme.bodySmall.copyWith(
+                          color: AppTheme.inkForeground,
+                          fontWeight: FontWeight.w700,
+                        ))),
+                Text('${tasks.length}', style: TasksTheme.bodySmall),
+              ]),
             ),
           ),
           SliverList.builder(
@@ -307,190 +253,128 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
     return Dismissible(
       key: ValueKey(task.id),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) {
-        HapticFeedback.mediumImpact();
-        final deletedTask = task;
-        ref.read(tasksHubProvider.notifier).deleteTask(task.id);
-        ModulixToast.show(
-          context,
-          message: 'Task removed',
-          actionLabel: 'Undo',
-          onAction: () {
-            ref.read(tasksHubProvider.notifier).addTask(deletedTask);
-          },
-        );
+      confirmDismiss: (_) async {
+        try {
+          await ref.read(tasksHubProvider.notifier).deleteTask(task.id);
+          if (mounted) {
+            ModulixToast.showUndo(context, message: 'Task removed',
+                onUndo: () async {
+              try {
+                await ref.read(tasksHubProvider.notifier).addTask(task);
+              } catch (_) {
+                if (mounted) {
+                  ModulixToast.showError(context,
+                      message: 'Couldn’t restore task.');
+                }
+              }
+            });
+          }
+          return true;
+        } catch (_) {
+          if (mounted) {
+            ModulixToast.showError(context, message: 'Couldn’t remove task.');
+          }
+          return false;
+        }
       },
       background: Container(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: 6),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+          color: const Color(0xFFEF4444).withValues(alpha: .12),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(
-          Icons.delete_outline_rounded,
-          color: Color(0xFFEF4444),
-          size: 22,
-        ),
+        child:
+            const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: const EdgeInsets.only(bottom: 6),
         decoration: BoxDecoration(
           color: TasksTheme.surface,
-          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isOverdue
-                ? const Color(0xFFEF4444).withValues(alpha: 0.35)
-                : (isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : AppTheme.borderLight),
-            width: 0.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
+              color: isOverdue
+                  ? const Color(0xFFEF4444).withValues(alpha: .35)
+                  : TasksTheme.border,
+              width: .8),
         ),
-        child: (task.moduleId?.isNotEmpty ?? false)
+        child: task.moduleId?.isNotEmpty == true
             ? ModuleTaskRow(
                 task: task,
                 projectTitle: project?.displayName,
-                onToggle: () =>
-                    ref.read(tasksHubProvider.notifier).toggleComplete(task.id),
+                onToggle: () => _toggleTask(task),
                 onPlay: task.isCompleted
                     ? null
                     : () => TaskTimerLauncher.prepare(context, ref, task),
               )
-            : Row(
-                children: [
-                  // Checkbox squircle
-                  ApplePressable(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      ref
-                          .read(tasksHubProvider.notifier)
-                          .toggleComplete(task.id);
-                    },
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: task.isCompleted
-                              ? (isDark
-                                  ? const Color(0xFF34D399)
-                                  : const Color(0xFF059669))
-                              : (isDark
-                                  ? const Color(0xFF64748B)
-                                  : const Color(0xFFCBD5E1)),
-                          width: 1.6,
-                        ),
-                        color: task.isCompleted
-                            ? (isDark
-                                ? const Color(0xFF34D399)
-                                : const Color(0xFF059669))
-                            : Colors.transparent,
-                      ),
-                      child: task.isCompleted
-                          ? const Icon(Icons.check_rounded,
-                              size: 16, color: Colors.white)
-                          : null,
-                    ),
+            : Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Row(children: [
+                  Checkbox(
+                    value: task.isCompleted,
+                    onChanged: (_) => _toggleTask(task),
+                    semanticLabel: task.isCompleted
+                        ? 'Reopen ${task.title}'
+                        : 'Complete ${task.title}',
                   ),
-                  const SizedBox(width: 12),
-
-                  // Title & meta details
                   Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            task.title,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: task.isCompleted
-                                  ? (isDark
-                                      ? const Color(0xFF64748B)
-                                      : const Color(0xFF94A3B8))
-                                  : (isDark
-                                      ? Colors.white
-                                      : AppTheme.inkForeground),
-                              decoration: task.isCompleted
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              decorationColor: isDark
-                                  ? const Color(0xFF64748B)
-                                  : const Color(0xFF94A3B8),
-                              height: 1.25,
-                            ),
-                          ),
-                          if (project != null ||
-                              (task.estimatedMinutes ?? 0) > 0 ||
-                              showDueDate)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 2,
-                                children: [
-                                  if (project != null)
-                                    Text(project.displayName,
-                                        style: TasksTheme.bodySmall),
-                                  if ((task.estimatedMinutes ?? 0) > 0)
-                                    Text('${task.estimatedMinutes}m',
-                                        style: TasksTheme.bodySmall),
-                                  if (showDueDate && task.dueDate != null)
-                                    Text(
-                                        DateFormat.MMMd().format(task.dueDate!),
-                                        style: TasksTheme.bodySmall),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Play focus launcher button
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(task.title,
+                          style: TextStyle(
+                            color: task.isCompleted
+                                ? AppTheme.mutedText
+                                : AppTheme.inkForeground,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            decoration: task.isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          )),
+                      if (project != null ||
+                          (task.estimatedMinutes ?? 0) > 0 ||
+                          (showDueDate && task.dueDate != null))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Wrap(spacing: 8, runSpacing: 2, children: [
+                            if (project != null)
+                              Text(project.displayName,
+                                  style: TasksTheme.bodySmall),
+                            if ((task.estimatedMinutes ?? 0) > 0)
+                              Text('${task.estimatedMinutes}m',
+                                  style: TasksTheme.bodySmall),
+                            if (showDueDate && task.dueDate != null)
+                              Text(DateFormat.MMMd().format(task.dueDate!),
+                                  style: TasksTheme.bodySmall),
+                          ]),
+                        ),
+                    ],
+                  )),
                   if (!task.isCompleted)
-                    ApplePressable(
-                      onTap: () => TaskTimerLauncher.launch(context, ref, task),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppTheme.accentPrimary.withValues(alpha: 0.22)
-                              : AppTheme.accentPrimary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color:
-                                AppTheme.accentPrimary.withValues(alpha: 0.3),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          size: 19,
-                          color: AppTheme.accentPrimary,
-                        ),
-                      ),
+                    IconButton(
+                      tooltip: 'Focus on ${task.title}',
+                      onPressed: () =>
+                          TaskTimerLauncher.prepare(context, ref, task),
+                      icon: Icon(Icons.play_circle_outline_rounded,
+                          color: AppTheme.accentPrimary),
                     ),
-                ],
+                ]),
               ),
       ),
     );
+  }
+
+  Future<void> _toggleTask(TaskItem task) async {
+    try {
+      await ref.read(tasksHubProvider.notifier).toggleComplete(task.id);
+    } catch (_) {
+      if (mounted) {
+        ModulixToast.showError(context, message: 'Couldn’t update task.');
+      }
+    }
   }
 
   Widget _buildEmptyState(String horizon, bool isDark) {
@@ -638,7 +522,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Tasks completed over the past 7 days will be retained here before graduation.',
+                  'Your completed tasks from the past 7 study days will appear here.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -657,47 +541,6 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : AppTheme.borderLight,
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.verified_outlined,
-                    size: 16,
-                    color: Color(0xFF10B981),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Completed tasks are retained in this rolling 7-day log before permanent graduation.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : AppTheme.mutedText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
         if (todayList.isNotEmpty) ...[
           _buildLogSectionHeader('Completed Today', todayList.length, isDark),
           SliverPadding(
@@ -855,7 +698,7 @@ class _TasksHubScreenState extends ConsumerState<TasksHubScreen>
           ApplePressable(
             onTap: () {
               HapticFeedback.lightImpact();
-              ref.read(tasksHubProvider.notifier).toggleComplete(task.id);
+              _toggleTask(task);
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

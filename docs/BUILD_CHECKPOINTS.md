@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-249] Refine Tasks page
+- Simplified the Tasks header and sections, aligned controls across regular and module rows, and removed misleading completion-history copy.
+- Task completion, restore and deletion report persistence failures. Task focus opens ready to start.
+- Scoped analysis and 21 task/project workflow tests passed. An additional widget test verified a failed deletion leaves its row visible. Hot reloaded and inspected the Tasks page on Oppo. APK inclusion pending.
+
 ### [CKPT-248] Verify module scheduling on device
 - Compared the stored schedules of two existing module projects with Home, one project detail and the Tasks page. Their project associations and study-day labels matched.
 - Read-only Oppo verification completed. No APK built.

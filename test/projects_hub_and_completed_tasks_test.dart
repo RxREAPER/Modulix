@@ -41,6 +41,17 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
   Future<void> updateTask(TaskItem task) async => updatedTasks.add(task);
 }
 
+class _FailingDeleteTasks extends TasksHubNotifier {
+  _FailingDeleteTasks(this.task);
+  final TaskItem task;
+
+  @override
+  Future<TasksHubState> build() async => TasksHubState(tasks: [task]);
+
+  @override
+  Future<void> deleteTask(String taskId) async => throw StateError('write failed');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -174,6 +185,22 @@ void main() {
     final task = notifier.addedTasks.single;
     expect(task.projectId, isNull);
     expect(task.isDueToday(6), isTrue);
+  });
+
+  testWidgets('failed task removal keeps the row visible', (tester) async {
+    final now = DateTime.now();
+    final task = TaskItem(id: 'delete-test', title: 'Keep this task',
+      dueDate: MetricsService.studyDayDate(5, now), createdAt: now, updatedAt: now);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => _FailingDeleteTasks(task))],
+      child: const MaterialApp(home: TasksHubScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const ValueKey('delete-test')), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep this task'), findsOneWidget);
+    expect(find.text('Couldn’t remove task.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('inline task inherits its project and appears in Today', (tester) async {

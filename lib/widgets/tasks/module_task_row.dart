@@ -51,6 +51,9 @@ class ModuleTaskRow extends ConsumerWidget {
           Checkbox(
             value: task.isCompleted,
             onChanged: (_) => onToggle(),
+            semanticLabel: task.isCompleted
+                ? 'Reopen ${task.title}'
+                : 'Complete ${task.title}',
             visualDensity: VisualDensity.compact,
           ),
           Container(
