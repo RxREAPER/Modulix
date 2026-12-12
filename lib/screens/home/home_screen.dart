@@ -23,6 +23,7 @@ import '../../services/sync_service.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import '../../models/task_project.dart';
 import '../../widgets/tasks/project_overview_card.dart';
+import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../providers/quick_start_provider.dart';
 
@@ -188,11 +189,18 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class HomeTasksCard extends ConsumerWidget {
+class HomeTasksCard extends ConsumerStatefulWidget {
   const HomeTasksCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeTasksCard> createState() => _HomeTasksCardState();
+}
+
+class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
+  String? _lastAddedId;
+
+  @override
+  Widget build(BuildContext context) {
     ref.watch(appThemeDataProvider);
     final tasksState = ref.watch(tasksHubProvider).valueOrNull;
     final timerState = ref.watch(focusTimerProvider);
@@ -200,7 +208,11 @@ class HomeTasksCard extends ConsumerWidget {
 
     final todayTasks = tasksState?.todayTasks ?? const [];
     final completedTasks = tasksState?.todayCompletedTasks ?? const [];
-    final allTasks = [...todayTasks, ...completedTasks];
+    final allTasks = [
+      ...todayTasks.where((task) => task.id == _lastAddedId),
+      ...todayTasks.where((task) => task.id != _lastAddedId),
+      ...completedTasks,
+    ];
 
     final totalCount = allTasks.length;
     final completedCount = completedTasks.length;
@@ -366,15 +378,15 @@ class HomeTasksCard extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
 
-          // Active Tasks List Area (with organic tutorial quest integrated as a temporary task)
-          if (allTasks.isEmpty && !hasTutorial)
+          if (tasksState != null)
             Padding(
               key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('No tasks today',
-                  style: TextStyle(color: AppTheme.mutedText)),
-            )
-          else ...[
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InlineTaskEntry(
+                onSaved: (task) => setState(() => _lastAddedId = task.id),
+              ),
+            ),
+          ...[
             if (hasTutorial && tutorialTitle != null)
               _buildTutorialTaskRow(
                 context: context,
@@ -386,7 +398,6 @@ class HomeTasksCard extends ConsumerWidget {
                 isDark: isDark,
               ),
             ...allTasks.take(hasTutorial ? 3 : 4).map((task) {
-              final isFirst = !hasTutorial && task.id == allTasks.first.id;
               return _buildTaskRow(
                 context: context,
                 ref: ref,
@@ -396,7 +407,6 @@ class HomeTasksCard extends ConsumerWidget {
                     : tasksState?.projectById(task.projectId!)?.displayName,
                 timerState: timerState,
                 isDark: isDark,
-                isFirst: isFirst,
               );
             }),
           ],
@@ -539,7 +549,6 @@ class HomeTasksCard extends ConsumerWidget {
     required String? projectTitle,
     required FocusTimerState timerState,
     required bool isDark,
-    required bool isFirst,
   }) {
     final isDone = task.isCompleted;
     final isFocusActive =
@@ -701,7 +710,7 @@ class HomeTasksCard extends ConsumerWidget {
 
           // Play launcher button on right
           ApplePressable(
-            onTap: () => TaskTimerLauncher.launch(context, ref, task),
+            onTap: () => TaskTimerLauncher.prepare(context, ref, task),
             child: Container(
               width: 32,
               height: 32,
@@ -760,16 +769,6 @@ class HomeTasksCard extends ConsumerWidget {
         child: rowContent,
       ),
     );
-
-    if (isFirst) {
-      return KeyedSubtree(
-        key: ValueKey(task.id),
-        child: Container(
-          key: TourTargetRegistry.keyFor(TourTargetId.todaysTasksTarget),
-          child: dismissibleRow,
-        ),
-      );
-    }
 
     return KeyedSubtree(
       key: ValueKey(task.id),

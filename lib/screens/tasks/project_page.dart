@@ -15,6 +15,7 @@ import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/tasks/task_row.dart';
+import '../../widgets/tasks/inline_task_entry.dart';
 import '../../widgets/tasks/tasks_theme_wrapper.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 
@@ -762,6 +763,16 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                               ),
                             ),
 
+                          if (project != null &&
+                              project.isSelfStudy &&
+                              !project.isArchived)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                                child: InlineTaskEntry(projectId: project.id),
+                              ),
+                            ),
                           // Active Tasks
                           if (activeTasks.isEmpty && completedTasks.isEmpty)
                             SliverFillRemaining(
@@ -811,7 +822,7 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                                           onToggle: () =>
                                               _handleToggle(task.id),
                                           onPlay: () =>
-                                              TaskTimerLauncher.launch(
+                                              TaskTimerLauncher.prepare(
                                                   context, ref, task),
                                         ),
                                       );

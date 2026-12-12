@@ -649,8 +649,12 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     startOrPause();
   }
 
-  /// Binds the timer directly to a TasksHub [TaskItem] and immediately starts focus session
-  void startTaskItemFocus(TaskItem task) {
+  /// Binds the timer directly to a TasksHub [TaskItem] and optionally starts the session.
+  void startTaskItemFocus(
+    TaskItem task, {
+    bool startImmediately = true,
+    String? projectName,
+  }) {
     final int presetMins =
         (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
             ? task.estimatedMinutes!
@@ -662,10 +666,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       boundTaskId: task.id,
       hasTarget: true,
       subjectId: 'tasks',
-      subjectName: task.note ?? 'Tasks Hub',
+      subjectName: projectName ??
+          (startImmediately ? task.note ?? 'Tasks Hub' : 'Today'),
       topicId: task.moduleId ?? task.id,
       topicTitle: task.title,
-      chapterName: task.note ?? '',
+      chapterName: startImmediately ? task.note ?? '' : '',
       topicType: task.moduleId != null ? 'video' : 'task',
       mode: TimerMode.pomodoro,
       pomodoroPresetMins: presetMins,
@@ -673,13 +678,12 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       focusSecondsElapsed: 0,
       breakSecondsElapsed: 0,
       phase: TimerPhase.focusing,
-      sessionActive: true,
+      sessionActive: startImmediately,
       isRunning: false,
       isAutoBreak: false,
     );
 
-    // Immediately begin ticking
-    startOrPause();
+    if (startImmediately) startOrPause();
   }
 
   /// Unbinds current task from the timer, reverting to general session

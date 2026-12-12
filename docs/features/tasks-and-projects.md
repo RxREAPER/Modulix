@@ -49,6 +49,7 @@ Home's Today card and the Today task page display the linked project's display
 name beneath the task. The timer picker offers search across Today and all
 unfinished standalone or active-project tasks, retaining the task ID for logs.
 
-The task composer and its create/edit entry points have been removed pending a
-replacement. Existing task and project records remain available for review,
-completion and focus.
+Home and active custom projects support adding a task in their own list. The
+entry saves through Tasks Hub with the current study day and the project ID from
+the source screen. Home and project task rows prepare the existing task in
+Focus without starting a timer.

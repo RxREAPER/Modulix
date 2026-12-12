@@ -260,6 +260,14 @@ void main() {
         updatedAt: DateTime.now(),
       );
 
+      notifier.startTaskItemFocus(item,
+          startImmediately: false, projectName: 'Pathology revision');
+      final prepared = container.read(focusTimerProvider);
+      expect(prepared.boundTaskId, item.id);
+      expect(prepared.subjectName, 'Pathology revision');
+      expect(prepared.sessionActive, isFalse);
+      expect(prepared.isRunning, isFalse);
+
       notifier.startTaskItemFocus(item);
       final state = container.read(focusTimerProvider);
 

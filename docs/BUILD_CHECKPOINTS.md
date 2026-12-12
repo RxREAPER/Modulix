@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-241] Inline task creation and focus setup
+- Home and active custom projects add tasks in the list with the current study day and the project inherited from the source screen.
+- Home and project task rows open Focus with the task selected and wait for Start. An active session keeps its target.
+- Scoped analysis and targeted tests passed. Hot restarted on the Oppo and opened the inline Home editor. APK inclusion pending.
+
 ### [CKPT-240] Remove task composer
 - Removed the task composer, creation and editing entry points from Home, Tasks, Projects and project review. Existing task records and focus actions are retained.
 - Scoped analysis and eight task/project tests passed. Hot reloaded; APK inclusion pending.

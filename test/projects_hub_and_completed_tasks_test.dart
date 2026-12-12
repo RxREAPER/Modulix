@@ -10,6 +10,8 @@ import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
 import 'package:modulix/screens/tasks/completed_tasks_screen.dart';
 
+import 'package:modulix/widgets/tasks/inline_task_entry.dart';
+
 class _MockTasksHubNotifier extends TasksHubNotifier {
   final TasksHubState _initial;
   _MockTasksHubNotifier(this._initial);
@@ -35,6 +37,33 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('inline task inherits its project and appears in Today', (tester) async {
+    final project = TaskProject(
+      id: 'revision',
+      name: 'Renal revision',
+      createdAt: DateTime.now(),
+    );
+    final notifier = _MockTasksHubNotifier(TasksHubState(projects: [project]));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tasksHubProvider.overrideWith(() => notifier)],
+      child: MaterialApp(home: Scaffold(body: InlineTaskEntry(projectId: project.id))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.enterText(find.byType(TextField), '  Review acid–base cases  ');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save task'));
+    await tester.pumpAndSettle();
+
+    final task = notifier.addedTasks.single;
+    expect(task.title, 'Review acid–base cases');
+    expect(task.projectId, project.id);
+    expect(TasksHubState(tasks: [task]).todayTasks.single.id, task.id);
+    expect(find.byType(TextField), findsNothing);
+  });
 
   testWidgets('empty project review fits large text and opens project', (tester) async {
     SharedPreferences.setMockInitialValues({});

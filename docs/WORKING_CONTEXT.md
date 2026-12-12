@@ -6,6 +6,12 @@
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
 
+## Inline task entry
+
+CKPT-241 restores task creation through an inline entry on Home and active custom
+projects. The source screen supplies the project and current study day. Home and
+project task rows prepare Focus with the selected task and wait for Start.
+
 ## Latest debug build
 
 The user authorized a debug APK; source `3a67779` was built with both cloud

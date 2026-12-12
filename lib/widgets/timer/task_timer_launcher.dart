@@ -4,12 +4,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/task_item.dart';
 import '../../providers/focus_timer_provider.dart';
+import '../../providers/tasks_hub_provider.dart';
 import '../feedback/modulix_toast.dart';
 
 /// Centralized launcher for task-bound focus timer sessions.
 /// Guards against accidental session overwrite when a study timer is actively ticking.
 class TaskTimerLauncher {
   const TaskTimerLauncher._();
+
+  static void prepare(BuildContext context, WidgetRef ref, TaskItem task) {
+    final timer = ref.read(focusTimerProvider);
+    if (timer.sessionActive || timer.isRunning || timer.isAutoBreak) {
+      if (timer.boundTaskId != task.id) {
+        ModulixToast.showInfo(context,
+            message: 'Finish your current focus session first.');
+      }
+      context.push('/timer');
+      return;
+    }
+    final projectId = task.projectId;
+    final project = projectId == null
+        ? null
+        : ref.read(tasksHubProvider).valueOrNull?.projectById(projectId);
+    ref.read(focusTimerProvider.notifier).startTaskItemFocus(
+          task,
+          startImmediately: false,
+          projectName: project?.displayName,
+        );
+    context.push('/timer');
+  }
 
   static void launch(BuildContext context, WidgetRef ref, TaskItem task) {
     final timerState = ref.read(focusTimerProvider);
@@ -33,7 +56,8 @@ class TaskTimerLauncher {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('Switch Focus Target?'),
           content: Text(
             'A focus session is currently in progress for "$activeTarget".\n\n'
@@ -46,7 +70,8 @@ class TaskTimerLauncher {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () {
                 Navigator.of(ctx).pop();

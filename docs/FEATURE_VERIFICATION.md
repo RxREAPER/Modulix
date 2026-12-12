@@ -1,3 +1,12 @@
+# CKPT-241 Inline task creation
+
+Scoped analysis and the project workflow, task widget and focus rules checks
+passed. The Oppo required a hot restart because HomeTasksCard gained state.
+Opened the inline task field on Home on the phone. The widget test exercised
+saving into a project and Today. No task was saved on the phone.
+
+---
+
 # CKPT-240 Task composer removal
 
 Scoped analysis and eight task/project workflow tests passed. The removal was hot
