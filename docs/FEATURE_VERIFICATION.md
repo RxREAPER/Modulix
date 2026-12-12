@@ -745,3 +745,9 @@ that every possible feature/platform/account scenario has passed.
   needs explicit verification for accounts above the server row limit.
 - A single connected phone cannot prove real two-device conflicts, long-running
   battery behavior, timezone travel or OEM process-kill recovery.
+
+## CKPT-250 Focus target picker
+
+Scoped analysis passed. The picker groups targets by project and distinguishes
+standalone, project and module tasks; device review and selection tests remain
+pending. Session review and automatic break/focus transitions remain unfinished.

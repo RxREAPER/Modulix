@@ -5162,3 +5162,12 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Generate a **Build Manifest** in chat and build logs.
    - Run tests and build the APK.
    - Update those checkpoints to `✅ Included in Build vX.X (Commit <hash>)`.
+
+## CKPT-250 — Focus target picker grouping (pending APK)
+
+- Category: UI; file: `lib/widgets/timer/task_picker_sheet.dart`.
+- Groups unfinished targets by standalone work and project, uses task and module
+  icons instead of checklist controls, and shows available estimates.
+- Verification: scoped Flutter analysis passed. Device preview and interaction
+  testing remain pending. The session review and automatic transitions requested
+  alongside this change are not implemented by this checkpoint.

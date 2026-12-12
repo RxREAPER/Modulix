@@ -149,6 +149,15 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                     (project?.displayName.toLowerCase().contains(_query) ??
                         false);
               }).toList();
+              tasks.sort((a, b) {
+                final aGroup = a.projectId == null
+                    ? ''
+                    : state.projectById(a.projectId!)?.displayName ?? '';
+                final bGroup = b.projectId == null
+                    ? ''
+                    : state.projectById(b.projectId!)?.displayName ?? '';
+                return aGroup.compareTo(bGroup);
+              });
               if (tasks.isEmpty) {
                 return Center(
                     child: Padding(
@@ -172,66 +181,114 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                   final project = task.projectId == null
                       ? null
                       : state.projectById(task.projectId!);
-                  return Material(
-                    color: AppTheme.cardWhite,
-                    borderRadius: BorderRadius.circular(15),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(15),
-                      onTap: () {
-                        widget.onSelect(SelectedTaskInfo(
-                          subjectId: project?.subjectId ?? 'tasks',
-                          subjectName:
-                              project?.displayName ?? 'Standalone task',
-                          topicId: task.id,
-                          topicTitle: task.title,
-                          chapterName: project?.unitName ?? '',
-                          topicType: 'task',
-                          presetDurationMins: task.estimatedMinutes,
-                        ));
-                        Navigator.pop(context);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 13),
-                        decoration: BoxDecoration(
+                  final group = project?.displayName ?? 'Standalone tasks';
+                  final previous = index == 0 ? null : tasks[index - 1];
+                  final previousGroup = previous == null
+                      ? null
+                      : previous.projectId == null
+                          ? 'Standalone tasks'
+                          : state
+                                  .projectById(previous.projectId!)
+                                  ?.displayName ??
+                              'Standalone tasks';
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (group != previousGroup)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+                            child: Text(group,
+                                style: TextStyle(
+                                    color: AppTheme.mutedText,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700)),
+                          ),
+                        Material(
+                          color: AppTheme.cardWhite,
+                          borderRadius: BorderRadius.circular(15),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(15),
-                            border: Border.all(
-                                color: selectedId == task.id
-                                    ? AppTheme.accentPrimary
-                                    : AppTheme.borderLight)),
-                        child: Row(children: [
-                          Icon(Icons.check_circle_outline_rounded,
-                              color: AppTheme.accentPrimary, size: 22),
-                          const SizedBox(width: 12),
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(task.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        color: AppTheme.inkForeground,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600)),
-                                const SizedBox(height: 4),
-                                Text(project?.displayName ?? 'Standalone task',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        color: AppTheme.mutedText,
-                                        fontSize: 12)),
-                              ])),
-                          if (selectedId == task.id)
-                            Icon(Icons.check_rounded,
-                                color: AppTheme.accentPrimary)
-                          else
-                            Icon(Icons.chevron_right_rounded,
-                                color: AppTheme.mutedText),
-                        ]),
-                      ),
-                    ),
-                  );
+                            onTap: () {
+                              widget.onSelect(SelectedTaskInfo(
+                                subjectId: project?.subjectId ?? 'tasks',
+                                subjectName:
+                                    project?.displayName ?? 'Standalone task',
+                                topicId: task.id,
+                                topicTitle: task.title,
+                                chapterName: project?.unitName ?? '',
+                                topicType: 'task',
+                                presetDurationMins: task.estimatedMinutes,
+                              ));
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 13),
+                              decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                      color: selectedId == task.id
+                                          ? AppTheme.accentPrimary
+                                          : AppTheme.borderLight)),
+                              child: Row(children: [
+                                Container(
+                                  padding: const EdgeInsets.all(9),
+                                  decoration: BoxDecoration(
+                                      color: AppTheme.accentPrimary
+                                          .withValues(alpha: .10),
+                                      borderRadius: BorderRadius.circular(12)),
+                                  child: Icon(
+                                      task.moduleId != null
+                                          ? Icons.play_circle_outline_rounded
+                                          : project != null
+                                              ? Icons.folder_outlined
+                                              : Icons.notes_rounded,
+                                      color: AppTheme.accentPrimary,
+                                      size: 21),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(task.title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: AppTheme.inkForeground,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600)),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                          [
+                                            if (task.moduleId != null)
+                                              'Video module'
+                                            else if (project != null)
+                                              'Project task'
+                                            else
+                                              'Personal task',
+                                            if (task.estimatedMinutes != null &&
+                                                task.estimatedMinutes! > 0)
+                                              '${task.estimatedMinutes} min'
+                                          ].join(' · '),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: AppTheme.mutedText,
+                                              fontSize: 12)),
+                                    ])),
+                                if (selectedId == task.id)
+                                  Icon(Icons.check_rounded,
+                                      color: AppTheme.accentPrimary)
+                                else
+                                  Icon(Icons.chevron_right_rounded,
+                                      color: AppTheme.mutedText),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ]);
                 },
               );
             },
