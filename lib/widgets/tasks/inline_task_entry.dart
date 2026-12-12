@@ -8,9 +8,15 @@ import '../../theme/app_theme.dart';
 
 class InlineTaskEntry extends ConsumerStatefulWidget {
   final String? projectId;
+  final String? projectName;
   final ValueChanged<TaskItem>? onSaved;
 
-  const InlineTaskEntry({super.key, this.projectId, this.onSaved});
+  const InlineTaskEntry({
+    super.key,
+    this.projectId,
+    this.projectName,
+    this.onSaved,
+  });
 
   @override
   ConsumerState<InlineTaskEntry> createState() => _InlineTaskEntryState();
@@ -74,7 +80,6 @@ class _InlineTaskEntryState extends ConsumerState<InlineTaskEntry> {
   Widget build(BuildContext context) {
     final canAdd = ref.watch(tasksHubProvider).hasValue;
     final accent = AppTheme.accentPrimary;
-    const radius = BorderRadius.all(Radius.circular(14));
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 180);
@@ -84,72 +89,83 @@ class _InlineTaskEntryState extends ConsumerState<InlineTaskEntry> {
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: _editing
-          ? Material(
-              color: AppTheme.parchmentSurface,
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: accent, width: 3)),
-                ),
-                padding: const EdgeInsets.only(left: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        label: 'Task title',
-                        child: TextField(
-                          controller: _title,
-                          autofocus: true,
-                          readOnly: _saving,
-                          maxLength: 120,
-                          textInputAction: TextInputAction.done,
-                          onChanged: (_) => setState(() => _error = null),
-                          onSubmitted: (_) => _save(),
-                          decoration: InputDecoration(
-                            errorText: _error,
-                            errorMaxLines: 2,
-                            counterText: '',
-                            border: InputBorder.none,
-                            filled: false,
-                          ),
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    label: 'Task title',
+                    child: TextField(
+                      controller: _title,
+                      autofocus: true,
+                      readOnly: _saving,
+                      maxLength: 120,
+                      textInputAction: TextInputAction.done,
+                      onChanged: (_) => setState(() => _error = null),
+                      onSubmitted: (_) => _save(),
+                      style: TextStyle(
+                        color: AppTheme.inkForeground,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      decoration: InputDecoration(
+                        errorText: _error,
+                        errorMaxLines: 2,
+                        counterText: '',
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 12,
+                        ),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: AppTheme.borderLight),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: accent),
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Cancel',
-                      onPressed: _saving
-                          ? null
-                          : () {
-                              _title.clear();
-                              setState(() {
-                                _editing = false;
-                                _error = null;
-                              });
-                            },
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: IconButton.filled(
-                        tooltip: 'Save task',
-                        onPressed: _saving || _title.text.trim().isEmpty
-                            ? null
-                            : _save,
-                        icon: const Icon(Icons.arrow_upward_rounded, size: 19),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                IconButton(
+                  tooltip: 'Cancel',
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          _title.clear();
+                          setState(() {
+                            _editing = false;
+                            _error = null;
+                          });
+                        },
+                  color: AppTheme.mutedText,
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+                IconButton(
+                  tooltip: 'Save task',
+                  onPressed:
+                      _saving || _title.text.trim().isEmpty ? null : _save,
+                  color: accent,
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+                ),
+              ],
             )
           : Row(
               children: [
-                TextButton.icon(
-                  onPressed:
-                      canAdd ? () => setState(() => _editing = true) : null,
-                  icon: const Icon(Icons.add_rounded, size: 19),
-                  label: const Text('Add task'),
+                Flexible(
+                  flex: 6,
+                  child: TextButton.icon(
+                    onPressed:
+                        canAdd ? () => setState(() => _editing = true) : null,
+                    icon: const Icon(Icons.add_rounded, size: 19),
+                    label: Text(
+                      widget.projectName == null
+                          ? 'Add task'
+                          : 'Add task to ${widget.projectName}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Divider(color: AppTheme.borderLight)),

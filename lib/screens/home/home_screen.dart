@@ -24,6 +24,7 @@ import '../../widgets/timer/task_timer_launcher.dart';
 import '../../models/task_project.dart';
 import '../../widgets/tasks/project_overview_card.dart';
 import '../../widgets/tasks/inline_task_entry.dart';
+import '../../widgets/tasks/task_row.dart';
 import '../../widgets/tasks/project_setup_catalogue_sheet.dart';
 import '../../providers/quick_start_provider.dart';
 
@@ -206,8 +207,14 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
     final timerState = ref.watch(focusTimerProvider);
     final isDark = AppTheme.current.isDark;
 
-    final todayTasks = tasksState?.todayTasks ?? const [];
-    final completedTasks = tasksState?.todayCompletedTasks ?? const [];
+    final todayTasks = tasksState?.todayTasks
+            .where((task) => task.projectId == null)
+            .toList() ??
+        const <TaskItem>[];
+    final completedTasks = tasksState?.todayCompletedTasks
+            .where((task) => task.projectId == null)
+            .toList() ??
+        const <TaskItem>[];
     final allTasks = [
       ...todayTasks.where((task) => task.id == _lastAddedId),
       ...todayTasks.where((task) => task.id != _lastAddedId),
@@ -402,9 +409,6 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
                 context: context,
                 ref: ref,
                 task: task,
-                projectTitle: task.projectId == null
-                    ? null
-                    : tasksState?.projectById(task.projectId!)?.displayName,
                 timerState: timerState,
                 isDark: isDark,
               );
@@ -546,7 +550,6 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
     required BuildContext context,
     required WidgetRef ref,
     required TaskItem task,
-    required String? projectTitle,
     required FocusTimerState timerState,
     required bool isDark,
   }) {
@@ -661,20 +664,6 @@ class _HomeTasksCardState extends ConsumerState<HomeTasksCard> {
                       height: 1.25,
                     ),
                   ),
-                  if (projectTitle != null && projectTitle.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      Icon(Icons.folder_open_rounded,
-                          size: 13, color: AppTheme.mutedText),
-                      const SizedBox(width: 5),
-                      Expanded(
-                          child: Text(projectTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11.5, color: AppTheme.mutedText))),
-                    ]),
-                  ],
                   if (task.estimatedMinutes != null &&
                       task.estimatedMinutes! > 0) ...[
                     const SizedBox(height: 3),
@@ -888,17 +877,14 @@ class HomeProjectsCard extends ConsumerWidget {
                 ),
               ),
             )
-          else ...[
-            ...activeProjects.take(2).map((project) {
-              return _buildProjectItem(
+          else
+            for (final project in activeProjects)
+              _buildProjectItem(
                 context: context,
                 ref: ref,
                 project: project,
-                state: tasksState,
-                isDark: isDark,
-              );
-            }),
-          ],
+                state: tasksState!,
+              ),
         ],
       ),
     );
@@ -908,17 +894,45 @@ class HomeProjectsCard extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required TaskProject project,
-    required TasksHubState? state,
-    required bool isDark,
+    required TasksHubState state,
   }) {
-    if (state == null) return const SizedBox.shrink();
-    return ProjectOverviewCard(
-      project: project,
-      state: state,
-      compact: true,
-      onOpen: () => context.push(project.isModuleBased
-          ? '/tasks/project/${project.id}'
-          : '/projects/custom/${project.id}'),
+    final pending = state.activeTasksForProject(project.id);
+    final now = DateTime.now();
+    final todaysTasks = pending
+        .where((task) => task.isDueToday(state.dayStartHour, now))
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final preview = [
+      ...todaysTasks,
+      ...pending.where((task) => !task.isDueToday(state.dayStartHour, now)),
+    ].take(3);
+    return Padding(
+      key: ValueKey(project.id),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ProjectOverviewCard(
+            project: project,
+            state: state,
+            compact: true,
+            onOpen: () => context.push(project.isModuleBased
+                ? '/tasks/project/${project.id}'
+                : '/projects/custom/${project.id}'),
+          ),
+          for (final task in preview)
+            TaskRow(
+              key: ValueKey(task.id),
+              task: task,
+              onToggle: () => ref
+                  .read(tasksHubProvider.notifier)
+                  .toggleTaskComplete(task.id),
+              onPlay: () => TaskTimerLauncher.prepare(context, ref, task),
+            ),
+          InlineTaskEntry(
+              projectId: project.id, projectName: project.displayName),
+        ],
+      ),
     );
   }
 }

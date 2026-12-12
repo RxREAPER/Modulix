@@ -49,7 +49,9 @@ Home's Today card and the Today task page display the linked project's display
 name beneath the task. The timer picker offers search across Today and all
 unfinished standalone or active-project tasks, retaining the task ID for logs.
 
-Home and active custom projects support adding a task in their own list. The
-entry saves through Tasks Hub with the current study day and the project ID from
-the source screen. Home and project task rows prepare the existing task in
-Focus without starting a timer.
+Home Today shows standalone tasks. Each active project's Home preview displays
+up to three unfinished tasks, prioritizing today's study day and showing newer
+tasks first within that day. Each Home project and project detail has an inline
+entry. It saves through Tasks Hub with the current study day and the project ID
+from the source screen. Manual project tasks carry no curriculum module ID.
+Home and project task rows prepare the existing task in Focus and wait for Start.

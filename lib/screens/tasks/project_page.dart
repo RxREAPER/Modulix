@@ -763,14 +763,15 @@ class _ProjectPageState extends ConsumerState<ProjectPage> {
                               ),
                             ),
 
-                          if (project != null &&
-                              project.isSelfStudy &&
-                              !project.isArchived)
+                          if (project != null && !project.isArchived)
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                                child: InlineTaskEntry(projectId: project.id),
+                                child: InlineTaskEntry(
+                                  projectId: project.id,
+                                  projectName: project.displayName,
+                                ),
                               ),
                             ),
                           // Active Tasks

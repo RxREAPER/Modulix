@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:modulix/models/task_item.dart';
 import 'package:modulix/models/task_project.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/providers/quick_start_provider.dart';
+import 'package:modulix/screens/home/home_screen.dart';
+import 'package:modulix/services/metrics_service.dart';
 import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/screens/projects/projects_hub_screen.dart';
 import 'package:modulix/screens/analytics/projects_analytics_page.dart';
@@ -37,6 +40,50 @@ class _MockTasksHubNotifier extends TasksHubNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Home keeps standalone tasks in Today and adds inside each project', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.now();
+    final today = MetricsService.studyDayDate(5, now);
+    final projects = [
+      for (final name in ['Renal', 'Cardiology', 'Neurology'])
+        TaskProject(id: name, name: name, createdAt: now),
+      TaskProject(id: 'Archived', name: 'Archived', createdAt: now, isArchived: true),
+    ];
+    final tasks = [
+      TaskItem(id: 'solo', title: 'Solo task', dueDate: today, createdAt: now, updatedAt: now),
+      TaskItem(id: 'renal', title: 'Renal task', projectId: 'Renal', dueDate: today, createdAt: now, updatedAt: now),
+    ];
+    final notifier = _MockTasksHubNotifier(TasksHubState(projects: projects, tasks: tasks));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        tasksHubProvider.overrideWith(() => notifier),
+        quickStartProvider.overrideWith((ref) => QuickStartNotifier(
+          ref, const QuickStartState(isDismissed: true),
+        )),
+      ],
+      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: Column(children: [HomeTasksCard(), HomeProjectsCard()]),
+      ))),
+    ));
+    await tester.pumpAndSettle();
+
+    final todayCard = find.byType(HomeTasksCard);
+    final projectCard = find.byType(HomeProjectsCard);
+    expect(find.descendant(of: todayCard, matching: find.text('Solo task')), findsOneWidget);
+    expect(find.descendant(of: todayCard, matching: find.text('Renal task')), findsNothing);
+    expect(find.descendant(of: projectCard, matching: find.text('Renal task')), findsOneWidget);
+    expect(find.text('Add task to Archived'), findsNothing);
+
+    final add = find.text('Add task to Neurology');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Review the brainstem');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(notifier.addedTasks.single.projectId, 'Neurology');
+  });
 
   testWidgets('inline task inherits its project and appears in Today', (tester) async {
     final project = TaskProject(

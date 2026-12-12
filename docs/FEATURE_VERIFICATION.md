@@ -1,3 +1,12 @@
+# CKPT-242 Home task grouping
+
+Scoped analysis and 10 task and project tests passed. The Home widget test
+checked section membership, excluded archived projects and saved through the
+third project's editor. Hot reload succeeded on the Oppo. Opened the new writing
+line from a Home project without creating a device task.
+
+---
+
 # CKPT-241 Inline task creation
 
 Scoped analysis and the project workflow, task widget and focus rules checks

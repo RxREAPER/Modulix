@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-242] Group Home tasks by project
+- Home Today shows standalone tasks. Each active project gets its own task preview and named inline add action.
+- The inline editor uses an underline with quiet controls in Home and project details. Project tasks retain their Focus action.
+- Scoped analysis and 10 task and project tests passed. Hot reloaded on the Oppo and opened the project editor from Home. APK inclusion pending.
+
 ### [CKPT-241] Inline task creation and focus setup
 - Home and active custom projects add tasks in the list with the current study day and the project inherited from the source screen.
 - Home and project task rows open Focus with the task selected and wait for Start. An active session keeps its target.
