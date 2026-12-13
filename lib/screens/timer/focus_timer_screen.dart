@@ -30,7 +30,10 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
   final String initialTopicType;
   final int? initialDurationMins;
 
+  final bool openSetup;
+
   const FocusTimerScreen({
+    this.openSetup = false,
     super.key,
     this.initialSubjectId,
     this.initialSubjectName,
@@ -69,6 +72,9 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeSetTask();
       _syncBackgroundVideo();
+      if (mounted && widget.openSetup && !ref.read(focusTimerProvider).sessionActive) {
+        _SessionConfigSheet.show(context, onShowCustomDialog: _showCustomMinutesDialog);
+      }
     });
   }
 

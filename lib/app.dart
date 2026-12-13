@@ -1,3 +1,4 @@
+import 'widgets/tasks/inline_task_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -80,7 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (appState.onboardingDone &&
           state.matchedLocation == '/onboarding' &&
-          state.uri.queryParameters['replay'] != 'true') {
+          state.uri.queryParameters['replay'] != 'true' && !ref.read(onboardingSavingProvider)) {
         return '/';
       }
       return null;
@@ -91,7 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         pageBuilder: (context, state) => _buildFadeTransitionPage(
           state: state,
-          child: const OnboardingScreen(),
+          child: OnboardingScreen(replay: state.uri.queryParameters['replay']=='true'),
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -371,6 +372,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: const TasksHubScreen(),
         ),
         routes: [
+            GoRoute(
+              path: 'new',
+              builder: (context, state) => Scaffold(
+                appBar: AppBar(title: const Text('Plan a task')),
+                body: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: InlineTaskEntry(
+                      initiallyEditing: true,
+                      onSaved: (_) => context.go('/tasks'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           GoRoute(
             parentNavigatorKey: _rootNavigatorKey,
             path: 'today',
@@ -449,6 +465,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return _buildSlideUpTransitionPage(
             state: state,
             child: FocusTimerScreen(
+              openSetup: state.uri.queryParameters['setup'] == 'true',
               initialSubjectId: extra?['subjectId']?.toString(),
               initialSubjectName: extra?['subjectName']?.toString(),
               initialTopicId: extra?['topicId']?.toString(),

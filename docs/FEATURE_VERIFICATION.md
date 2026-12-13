@@ -797,3 +797,14 @@ phases are reconciled from wall time when Dart runs again; subsequent alarms
 are not scheduled while Dart is suspended or killed. Older anchors
 without dated segments retain total focus but cannot reconstruct its past daily
 allocation reliably.
+
+### CKPT-254 — Study desk onboarding
+
+- Fresh-install widget check passed: open atlas, select Marrow Edition 6.5,
+  enter a name, continue, and finish into a focused task editor. The selected
+  edition persisted and the draft cleared.
+- On the Oppo in dark mode, opened replay with the existing completed profile.
+  Verified the closed atlas and open picker on screen, tapped Edition 6.5,
+  opened the activity choices, and used Android Back through both scenes.
+  Left replay without finishing to preserve the device profile. The local
+  capture shows the atlas opening. No release build or frame-rate benchmark.

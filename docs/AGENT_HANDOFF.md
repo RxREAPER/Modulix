@@ -23,7 +23,13 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
   do not rely on old session IDs or assume an agent is still running.
 - Do not put credentials, personal data, or private backup contents in this file.
 
-## Latest handoff
+## Current onboarding work — 2026-12-14
+
+CKPT-254 replaces the five-slide flow with a study desk, an opening atlas
+edition picker, and three first activities. See the app-shell reference and
+the verification ledger. The device uses Settings → Feature Tour for replay.
+
+## Previous handoff
 
 - **Updated:** 2026-12-13 (Antigravity session — Progress redesign & v1.40.0+145 release).
 - **Project:** `/home/safi/Downloads/modulix main project`, branch `main`

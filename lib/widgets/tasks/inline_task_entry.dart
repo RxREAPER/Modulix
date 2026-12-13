@@ -7,12 +7,14 @@ import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 
 class InlineTaskEntry extends ConsumerStatefulWidget {
+  final bool initiallyEditing;
   final String? projectId;
   final String? projectName;
   final ValueChanged<TaskItem>? onSaved;
 
   const InlineTaskEntry({
     super.key,
+    this.initiallyEditing = false,
     this.projectId,
     this.projectName,
     this.onSaved,
@@ -24,7 +26,7 @@ class InlineTaskEntry extends ConsumerStatefulWidget {
 
 class _InlineTaskEntryState extends ConsumerState<InlineTaskEntry> {
   final _title = TextEditingController();
-  bool _editing = false;
+  late bool _editing = widget.initiallyEditing;
   bool _saving = false;
   String? _error;
 

@@ -9,7 +9,7 @@ import 'widgets/streak_badge.dart';
 import 'widgets/video_tile.dart';
 import 'widgets/heatmap_calendar.dart';
 import 'widgets/curved_navigation_bar.dart';
-import 'screens/onboarding/onboarding_pages.dart';
+import 'screens/onboarding/study_atlas.dart';
 
 void main() {
   runApp(const ModulixWidgetbook());
@@ -204,48 +204,9 @@ class ModulixWidgetbook extends StatelessWidget {
           ],
         ),
 
-        // ── Onboarding Illustrations ──────────────────────────────────
-        WidgetbookCategory(
-          name: 'Onboarding Pages',
-          children: [
-            WidgetbookComponent(
-              name: 'Slide 1: Welcome Desk',
-              useCases: [
-                WidgetbookUseCase(
-                  name: 'Welcome Desk Banner',
-                  builder: (context) => const OnboardingWelcomeSlide(),
-                ),
-              ],
-            ),
-            WidgetbookComponent(
-              name: 'Slide 2: Tasks & Plan',
-              useCases: [
-                WidgetbookUseCase(
-                  name: 'Daily Tasks & Study Plan',
-                  builder: (context) => const OnboardingTasksSlide(),
-                ),
-              ],
-            ),
-            WidgetbookComponent(
-              name: 'Slide 3: 19 Subjects',
-              useCases: [
-                WidgetbookUseCase(
-                  name: '19 Subjects Modules',
-                  builder: (context) => const OnboardingCurriculumSlide(),
-                ),
-              ],
-            ),
-            WidgetbookComponent(
-              name: 'Slide 4: Focus Timer',
-              useCases: [
-                WidgetbookUseCase(
-                  name: 'Focus Timer & Soundscapes',
-                  builder: (context) => const OnboardingTimerSlide(),
-                ),
-              ],
-            ),
-          ],
-        ),
+        WidgetbookComponent(name: 'Study atlas', useCases: [
+          for (final open in [false, true]) WidgetbookUseCase(name: open ? 'Open' : 'Closed', builder: (_) => StudyAtlas(open:open, edition:'marrow_8', onEdition:(_){},accent:Colors.indigo)),
+        ]),
       ],
     );
   }

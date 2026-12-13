@@ -12,7 +12,12 @@ Settings `/settings`. Onboarding uses `/onboarding`. Projects, Tasks, Planner,
 daily tasks and timer are outside those branches. `/plan` and `/module-tasks`
 redirect to `/projects`; do not restore those legacy entry points.
 
-`screens/onboarding/` collects initial configuration through app state.
+`screens/onboarding/` presents the study desk and hinged Medical Atlas. Edition choices
+sit on the leaf underneath the cover. Opening the atlas works with reduced
+motion and either app theme. First-run choices are drafted locally until the
+profile is saved. Settings replay starts from the current profile and ignores
+the draft. Finishing can open Curriculum, a task editor, Focus setup, or Home.
+Notification permission is requested by the reminder settings flow.
 `screens/home/home_screen.dart` composes clock, focus, task and project summaries.
 `quick_start_provider.dart` keeps dismissal/collapse/visited flags in preferences
 and derives task/focus achievements from the owning providers. Tour targets and

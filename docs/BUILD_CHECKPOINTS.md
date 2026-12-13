@@ -5238,3 +5238,12 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   passed; Oppo `CPH2691` (`ba009d81`) updated to `v1.40.0+145` (`adb install -r`)
   with live SQLite v7 → v8 upgrade verified (`3` projects, `21` tasks, `22` logs).
   Light-theme device check and cloud `time_logs.task_id` migration remain pending.
+
+## CKPT-254 — Study desk onboarding
+
+- Replaced the five introductory slides with an illustrated desk, hinged atlas
+  edition controls, optional bookplate customization, and first activity choices.
+- Updated onboarding, router, inline task entry, Focus setup entry, Widgetbook,
+  the startup widget test, and app shell context.
+- Included in the local debug APK built from the 1.40.0+145 source line, with
+  both cloud flags enabled. Installed on the Oppo with adb install -r.
