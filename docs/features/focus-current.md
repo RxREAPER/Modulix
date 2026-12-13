@@ -79,3 +79,10 @@ battery guidance is shown only while its exemption is disabled and is checked
 again on resume. Studio Light is removed from the timer background catalog.
 Audible seam quality, all device layouts and setting transitions await phone
 verification.
+
+## Live backgrounds
+
+The Focus Timer gallery opens on the active scene. Selecting a thumbnail previews
+its bundled muted video and palette. Apply background saves the selection through
+the existing timer callback. Dismissing the gallery discards the preview. Reduced
+motion and unavailable video playback use the scene's still image.

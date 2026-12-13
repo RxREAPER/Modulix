@@ -5186,6 +5186,16 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   full analysis, full suite and device preview are tracked in the verification
   ledger. No APK was built for this checkpoint.
 
+## CKPT-252 — Timer background picker and agent handoff
+
+- Category: UI and documentation; pending APK build.
+- Files: timer background picker and its test; Focus context; agent instructions
+  and handoff.
+- Summary: Records the existing local background picker work and adds a shared
+  handoff for coding agents.
+- Verification: Git whitespace check passed; picker test and device verification
+  status should be checked in the feature verification ledger. No APK built.
+
 ## CKPT-252 — Simplify the Focus task selector
 
 - Removed search and Today/All filters; all unfinished tasks remain available,

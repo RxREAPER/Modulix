@@ -12,6 +12,10 @@ CKPT-241 restores task creation through an inline entry on Home and active custo
 projects. The source screen supplies the project and current study day. Home and
 project task rows prepare Focus with the selected task and wait for Start.
 
+## Focus Timer background gallery
+
+CKPT-236 changes the timer picker to preview scenes before applying them. See the Focus reference and verification ledger.
+
 ## Focus sessions — review and transitions
 
 Focus setup links standalone, project and module tasks, and offers session-scoped

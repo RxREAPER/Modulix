@@ -1,5 +1,10 @@
 # Development & Testing Rules
 
+## Cross-agent handoff
+- Before work, read `docs/AGENT_HANDOFF.md` along with the working context and check `git status` and active worktrees.
+- After each meaningful change or work session, update the handoff with the current task, changed files, verification, open issues, and safe next steps. Record uncertainty and active shared resources. Never overwrite another agent's changes or claim a check passed without evidence.
+- For concurrent agents, use separate worktrees and coordinate ownership of files, the phone, debug sessions, and backend. A worktree starts from a commit and does not automatically include uncommitted work.
+
 ## 1. Vibe Coder Balanced Workflow (Scope-Based Testing & Verification)
 
 Decide how much testing to do based on the size of the request:
