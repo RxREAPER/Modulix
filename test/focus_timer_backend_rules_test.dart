@@ -305,7 +305,7 @@ void main() {
       expect(state.topicTitle, equals('General Focus Session'));
     });
 
-    test('Idempotent task auto-completion on finishSession', () async {
+    test('Explicit task completion on finishSession is idempotent', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -324,7 +324,7 @@ void main() {
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 300);
 
       // Finish session
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       // Task is completed in dailyTasksProvider
       expect(container.read(dailyTasksProvider).completedIds.contains('task_auto_comp_1'), isTrue);
@@ -332,7 +332,7 @@ void main() {
       // Running finishSession again on completed task does not toggle it off
       timerNotifier.startTaskFocus(taskItem);
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 120);
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       expect(container.read(dailyTasksProvider).completedIds.contains('task_auto_comp_1'), isTrue);
     });

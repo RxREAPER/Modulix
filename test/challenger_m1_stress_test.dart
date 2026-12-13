@@ -309,7 +309,7 @@ void main() {
           topicType: 'qbank',
         );
         timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 300);
-        await timerNotifier.finishSession();
+        await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
         final state = container.read(appStateProvider).value!;
         expect(state.currentEdition.completedQBanks.containsKey(qbankId), isTrue);

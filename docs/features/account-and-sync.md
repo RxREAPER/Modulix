@@ -21,7 +21,12 @@ purging, standby behavior and failed-outbox/DLQ controls.
   transactionally with dirty triggers suppressed and skips locally dirty rows.
 - Cloud task tombstones prevent stale resurrection. Restore's explicit
   `allow_restore` is the exception. Pull projects before tasks and skip orphans.
-- Time logs use incremental cursors, stable IDs and RPC/outbox idempotency.
+- Locally recorded time logs and their outbox UPSERT commit together, using a
+  stable log ID. This includes late-reviewed sessions whose study timestamp is
+  older than the incremental cursor. The upload sets remote `created_at` to
+  delivery time so another device's incremental pull can discover it, while
+  the separate study timestamp remains unchanged for analytics. Clearing focus
+  history removes pending focus UPSERTs; other outbox mutations are retained.
   Project attribution has a per-user backfill and a nullable column.
 - Compile-time rollout flags are `TASKS_CLOUD_SYNC_ENABLED` and
   `PROJECT_FOCUS_CLOUD_ENABLED`; installed debug build CKPT-200 enables both.

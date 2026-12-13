@@ -1,22 +1,17 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../models/timer_theme.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/app_state_provider.dart';
 import '../../widgets/timer/ambient_sound_sheet.dart';
 import '../../widgets/timer/timer_background_picker.dart';
 import '../../widgets/timer/task_picker_sheet.dart';
+import '../../widgets/timer/session_review_sheet.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'fullscreen_timer_screen.dart';
 import '../../theme/app_theme.dart';
-import '../../models/daily_desk_task.dart';
-import '../../providers/daily_tasks_provider.dart';
-import '../../widgets/animations/animated_check_stroke.dart';
-import '../../widgets/animations/animated_strike_text.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/in_situ_hint_pill.dart';
 import '../../widgets/discovery_pulse.dart';
@@ -52,6 +47,8 @@ class FocusTimerScreen extends ConsumerStatefulWidget {
 
 class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with WidgetsBindingObserver {
   bool _initialized = false;
+  bool _reviewOpen = false;
+  bool _savingReview = false;
   VideoPlayerController? _videoCtrl;
   String? _currentVideoPath;
   bool _isBatteryOptimizedExempt = true;
@@ -140,10 +137,12 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
     super.dispose();
   }
 
-  void _maybeSetTask() {
+  Future<void> _maybeSetTask() async {
     if (_initialized) return;
     _initialized = true;
-    if (widget.initialSubjectId != null) {
+    await ref.read(focusTimerProvider.notifier).restoreFuture;
+    if (!mounted) return;
+    if (widget.initialSubjectId != null && !ref.read(focusTimerProvider).sessionActive) {
       ref.read(focusTimerProvider.notifier).setTask(
         subjectId: widget.initialSubjectId!,
         subjectName: widget.initialSubjectName ?? widget.initialSubjectId!,
@@ -163,83 +162,86 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  void _handleFinish(BuildContext ctx) async {
+  Future<void> _handleFinish(BuildContext ctx) async {
+    if (_reviewOpen || _savingReview) return;
     final notifier = ref.read(focusTimerProvider.notifier);
-    final timerState = ref.read(focusTimerProvider);
-
-    if (!timerState.sessionActive || timerState.focusSecondsElapsed == 0) {
-      if (timerState.focusSecondsElapsed == 0 && timerState.sessionActive) {
+    if (!ref.read(focusTimerProvider).sessionActive) {
+      ModulixToast.showInfo(ctx, message: 'Start a focus session before finishing');
+      return;
+    }
+    _reviewOpen = true;
+    SessionReviewResult? result;
+    try {
+      await notifier.prepareReview();
+      if (!mounted || !ctx.mounted) return;
+      final timerState = ref.read(focusTimerProvider);
+      if (timerState.focusSecondsElapsed == 0) {
         notifier.reset();
-        ModulixToast.showInfo(
-          ctx,
-          message: 'No focus time elapsed to record',
-        );
-      } else {
-        ModulixToast.showInfo(
-          ctx,
-          message: 'Start a focus session before finishing',
-        );
+        ModulixToast.showInfo(ctx, message: 'No focus time elapsed to record');
+        return;
+      }
+      result = await SessionReviewSheet.show(ctx, timerState);
+    } catch (_) {
+      if (mounted && ctx.mounted) {
+        ModulixToast.show(ctx, message: 'Could not open the review. Please try again.', type: ModulixToastType.error);
+      }
+      return;
+    } finally {
+      _reviewOpen = false;
+    }
+    if (result == null || !mounted || !ctx.mounted) return;
+    if (result.action == SessionReviewAction.discard) {
+      _savingReview = true;
+      try {
+        await notifier.discardSession();
+        if (mounted && ctx.mounted) ModulixToast.showInfo(ctx, message: 'Session discarded');
+      } catch (_) {
+        if (mounted && ctx.mounted) {
+          ModulixToast.show(ctx, message: 'Could not discard the session. Please try again.', type: ModulixToastType.error);
+        }
+      } finally {
+        _savingReview = false;
       }
       return;
     }
-
-    final log = await notifier.finishSession();
-
-    if (!mounted || !ctx.mounted) return;
-
-    if (log == null) {
-      ModulixToast.showInfo(
-        ctx,
-        message: 'No focus time elapsed to record',
-      );
-      return;
-    }
-
-    // Show session summary dialog
-    await showDialog(
-      context: ctx,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
-      barrierDismissible: false,
-      builder: (dCtx) => _SessionDoneDialog(
-        subjectName: timerState.hasTarget ? timerState.subjectName : 'General Focus',
-        topicTitle: timerState.hasTarget ? timerState.topicTitle : 'Study Session',
-        focusSecs: timerState.focusSecondsElapsed,
-        breakSecs: timerState.breakSecondsElapsed,
-        modeName: _modeName(timerState.mode),
-        theme: timerState.theme,
-        isLight: timerState.theme.isLight,
-        onDone: () {
-          Navigator.of(dCtx).pop();
-          notifier.reset();
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/');
-          }
-          ModulixToast.showSuccess(
-            context,
-            message: 'Focus session recorded',
-            actionLabel: 'View Stats',
-            onAction: () => context.go('/analytics'),
-          );
-        },
-        onViewAnalytics: () {
-          Navigator.of(dCtx).pop();
-          notifier.reset();
-          if (timerState.subjectId.isNotEmpty &&
-              timerState.subjectId != 'general' &&
-              timerState.subjectId != 'tasks') {
-            context.go('/curriculum/${timerState.subjectId}/analytics');
-          } else {
-            context.go('/analytics');
-          }
-        },
-        onStartAnother: () {
-          Navigator.of(dCtx).pop();
+    _savingReview = true;
+    try {
+      final log = await notifier.finishSession(outcome: result.outcome);
+      if (!mounted || !ctx.mounted || log == null) return;
+      final targetMissing = ref.read(focusTimerProvider).completionTargetMissing;
+      if (result.action == SessionReviewAction.next) {
+        if (result.outcome == SessionOutcome.inProgress) {
           notifier.resetSessionForSameTask();
-        },
-      ),
-    );
+          notifier.startOrPause();
+          ModulixToast.showSuccess(ctx, message: 'Session saved · Next focus started');
+        } else {
+          notifier.reset();
+          _SessionConfigSheet.show(ctx, onShowCustomDialog: _showCustomMinutesDialog);
+          if (targetMissing) {
+            ModulixToast.showInfo(ctx, message: 'Session saved; the selected task is no longer available.');
+          }
+        }
+      } else {
+        notifier.reset();
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/');
+        }
+        if (targetMissing) {
+          ModulixToast.showInfo(context, message: 'Session saved; the selected task is no longer available.');
+        } else {
+          ModulixToast.showSuccess(context, message: 'Focus session recorded',
+            actionLabel: 'View Stats', onAction: () => context.go('/analytics'));
+        }
+      }
+    } catch (_) {
+      if (mounted && ctx.mounted) {
+        ModulixToast.show(ctx, message: 'Could not finish the review. Try again; focus time will not be duplicated.', type: ModulixToastType.error);
+      }
+    } finally {
+      _savingReview = false;
+    }
   }
 
   Widget _buildPomodoroCycleRow(FocusTimerState timer, bool isLight, Color accent) {
@@ -319,14 +321,6 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
         onSave: onSave,
       ),
     );
-  }
-
-  String _modeName(TimerMode m) {
-    switch (m) {
-      case TimerMode.pomodoro: return 'Pomodoro';
-      case TimerMode.countUp: return 'Count-Up';
-      case TimerMode.moduleLinked: return 'Pomodoro';
-    }
   }
 
   @override
@@ -423,12 +417,6 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // 1 & 2. Subject & Topic (Tappable to configure or active bound task card)
-                    if (timer.isTaskBound) ...[
-                      _BoundTaskHeaderCard(
-                        isLight: isLight,
-                        theme: theme,
-                      ),
-                    ] else ...[
                       ApplePressable(
                         onTap: () => _SessionConfigSheet.show(
                           context,
@@ -441,9 +429,9 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 24),
                               child: Text(
-                                timer.hasTarget
+                                timer.hasReviewableTarget
                                     ? timer.subjectName
-                                    : 'NO TARGET SELECTED',
+                                    : timer.hasTarget ? 'GENERAL FOCUS' : 'NO TARGET SELECTED',
                                 textAlign: TextAlign.center,
                                 style: AppTheme.headingStyle(
                                   fontSize: 24,
@@ -457,11 +445,11 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 28),
                               child: Text(
-                                timer.hasTarget
+                                timer.hasReviewableTarget
                                     ? (timer.chapterName.isNotEmpty
                                         ? '${timer.chapterName} · ${timer.topicTitle}'
                                         : timer.topicTitle)
-                                    : 'Select a study target & mode to start',
+                                    : timer.hasTarget ? 'No task linked to this session' : 'Select a study target & mode to start',
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -475,7 +463,6 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                           ],
                         ),
                       ),
-                    ],
 
                     const SizedBox(height: 24),
 
@@ -521,7 +508,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
 
                     // 5. Total Break Readout
                     Text(
-                      'Total Break: ${_fmtFull(timer.breakSecondsElapsed)}',
+                      timer.isScheduledBreak ? 'Break remaining: ${_fmtFull(timer.breakRemainingSeconds)}' : 'Total Break: ${_fmtFull(timer.breakSecondsElapsed)}',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -567,9 +554,9 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                       child: Text(
                         !timer.hasTarget
                             ? '○  AWAITING TARGET'
-                            : (timer.isBreak
-                                ? (timer.isLongBreak ? '●  LONG BREAK' : '●  BREAK')
-                                : (timer.isRunning ? '●  FOCUSING' : '○  READY')),
+                            : ((timer.awaitingReview || timer.pendingOutcome != null) ? '○  READY TO REVIEW' : timer.isBreak
+                                ? ((timer.isRunning || timer.isAutoBreak) ? (timer.isLongBreak ? '●  LONG BREAK' : '●  BREAK') : '○  BREAK READY')
+                                : (timer.isRunning ? '●  FOCUSING' : (timer.sessionActive ? '○  FOCUS READY' : '○  READY'))),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -857,13 +844,15 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                           icon: timer.isBreak ? Icons.coffee_rounded : Icons.coffee_outlined,
                           label: timer.isBreak ? 'End Break' : 'Break',
                           isLight: isLight,
-                          color: timer.isBreak
-                              ? theme.accentColor
+                          color: !timer.sessionActive || timer.awaitingReview || timer.pendingOutcome != null
+                              ? (isLight ? const Color(0xFF94A3B8) : Colors.white38)
+                              : timer.isBreak ? theme.accentColor
                               : (isLight ? const Color(0xFF0F172A) : Colors.white),
                           bg: isLight ? Colors.white : Colors.white.withValues(alpha: 0.12),
                           borderColor: isLight ? const Color(0xFFE2E8F0) : Colors.white.withValues(alpha: 0.30),
-                          onTap: () {
+                          onTap: !timer.sessionActive || timer.awaitingReview || timer.pendingOutcome != null ? null : () {
                             final willBeBreak = !timer.isBreak;
+                            final finalBreak = timer.isFinalBreak;
                             notifier.toggleBreak();
                             if (willBeBreak) {
                               ModulixToast.showInfo(
@@ -874,7 +863,7 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                             } else {
                               ModulixToast.showInfo(
                                 context,
-                                message: 'Break ended · Ready to focus',
+                                message: finalBreak ? 'Break ended · Ready to review' : 'Break ended · Ready to focus',
                                 icon: Icons.fitness_center_rounded,
                               );
                             }
@@ -888,7 +877,11 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                             pressedScale: 0.95,
                             borderRadius: BorderRadius.circular(24),
                             onTap: () {
-                              if (!timer.hasTarget && !timer.isRunning) {
+                              if (timer.awaitingReview || timer.pendingOutcome != null) {
+                                _handleFinish(context);
+                                return;
+                              }
+                              if (!timer.hasTarget && !timer.sessionActive && !timer.isRunning) {
                                 _SessionConfigSheet.show(
                                   context,
                                   onShowCustomDialog: _showCustomMinutesDialog,
@@ -904,10 +897,10 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                                   icon: Icons.pause_rounded,
                                 );
                               } else {
-                                final label = timer.hasTarget ? timer.topicTitle : '${timer.pomodoroMinutes}m Focus';
+                                final label = timer.hasReviewableTarget ? timer.topicTitle : 'General focus';
                                 ModulixToast.showInfo(
                                   context,
-                                  message: 'Focus session active · $label',
+                                  message: timer.isScheduledBreak ? 'Break timer running' : 'Focus session active · $label',
                                   icon: Icons.play_arrow_rounded,
                                 );
                               }
@@ -934,18 +927,23 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen> with Widget
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(
-                                    timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                    (timer.awaitingReview || timer.pendingOutcome != null) ? Icons.check_rounded : timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
                                     color: Colors.white,
                                     size: 22,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    timer.isRunning ? 'PAUSE' : (timer.sessionActive ? 'RESUME' : 'START'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 13,
-                                      letterSpacing: 0.8,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        timer.primaryActionLabel,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1037,7 +1035,7 @@ class _SessionConfigSheet extends ConsumerWidget {
     final surface = AppTheme.cardWhite;
     final line = AppTheme.borderLight;
 
-    void chooseTarget() {
+    Future<void> chooseTarget() async {
       if (timer.sessionActive || timer.isRunning || timer.isAutoBreak) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Finish your current session before choosing another task.'),
@@ -1046,12 +1044,15 @@ class _SessionConfigSheet extends ConsumerWidget {
       }
       Navigator.pop(context);
       if (!parentContext.mounted) return;
-      TaskPickerSheet.show(parentContext, theme: timer.theme, onSelect: (task) {
+      await TaskPickerSheet.show(parentContext, theme: timer.theme, onSelect: (task) {
         notifier.setTask(subjectId: task.subjectId, subjectName: task.subjectName,
-          topicId: task.topicId, topicTitle: task.topicTitle,
+          topicId: task.topicId, boundTaskId: task.boundTaskId, topicTitle: task.topicTitle,
           chapterName: task.chapterName, topicType: task.topicType,
           durationMins: task.presetDurationMins);
       });
+      if (parentContext.mounted) {
+        _SessionConfigSheet.show(parentContext, onShowCustomDialog: onShowCustomDialog);
+      }
     }
 
     Widget modeCard(TimerMode mode, String asset, String title, String detail) {
@@ -1060,7 +1061,7 @@ class _SessionConfigSheet extends ConsumerWidget {
         button: true, selected: selected, label: '$title. $detail',
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => notifier.changeMode(mode),
+          onTap: timer.sessionActive ? null : () => notifier.changeMode(mode),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             constraints: const BoxConstraints(minHeight: 130),
@@ -1104,15 +1105,15 @@ class _SessionConfigSheet extends ConsumerWidget {
           Text(detail, style: TextStyle(color: muted, fontSize: 10.5)),
         ])),
         IconButton(visualDensity: VisualDensity.compact, tooltip: 'Decrease $title',
-          onPressed: decrease, icon: Icon(Icons.remove_circle_outline_rounded, color: muted, size: 22)),
-        InkWell(onTap: edit, borderRadius: BorderRadius.circular(10), child: Container(
+          onPressed: timer.sessionActive ? null : decrease, icon: Icon(Icons.remove_circle_outline_rounded, color: muted, size: 22)),
+        InkWell(onTap: timer.sessionActive ? null : edit, borderRadius: BorderRadius.circular(10), child: Container(
           constraints: const BoxConstraints(minWidth: 46),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
           decoration: BoxDecoration(color: accent.withValues(alpha: .10), borderRadius: BorderRadius.circular(10)),
           child: Text('$value $unit', textAlign: TextAlign.center,
             style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12)))),
         IconButton(visualDensity: VisualDensity.compact, tooltip: 'Increase $title',
-          onPressed: increase, icon: Icon(Icons.add_circle_rounded, color: accent, size: 22)),
+          onPressed: timer.sessionActive ? null : increase, icon: Icon(Icons.add_circle_rounded, color: accent, size: 22)),
       ]));
     }
 
@@ -1167,7 +1168,7 @@ class _SessionConfigSheet extends ConsumerWidget {
                 ])),
             )),
             const SizedBox(height: 22),
-            section('How will you focus?', 'Select a timer'),
+            section('How will you focus?', timer.sessionActive ? 'Set before starting' : 'Select a timer'),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               modeCard(TimerMode.pomodoro, 'assets/icons/focus_setup/pomodoro.png', 'Pomodoro', 'Focus in timed cycles'),
               const SizedBox(width: 10),
@@ -1175,7 +1176,7 @@ class _SessionConfigSheet extends ConsumerWidget {
             ]),
             if (timer.mode == TimerMode.pomodoro) ...[
               const SizedBox(height: 22),
-              section('Your rhythm', 'Tap a value to edit'),
+              section('Your rhythm', timer.sessionActive ? 'Set before starting' : 'Tap a value to edit'),
               Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
                 child: Column(children: [
@@ -1195,6 +1196,30 @@ class _SessionConfigSheet extends ConsumerWidget {
                     decrease: () => notifier.adjustPomodoroTotalCycles(-1), increase: () => notifier.adjustPomodoroTotalCycles(1),
                     edit: () => onShowCustomDialog(context: context, title: 'Sessions', currentMins: timer.pomodoroTotalCycles, minMins: 1, maxMins: 12, onSave: notifier.setPomodoroTotalCycles)),
                 ])),
+              const SizedBox(height: 22),
+              section('Automatic transitions', timer.sessionActive ? 'Set before starting' : 'For this session'),
+              Material(
+                color: surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: line)),
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  SwitchListTile.adaptive(
+                    title: const Text('Auto break', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    subtitle: const Text('Start the break when focus ends', style: TextStyle(fontSize: 11)),
+                    value: timer.autoStartBreak,
+                    activeThumbColor: accent,
+                    onChanged: timer.sessionActive ? null : (value) => notifier.setAutomaticTransitions(autoBreak: value),
+                  ),
+                  Divider(height: 1, color: line),
+                  SwitchListTile.adaptive(
+                    title: const Text('Auto focus', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    subtitle: const Text('Start focus after breaks within this set', style: TextStyle(fontSize: 11)),
+                    value: timer.autoStartFocus,
+                    activeThumbColor: accent,
+                    onChanged: timer.sessionActive ? null : (value) => notifier.setAutomaticTransitions(autoFocus: value),
+                  ),
+                ]),
+              ),
             ],
             const SizedBox(height: 14),
           ]))),
@@ -1313,293 +1338,6 @@ class _ControlBtn extends StatelessWidget {
 
 
 
-
-class _SessionDoneDialog extends StatelessWidget {
-  final String subjectName;
-  final String topicTitle;
-  final int focusSecs;
-  final int breakSecs;
-  final String modeName;
-  final TimerThemeData theme;
-  final bool isLight;
-  final VoidCallback onDone;
-  final VoidCallback onViewAnalytics;
-  final VoidCallback onStartAnother;
-
-  const _SessionDoneDialog({
-    required this.subjectName,
-    required this.topicTitle,
-    required this.focusSecs,
-    required this.breakSecs,
-    required this.modeName,
-    required this.theme,
-    required this.isLight,
-    required this.onDone,
-    required this.onViewAnalytics,
-    required this.onStartAnother,
-  });
-
-  String _fmt(int s) {
-    final m = s ~/ 60;
-    final sec = s % 60;
-    return '${m}m ${sec}s';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = theme.accentColor;
-    final textPrimary = isLight ? const Color(0xFF0F172A) : Colors.white;
-    final textSecondary = isLight ? const Color(0xFF64748B) : Colors.white.withValues(alpha: 0.70);
-    final border = isLight ? const Color(0xFFE2E8F0) : Colors.white.withValues(alpha: 0.14);
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: isLight
-                  ? Colors.white.withValues(alpha: 0.82)
-                  : const Color(0xFF14141E).withValues(alpha: 0.48),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: isLight ? const Color(0x22000000) : Colors.white.withValues(alpha: 0.18),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 30,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Clean session completion badge
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: accent.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.check_rounded,
-                    color: accent,
-                    size: 34,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Session Complete!',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: textPrimary,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: accent.withValues(alpha: 0.22), width: 1.0),
-                  ),
-                  child: Text(
-                    subjectName.isNotEmpty ? subjectName.toUpperCase() : 'FOCUS SESSION',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                      color: isLight ? accent : Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  topicTitle,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // Translucent Stat tiles
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: isLight ? const Color(0xFFF8FAFC) : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: border,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'FOCUS TIME',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.9,
-                                color: textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _fmt(focusSecs),
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                                fontFamily: 'monospace',
-                                color: isLight ? accent : Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: isLight ? const Color(0xFFF8FAFC) : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: border,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'BREAK TIME',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.9,
-                                color: textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _fmt(breakSecs),
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                                fontFamily: 'monospace',
-                                color: textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 20),
-
-                // Refined semi-translucent "Done" Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: onDone,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isLight ? accent : accent.withValues(alpha: 0.75),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: isLight ? Colors.transparent : Colors.white.withValues(alpha: 0.20),
-                          width: 1.0,
-                        ),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.check_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text(
-                          'Done',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                // Secondary Actions
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onViewAnalytics,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: textPrimary,
-                          backgroundColor: isLight ? Colors.white : Colors.white.withValues(alpha: 0.06),
-                          side: BorderSide(
-                            color: border,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: const Text('Analytics', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onStartAnother,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: textPrimary,
-                          backgroundColor: isLight ? Colors.white : Colors.white.withValues(alpha: 0.06),
-                          side: BorderSide(
-                            color: border,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: const Text('Again', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _CustomMinutesDialog extends StatefulWidget {
   final String title;
@@ -1737,143 +1475,3 @@ class _CustomMinutesDialogState extends State<_CustomMinutesDialog> {
     );
   }
 }
-
-class _BoundTaskHeaderCard extends ConsumerWidget {
-  final bool isLight;
-  final TimerThemeData theme;
-
-  const _BoundTaskHeaderCard({
-    required this.isLight,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final timer = ref.watch(focusTimerProvider);
-    final deskState = ref.watch(dailyTasksProvider);
-    final taskId = timer.boundTaskId ?? '';
-    final isDone = deskState.completedIds.contains(taskId);
-
-    final task = deskState.tasks.firstWhere(
-      (t) => t.id == taskId,
-      orElse: () => DailyDeskTask(
-        id: taskId,
-        title: timer.topicTitle,
-        subject: MedicalSubject.fromString(timer.subjectName),
-      ),
-    );
-
-    final displaySubject = (timer.subjectName.isNotEmpty
-            ? timer.subjectName
-            : task.subject.label)
-        .toUpperCase();
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // 1. Subject Header (Exact same typography as standard timer)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(
-            displaySubject,
-            textAlign: TextAlign.center,
-            style: AppTheme.headingStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: isLight ? theme.accentColor : Colors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-
-        // 2. Bound Task Topic & Controls (Exact same body text styling)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Inline check toggle
-              ApplePressable(
-                onTap: () {
-                  HapticFeedback.heavyImpact();
-                  ref.read(focusTimerProvider.notifier).toggleBoundTaskCompleted();
-                },
-                pressedScale: 0.9,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  margin: const EdgeInsets.only(right: 8),
-                  decoration: BoxDecoration(
-                    color: isDone ? AppTheme.accentPrimary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: isDone
-                          ? AppTheme.accentPrimary
-                          : (isLight ? AppTheme.sketchBorderColor : Colors.white54),
-                      width: 1.6,
-                    ),
-                  ),
-                  child: Center(
-                    child: AnimatedCheckStroke(
-                      checked: isDone,
-                      size: 13,
-                      color: AppTheme.onAccent,
-                      strokeWidth: 2.0,
-                    ),
-                  ),
-                ),
-              ),
-
-              // Title with optional strikethrough
-              Flexible(
-                child: AnimatedStrikeText(
-                  text: task.title,
-                  isStruck: isDone,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: isLight
-                        ? const Color(0xFF64748B)
-                        : Colors.white.withValues(alpha: 0.85),
-                  ),
-                  strikeColor: isLight ? AppTheme.mutedText : Colors.white60,
-                  strikeThickness: 2.0,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-
-              // Unbind / detach button
-              const SizedBox(width: 8),
-              ApplePressable(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  ref.read(focusTimerProvider.notifier).unbindTask();
-                },
-                pressedScale: 0.85,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: isLight ? Colors.black.withValues(alpha: 0.05) : Colors.white10,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 13,
-                    color: isLight ? AppTheme.mutedText : Colors.white70,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-

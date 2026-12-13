@@ -82,6 +82,10 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
 
   void _onTogglePlayPause() {
     _resetControlsSleepTimer();
+    if (ref.read(focusTimerProvider).awaitingReview || ref.read(focusTimerProvider).pendingOutcome != null) {
+      Navigator.pop(context);
+      return;
+    }
     ref.read(focusTimerProvider.notifier).startOrPause();
   }
 
@@ -113,7 +117,7 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
 
     final int effectiveSeconds;
     if (t.isBreak) {
-      effectiveSeconds = t.breakSecondsElapsed;
+      effectiveSeconds = t.isScheduledBreak ? t.breakRemainingSeconds : t.breakSecondsElapsed;
     } else if (t.mode == TimerMode.countUp) {
       effectiveSeconds = t.focusSecondsElapsed;
     } else if (t.remainingSeconds == 0 && !t.isRunning) {
@@ -340,11 +344,7 @@ class _FullscreenTimerScreenState extends ConsumerState<FullscreenTimerScreen> {
 
   Widget _buildBottomResumePauseButton(FocusTimerState t) {
     final isRunning = t.isRunning;
-    final isStarted = t.isAutoBreak || t.focusSecondsElapsed > 0 ||
-        t.breakSecondsElapsed > 0 ||
-        (t.remainingSeconds > 0 &&
-            t.remainingSeconds < t.pomodoroPresetMins * 60);
-    final label = isRunning ? 'PAUSE' : (isStarted ? 'RESUME' : 'START');
+    final label = t.primaryActionLabel;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 20, top: 10),

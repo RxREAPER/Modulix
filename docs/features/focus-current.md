@@ -13,20 +13,43 @@ Backgrounding cancels the UI ticker; resume reconciles wall time and restarts
 only as appropriate. Native alarms remain scheduled independently. A persisted
 anchor supports process restart; do not replace elapsed-time truth with tick count.
 
-Pausing focus now sets `isAutoBreak`: focus remains stopped (`isRunning=false`)
-while break time counts up. The regular timer keeps its focus value in the center and shows break time in its subtitle; the fullscreen view, mini timer and live notification retain their existing break displays. Resume or End Break
-reconciles the last break interval, cancels its ticker and resumes the preserved
-focus countdown/count-up. The persisted anchor records the automatic-break flag
-and wall-clock position; recovery credits downtime only to break time. Reset,
-finish or starting a different task stops that automatic break. Repeated pauses
-accumulate break time; task launch must not overwrite an active automatic break
-without the normal switch-target confirmation.
+Pausing focus sets `isAutoBreak`: focus stops while a manual break counts up.
+Pomodoro setup also has session-scoped Auto break and Auto focus switches. Timed
+breaks count down; with a switch off the next phase waits for the user. The last
+focus period leads to a final break and then review, rather than starting another
+set indefinitely. The regular timer keeps focus in its center and shows timed
+breaks in the subtitle; fullscreen and the mini timer show the break countdown.
+The anchor persists both switches, phase, durations and wall-clock position.
+Resume and process restoration reconcile the same state machine, excluding
+breaks and waiting time from focus. An active or waiting session cannot be
+replaced by a different task before it has been reviewed.
 
-Finishing writes a `TimeLog` through `timeLogsProvider` to SQLite before
-publishing it. A bound SQLite task resolves its `projectId` at log creation.
-Legacy/general logs stay unattributed. Linked completion and curriculum effects
-follow the provider's finish path; preserve finish idempotency and exclude breaks
-from study totals. Task estimated duration is never a substitute for logged time.
+Review freezes the timer and asks whether the selected work is still in progress,
+finished, or was different work. Only an explicit finished choice completes the
+linked task or curriculum item; different work is recorded as general focus.
+A confirmed discard clears the active anchor without writing a focus log. Saving
+writes focus segments through `timeLogsProvider` to SQLite, splitting at
+the configured study-day boundary. Stable IDs and the persisted anchor make a
+retry safe if a log succeeds but a task or curriculum update fails. Once saving
+starts, the chosen outcome is retained for retry and discard is unavailable until
+the save completes, preventing partial writes from being mistaken for a discard.
+If the selected task has since been deleted, the time is saved and the user is
+informed that the task could not be completed. Focus remains in the active anchor until review is saved; it is not yet in analytics. Legacy
+anchors without dated segments retain their saved duration, but cannot reliably
+reconstruct how it was distributed across previous study days. A bound SQLite
+task resolves its `projectId` at log creation. Task estimates never substitute for
+recorded time.
+
+The selector groups standalone work and project tasks, includes overdue and
+today's tasks, and uses edition-specific module number/duration metadata when
+available. A module selection retains both its task ID and video ID. Direct
+launches also carry the loaded project's subject and unit into the focus log.
+Linked completion retries curriculum propagation even when the task was already marked
+complete; legacy desk completion is only updated for an existing matching task.
+Native notifications are scheduled for the current timed phase. If the OS
+suspends or kills the process, later transitions are reconciled from wall time
+when Dart runs again. Until then, subsequent phase alarms are not scheduled; a
+physical-device check of long background or process-death behavior is pending.
 
 ## Failure boundaries and checks
 

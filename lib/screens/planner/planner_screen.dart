@@ -481,7 +481,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               },
               onStartFocus: () {
                 HapticFeedback.mediumImpact();
-                ref.read(focusTimerProvider.notifier).startTaskFocus(task);
+                final active = ref.read(focusTimerProvider);
+                if (active.sessionActive || active.isRunning || active.isAutoBreak) {
+                  if (active.boundTaskId != task.id) {
+                    ModulixToast.showInfo(context, message: 'Finish your current focus session first.');
+                  }
+                } else {
+                  ref.read(focusTimerProvider.notifier).startTaskFocus(task);
+                }
                 context.push('/timer');
               },
               onDismissed: () {

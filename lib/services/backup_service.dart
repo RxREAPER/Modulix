@@ -60,7 +60,8 @@ class BackupService {
       'daily_tasks': {
         'tasks': dailyState.tasks.map((t) => t.toMap()).toList(),
         'completed_ids': dailyState.completedIds.toList(),
-        'date_history': LegacyHistoryCleanup.keepAfterCutoff(dailyState.dateHistory),
+        'date_history':
+            LegacyHistoryCleanup.keepAfterCutoff(dailyState.dateHistory),
         'last_active_date': lastActiveDate,
       },
       'tasks_hub': {
@@ -152,6 +153,14 @@ class BackupService {
               for (final item in rawLogs as List)
                 TimeLog.fromJson(item as Map<String, dynamic>),
             ];
+      if (parsedLogs != null) {
+        final ids = <String>{};
+        for (final log in parsedLogs) {
+          if (log.id.trim().isEmpty || !ids.add(log.id)) {
+            throw const FormatException('Invalid or duplicate focus log ID');
+          }
+        }
+      }
       await RestoreJournal.begin();
       journalStarted = true;
       await StorageService.instance.save(restoredAppState);
@@ -159,26 +168,8 @@ class BackupService {
       // Restore time logs
       final timeLogsRaw = decoded['time_logs'] as List<dynamic>?;
       if (timeLogsRaw != null) {
-        final db = await DatabaseService.instance.database;
-        await db.transaction((txn) async {
-          await txn.delete('time_logs');
-          for (final log in parsedLogs!) {
-            await txn.insert(
-                'time_logs',
-                {
-                  'id': log.id,
-                  'subject_id': log.subjectId,
-                  'topic_id': log.topicId,
-                  'project_id': log.projectId,
-                  'topic_type': log.topicType,
-                  'topic_title': log.topicTitle,
-                  'chapter_name': log.chapterName,
-                  'duration_secs': log.durationSecs,
-                  'timestamp': log.timestamp.millisecondsSinceEpoch,
-                },
-                conflictAlgorithm: ConflictAlgorithm.replace);
-          }
-        });
+        await DatabaseService.instance
+            .replaceLocalTimeLogsFromBackup(parsedLogs!);
       }
 
       // Restore daily tasks

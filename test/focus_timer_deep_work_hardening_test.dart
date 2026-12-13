@@ -24,7 +24,9 @@ void main() {
   });
 
   group('Focus Timer Deep Work Hardening & Resilience Tests', () {
-    test('Completed countdown cycle credits full intended duration to SQLite even if background ticker throttled', () async {
+    test(
+        'Completed countdown cycle credits full intended duration to SQLite even if background ticker throttled',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -46,21 +48,24 @@ void main() {
 
       // Simulate Doze mode: timer ticker only ran for 5 seconds before OS suspended app
       final stateBeforeFinish = container.read(focusTimerProvider).copyWith(
-        focusSecondsElapsed: 5,
-        remainingSeconds: 0,
-      );
+            focusSecondsElapsed: 5,
+            remainingSeconds: 0,
+          );
 
       // Trigger countdown completion
       // Our fix ensures that instead of 5s, the full 25*60 (1500s) cycle duration is credited
       final expectedSecs = stateBeforeFinish.focusDurationMinutes * 60;
-      final cycleSeconds = (stateBeforeFinish.focusSecondsElapsed >= expectedSecs)
-          ? stateBeforeFinish.focusSecondsElapsed
-          : expectedSecs;
+      final cycleSeconds =
+          (stateBeforeFinish.focusSecondsElapsed >= expectedSecs)
+              ? stateBeforeFinish.focusSecondsElapsed
+              : expectedSecs;
 
       expect(cycleSeconds, equals(1500));
     });
 
-    test('restoreSessionFromDisk credits full duration when countdown finished while app was dead', () async {
+    test(
+        'restoreSessionFromDisk preserves full duration for review after expiry',
+        () async {
       final targetEndTime = DateTime.now().subtract(const Duration(minutes: 5));
       final startTime = DateTime.now().subtract(const Duration(minutes: 30));
 
@@ -93,12 +98,19 @@ void main() {
       final timerNotifier = container.read(focusTimerProvider.notifier);
       await timerNotifier.restoreFuture;
 
-      // Session should have been automatically finished and logged into SQLite database
+      // Expiry preserves the focus for a deliberate review instead of marking
+      // the target complete or silently discarding the recovered session.
+      expect(container.read(focusTimerProvider).focusSecondsElapsed, 1500);
+      expect(container.read(focusTimerProvider).isScheduledBreak, isTrue);
+      final log = await timerNotifier.finishSession();
+      expect(log?.durationSecs, 1500);
       final dbLogs = await DatabaseService.instance.getAllTimeLogs();
-      expect(dbLogs.any((l) => l.subjectId == 'neurology' && l.durationSecs == 1500), isTrue);
+      expect(
+          dbLogs.any((l) => l.id == log?.id && l.durationSecs == 1500), isTrue);
     });
 
-    test('NotificationService.onNotificationClick dispatches payload cleanly', () {
+    test('NotificationService.onNotificationClick dispatches payload cleanly',
+        () {
       String? clickedPayload;
       NotificationService.onNotificationClick = (payload) {
         clickedPayload = payload;
@@ -111,7 +123,8 @@ void main() {
       NotificationService.onNotificationClick = null;
     });
 
-    test('KeepScreenAwake preference toggles cleanly and updates state', () async {
+    test('KeepScreenAwake preference toggles cleanly and updates state',
+        () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -135,13 +148,15 @@ void main() {
       timerNotifier.toggleBreak();
 
       expect(container.read(focusTimerProvider).isBreak, isTrue);
-      expect(container.read(focusTimerProvider).phase, equals(TimerPhase.onBreak));
+      expect(
+          container.read(focusTimerProvider).phase, equals(TimerPhase.onBreak));
       expect(container.read(focusTimerProvider).breakSecondsElapsed, equals(0));
 
       // Toggle back to focus
       timerNotifier.toggleBreak();
       expect(container.read(focusTimerProvider).isBreak, isFalse);
-      expect(container.read(focusTimerProvider).phase, equals(TimerPhase.focusing));
+      expect(container.read(focusTimerProvider).phase,
+          equals(TimerPhase.focusing));
     });
   });
 }

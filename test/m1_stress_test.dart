@@ -362,7 +362,7 @@ void main() {
           topicType: 'qbank',
         );
         timer.state = timer.state.copyWith(focusSecondsElapsed: 1500);
-        await timer.finishSession();
+        await timer.finishSession(outcome: SessionOutcome.completed);
 
         final appState = container.read(appStateProvider).value!;
         expect(appState.currentEdition.completedQBanks.containsKey(qbankTopic), isTrue,
@@ -379,7 +379,7 @@ void main() {
           topicType: 'notes',
         );
         timer.state = timer.state.copyWith(focusSecondsElapsed: 1200);
-        await timer.finishSession();
+        await timer.finishSession(outcome: SessionOutcome.completed);
 
         final appState = container.read(appStateProvider).value!;
         expect(appState.currentEdition.completedNotes.containsKey(notesTopic), isTrue,
@@ -396,7 +396,7 @@ void main() {
           topicType: 'video',
         );
         timer.state = timer.state.copyWith(focusSecondsElapsed: 900);
-        await timer.finishSession();
+        await timer.finishSession(outcome: SessionOutcome.completed);
 
         final appState = container.read(appStateProvider).value!;
         expect(appState.currentEdition.completedVideos.containsKey(videoTopic), isTrue);

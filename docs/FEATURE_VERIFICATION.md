@@ -751,3 +751,18 @@ that every possible feature/platform/account scenario has passed.
 Scoped analysis passed. The picker groups targets by project and distinguishes
 standalone, project and module tasks; device review and selection tests remain
 pending. Session review and automatic break/focus transitions remain unfinished.
+
+## CKPT-251 Focus sessions — verification
+
+The timer review, task selector and automatic transitions have focused tests for
+both switch combinations, recovery and final breaks, review outcomes, failed
+writes and retries, module/project attribution, duplicate prevention, large text,
+and study-day segmentation. A 59-test focused run, a later 26-test timer/recovery/UI run, and a 13-test
+New York timezone run passed; the review tests also cover saving in flight and
+restoring dated segments. Flutter analysis passed. The full suite had 612 passing, 12 skipped and one background-picker test failure caused by scrolling its close button out of the lazy list. After correcting the test scroll, that test passed on rerun. The phone preview opened Focus setup after hot reload and both automatic-transition switches were toggled successfully. An end-to-end timed cycle and real cloud round trip remain pending. No APK has been built.
+
+The next native alarm is scheduled for the current timed phase. Later automatic
+phases are reconciled from wall time when Dart runs again; subsequent alarms
+are not scheduled while Dart is suspended or killed. Older anchors
+without dated segments retain total focus but cannot reconstruct its past daily
+allocation reliably.

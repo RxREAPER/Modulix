@@ -467,7 +467,8 @@ class SyncService {
             : 0;
 
         // Equal timestamps and equal values are clean, not another local edit.
-        if ((hasLocalProfileOutbox || localProfileUpdatedMs > remoteUpdatedMs) &&
+        if ((hasLocalProfileOutbox ||
+                localProfileUpdatedMs > remoteUpdatedMs) &&
             syncFieldsDiffer(profileSyncFields(workingState), profileRes)) {
           await client.from('profiles').update({
             'doctor_name': workingState.doctorName,
@@ -814,7 +815,9 @@ class SyncService {
                   'chapter_name': l.chapterName,
                   'duration_secs': l.durationSecs,
                   'timestamp': l.timestamp.millisecondsSinceEpoch,
-                  'created_at': l.timestamp.toUtc().toIso8601String(),
+                  // This is the upload time, distinct from when focus occurred.
+                  // Peers use created_at to discover late-reviewed sessions.
+                  'created_at': DateTime.now().toUtc().toIso8601String(),
                 })
             .toList();
 
@@ -826,7 +829,8 @@ class SyncService {
           final chunk = payload.sublist(i, end);
           BackendMetrics.add('focus_sync_requests');
           if (kDebugMode) {
-            BackendMetrics.add('focus_sync_upload_bytes', utf8.encode(jsonEncode(chunk)).length);
+            BackendMetrics.add('focus_sync_upload_bytes',
+                utf8.encode(jsonEncode(chunk)).length);
           }
           await client.from('time_logs').upsert(chunk);
         }
@@ -968,7 +972,8 @@ class SyncService {
         }
 
         // Merge history by max count
-        final mergedDailyHist = LegacyHistoryCleanup.keepAfterCutoff<int>(dailyState.dateHistory);
+        final mergedDailyHist =
+            LegacyHistoryCleanup.keepAfterCutoff<int>(dailyState.dateHistory);
         LegacyHistoryCleanup.keepAfterCutoff<int>(remoteHist).forEach((k, v) {
           final cur = mergedDailyHist[k] ?? 0;
           if (v > cur) mergedDailyHist[k] = v;
@@ -1038,7 +1043,8 @@ class SyncService {
           'tasks_json': finalDaily.tasks.map((t) => t.toMap()).toList(),
           'completed_ids': finalDaily.completedIds.toList(),
           'deleted_ids': boundedFinalDeleted,
-          'date_history': LegacyHistoryCleanup.keepAfterCutoff(finalDaily.dateHistory),
+          'date_history':
+              LegacyHistoryCleanup.keepAfterCutoff(finalDaily.dateHistory),
           'last_active_date': finalLastDate,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         });
@@ -1102,6 +1108,12 @@ class SyncService {
         try {
           final payload = jsonDecode(payloadRaw) as Map<String, dynamic>;
           final enrichedPayload = Map<String, dynamic>.from(payload);
+          if (table == 'time_logs' && op == 'UPSERT') {
+            // The device may have been offline since the local write. Stamp
+            // delivery time so peers' incremental pulls can discover the row.
+            enrichedPayload['created_at'] =
+                DateTime.now().toUtc().toIso8601String();
+          }
           if (table != 'profiles' && !enrichedPayload.containsKey('user_id')) {
             enrichedPayload['user_id'] = userId;
           }

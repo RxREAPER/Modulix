@@ -56,6 +56,7 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
   final Ref? _ref;
   SharedPreferences? _cachedPrefs;
   Future<void>? _loadFuture;
+  Future<void> get loadFuture => _loadFuture ?? Future.value();
 
   DailyTasksNotifier([this._ref]) : super(const DailyTasksState()) {
     _loadFuture = _load();
@@ -268,6 +269,10 @@ class DailyTasksNotifier extends StateNotifier<DailyTasksState> {
   }
 
   Future<void> markTaskComplete(String taskId) async {
+    await _loadFuture;
+    // Curriculum and project callers may mention IDs that have no desk task.
+    // Recording those IDs creates phantom completions in the legacy history.
+    if (!state.tasks.any((task) => task.id == taskId)) return;
     if (!state.completedIds.contains(taskId)) {
       await toggleTask(taskId);
     }

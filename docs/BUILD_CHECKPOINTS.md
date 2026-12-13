@@ -5171,3 +5171,17 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - Verification: scoped Flutter analysis passed. Device preview and interaction
   testing remain pending. The session review and automatic transitions requested
   alongside this change are not implemented by this checkpoint.
+
+## CKPT-251 — Focus session review and Pomodoro transitions
+
+- Category: focus; pending APK build.
+- Files: Focus timer provider and screens; task selector, review sheet and timer
+  launcher; task and legacy-desk completion providers; notification wording;
+  Focus, task, recovery and navigation tests; Focus context and verification.
+- Summary: Adds session-scoped automatic break/focus controls, a deliberate
+  session outcome review, linked standalone/project/module task selection, and
+  wall-clock recovery. Focus is recorded with stable IDs and study-day segments;
+  task completion retries linked curriculum writes without inventing desk tasks.
+- Verification: focused timer/interlinking tests and a New York DST run passed;
+  full analysis, full suite and device preview are tracked in the verification
+  ledger. No APK was built for this checkpoint.

@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:modulix/config/app_metadata.dart';
 import 'package:modulix/models/app_state.dart';
+import 'package:modulix/models/time_log.dart';
 import 'package:modulix/services/backup_service.dart';
 import 'package:modulix/services/database_service.dart';
 import 'package:modulix/services/storage_service.dart';
@@ -434,12 +435,64 @@ void main() {
       expect(success, isFalse);
     });
 
+    test('restore rejects duplicate focus IDs before replacing local data',
+        () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final ref = TestWidgetRef(container);
+      final original = TimeLog(
+          id: 'original-focus',
+          subjectId: 'general',
+          topicType: 'general',
+          topicTitle: 'Original',
+          durationSecs: 50,
+          timestamp: DateTime(2026, 10, 1));
+      await DatabaseService.instance.insertLocalTimeLog(original);
+      final duplicated = TimeLog(
+          id: 'duplicate-focus',
+          subjectId: 'general',
+          topicType: 'general',
+          topicTitle: 'Duplicate',
+          durationSecs: 25,
+          timestamp: DateTime(2026, 10, 2));
+      final payload = jsonEncode({
+        'schema_version': 1,
+        'app_identifier': 'Modulix',
+        'app_state': AppState.empty.toJson(),
+        'time_logs': [duplicated.toJson(), duplicated.toJson()],
+      });
+      expect(await BackupService.restoreFromPayload(ref, payload), isFalse);
+      expect((await testDb.query('time_logs')).map((row) => row['id']),
+          ['original-focus']);
+      final pending = await testDb.query('sync_outbox',
+          where: 'table_name = ? AND operation = ?',
+          whereArgs: ['time_logs', 'UPSERT']);
+      expect(pending.map((row) => row['client_mutation_id']),
+          ['focus_log_original-focus']);
+    });
+
     test(
         'restoreFromPayload atomically restores projects and items into SQLite',
         () async {
       final container = ProviderContainer();
       final ref = TestWidgetRef(container);
 
+      await DatabaseService.instance.insertLocalTimeLog(TimeLog(
+        id: 'old-focus-before-restore',
+        subjectId: 'general',
+        topicType: 'general',
+        topicTitle: 'Old focus',
+        durationSecs: 25,
+        timestamp: DateTime.now(),
+      ));
+      final restoredFocus = TimeLog(
+        id: 'restored-focus',
+        subjectId: 'general',
+        topicType: 'general',
+        topicTitle: 'Restored focus',
+        durationSecs: 45,
+        timestamp: DateTime(2026, 10, 1),
+      );
       final validPayload = jsonEncode({
         'schema_version': 1,
         'app_identifier': 'Modulix',
@@ -447,7 +500,7 @@ void main() {
         'app_state': const AppState(
                 doctorName: 'Dr. Restored', activeEdition: 'marrow_8')
             .toJson(),
-        'time_logs': [],
+        'time_logs': [restoredFocus.toJson()],
         'daily_tasks': {'tasks': [], 'completed_ids': [], 'date_history': {}},
         'tasks_hub': {
           'projects': [
@@ -480,6 +533,14 @@ void main() {
 
       final success = await BackupService.restoreFromPayload(ref, validPayload);
       expect(success, isTrue);
+
+      final pendingFocus = await testDb.query('sync_outbox',
+          where: 'table_name = ? AND operation = ?',
+          whereArgs: ['time_logs', 'UPSERT']);
+      expect(pendingFocus.map((row) => row['client_mutation_id']),
+          ['focus_log_restored-focus']);
+      final restoredLogs = await testDb.query('time_logs');
+      expect(restoredLogs.map((row) => row['id']), ['restored-focus']);
 
       final restoredProjects = await testDb.query('task_projects');
       expect(restoredProjects.length, equals(1));

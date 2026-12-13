@@ -42,7 +42,7 @@ class _MiniTimerOverlayState extends ConsumerState<MiniTimerOverlay> {
 
     final isBreak = timer.isBreak;
     final int displaySeconds = isBreak
-        ? timer.breakSecondsElapsed
+        ? (timer.isScheduledBreak ? timer.breakRemainingSeconds : timer.breakSecondsElapsed)
         : (timer.mode == TimerMode.countUp
             ? timer.focusSecondsElapsed
             : timer.remainingSeconds);

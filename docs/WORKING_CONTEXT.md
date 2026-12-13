@@ -12,6 +12,14 @@ CKPT-241 restores task creation through an inline entry on Home and active custo
 projects. The source screen supplies the project and current study day. Home and
 project task rows prepare Focus with the selected task and wait for Start.
 
+## Focus sessions — review and transitions
+
+Focus setup links standalone, project and module tasks, and offers session-scoped
+automatic breaks and focus. A finished set stays available for explicit review;
+only the user's completion choice marks its target complete. Focus is saved on
+review using stable, study-day-aware records. See `features/focus-current.md` for
+recovery behavior, older-anchor limits and notification constraints.
+
 ## Latest debug build
 
 The user authorized a debug APK; source `3a67779` was built with both cloud

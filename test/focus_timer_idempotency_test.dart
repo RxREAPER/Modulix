@@ -133,7 +133,7 @@ void main() {
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 120);
 
       // Finish session
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       // Verify the Q-Bank remains completed and was NOT toggled off!
       appState = container.read(appStateProvider).value!;
@@ -148,7 +148,7 @@ void main() {
         topicType: 'qbank',
       );
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 120);
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       appState = container.read(appStateProvider).value!;
       expect(appState.currentEdition.completedQBanks.containsKey(qbankId), isTrue);
@@ -181,7 +181,7 @@ void main() {
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 120);
 
       // Finish session
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       // Verify the Note remains completed and was NOT toggled off!
       appState = container.read(appStateProvider).value!;
@@ -196,7 +196,7 @@ void main() {
         topicType: 'notes',
       );
       timerNotifier.state = timerNotifier.state.copyWith(focusSecondsElapsed: 120);
-      await timerNotifier.finishSession();
+      await timerNotifier.finishSession(outcome: SessionOutcome.completed);
 
       appState = container.read(appStateProvider).value!;
       expect(appState.currentEdition.completedNotes.containsKey(noteId), isTrue);

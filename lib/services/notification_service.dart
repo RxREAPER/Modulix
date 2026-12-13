@@ -574,8 +574,8 @@ class NotificationService {
       final scheduledDate = tz.TZDateTime.now(tz.local).add(duration);
       final title = isBreak ? 'Break Finished!' : 'Focus Session Complete!';
       final body = isBreak
-          ? 'Ready to get back to "$topicTitle"? Tap to resume study.'
-          : 'Great focus on "$topicTitle"! Time for a well-deserved 5-minute break.';
+          ? 'Your break has ended. Open the timer to see what is next.'
+          : 'Your focus period has ended. Open the timer to see what is next.';
 
       const details = NotificationDetails(
         android: AndroidNotificationDetails(

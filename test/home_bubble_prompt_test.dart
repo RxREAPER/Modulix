@@ -1,44 +1,29 @@
-import 'dart:convert';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:modulix/providers/quick_start_provider.dart';
+import 'package:modulix/providers/tasks_hub_provider.dart';
+import 'package:modulix/screens/home/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:modulix/app.dart';
-import 'package:modulix/services/storage_service.dart';
+
+class _EmptyTasks extends TasksHubNotifier {
+  @override
+  Future<TasksHubState> build() async => const TasksHubState();
+}
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  final appStateJson = jsonEncode({
-    'onboardingDone': true,
-    'doctorName': 'Dr. Dr.',
-    'activeEdition': 'marrow_8',
-    'palettePresetId': 'paper',
-    'accentColorId': 'royalBlue',
-  });
-
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'modulix_app_state': appStateJson,
-      'seen_first_desk_intro': false,
-      'quick_start_dismissed': true,
-    });
-    await StorageService.init();
-  });
-
-  group('Home Desk Empty Tasks Target', () {
-    testWidgets('renders empty desk prompt when no tasks are scheduled', (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: ModulixApp(),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-
-      expect(find.text('Add a task'), findsOneWidget);
-      expect(find.text('Focus, Doctor'), findsOneWidget);
-      expect(find.text('No tasks today'), findsOneWidget);
-      expect(find.text('View all'), findsOneWidget);
-    });
+  testWidgets('Today shows its empty state and inline task entry', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(ProviderScope(overrides: [
+      tasksHubProvider.overrideWith(_EmptyTasks.new),
+      quickStartProvider.overrideWith((ref) => QuickStartNotifier(
+            ref, const QuickStartState(isDismissed: true),
+          )),
+    ], child: const MaterialApp(home: Scaffold(body: HomeTasksCard()))));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('No tasks today'), findsOneWidget);
+    expect(find.text('Add task'), findsOneWidget);
+    expect(find.text('View all'), findsOneWidget);
   });
 }

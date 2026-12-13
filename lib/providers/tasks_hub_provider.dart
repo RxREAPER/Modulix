@@ -351,30 +351,27 @@ class TasksHubNotifier extends AsyncNotifier<TasksHubState> {
   Future<void> markTaskComplete(String taskId) async {
     final existing =
         state.value?.tasks.where((t) => t.id == taskId).firstOrNull;
-    if (existing == null || existing.isCompleted) return;
-    final now = DateTime.now();
-    final updated = existing.copyWith(
-      isCompleted: true,
-      completedAt: now,
-      updatedAt: now,
-    );
-    await updateTask(updated);
+    if (existing == null) return;
+    if (!existing.isCompleted) {
+      final now = DateTime.now();
+      await updateTask(existing.copyWith(
+          isCompleted: true, completedAt: now, updatedAt: now));
+    }
 
+    // Retry the linked curriculum write even if the task was already marked
+    // complete: the previous attempt may have failed between the two stores.
     if (existing.moduleId != null && existing.moduleId!.isNotEmpty) {
       final mId = existing.moduleId!;
       final editionTag = existing.tags
           .where((tag) => tag.startsWith('modulix:edition:'))
           .firstOrNull;
       final editionId = editionTag?.substring('modulix:edition:'.length);
-      try {
-        await ref
-            .read(appStateProvider.notifier)
-            .markVideoComplete(mId, editionId: editionId);
-        await ref
-            .read(dailyTasksProvider.notifier)
-            .markTaskComplete('vid_$mId');
-        await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
-      } catch (_) {}
+      await ref.read(appStateProvider.future);
+      await ref
+          .read(appStateProvider.notifier)
+          .markVideoComplete(mId, editionId: editionId);
+      await ref.read(dailyTasksProvider.notifier).markTaskComplete('vid_$mId');
+      await ref.read(dailyTasksProvider.notifier).markTaskComplete(mId);
     }
   }
 

@@ -126,7 +126,7 @@ void main() {
       expect(state.focusSecondsElapsed, closeTo(1200, 3));
     });
 
-    test('Session completed in background triggers auto-finalization and clears disk anchor', () async {
+    test('Expired session is retained for review and clears anchor when saved', () async {
       final now = DateTime.now();
       // Target end was in the past (e.g. 5 minutes ago)
       final targetEnd = now.subtract(const Duration(minutes: 5));
@@ -158,12 +158,14 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(focusTimerProvider.notifier);
-      await notifier.restoreSessionFromDisk();
+      await notifier.restoreFuture;
 
-      // After auto-completion, the disk anchor key should be cleared
       final prefs = await SharedPreferences.getInstance();
-      final anchorString = prefs.getString('focus_timer_active_session_anchor_v1');
-      expect(anchorString, isNull);
+      expect(prefs.getString('focus_timer_active_session_anchor_v1'), isNotNull);
+      expect(container.read(focusTimerProvider).focusSecondsElapsed, 1500);
+      expect(container.read(focusTimerProvider).isScheduledBreak, isTrue);
+      await notifier.finishSession();
+      expect(prefs.getString('focus_timer_active_session_anchor_v1'), isNull);
     });
   });
 }

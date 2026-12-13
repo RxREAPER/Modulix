@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../models/timer_theme.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../providers/syllabus_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../tasks/project_overview_card.dart';
 
 class SelectedTaskInfo {
   final String subjectId;
   final String subjectName;
   final String? topicId;
+  final String? boundTaskId;
   final String topicTitle;
   final String chapterName;
   final String topicType; // 'video' | 'task' | 'standalone'
@@ -20,6 +24,7 @@ class SelectedTaskInfo {
     required this.subjectId,
     required this.subjectName,
     this.topicId,
+    this.boundTaskId,
     required this.topicTitle,
     this.chapterName = '',
     required this.topicType,
@@ -137,7 +142,9 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 child: Text('Could not load tasks',
                     style: TextStyle(color: AppTheme.mutedText))),
             data: (state) {
-              final source = _todayOnly ? state.todayTasks : state.tasks;
+              final source = _todayOnly
+                  ? [...state.overdueTasks, ...state.todayTasks]
+                  : state.tasks;
               final tasks = source.where((task) {
                 if (task.isCompleted) return false;
                 final project = task.projectId == null
@@ -156,7 +163,9 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 final bGroup = b.projectId == null
                     ? ''
                     : state.projectById(b.projectId!)?.displayName ?? '';
-                return aGroup.compareTo(bGroup);
+                final byName = aGroup.compareTo(bGroup);
+                if (byName != 0) return byName;
+                return (a.projectId ?? '').compareTo(b.projectId ?? '');
               });
               if (tasks.isEmpty) {
                 return Center(
@@ -166,12 +175,14 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                       _query.isNotEmpty
                           ? 'No matching tasks'
                           : _todayOnly
-                              ? 'No tasks scheduled for today'
+                              ? 'No tasks due today or overdue'
                               : 'No unfinished tasks',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppTheme.mutedText)),
                 ));
               }
+              final projectAccents =
+                  ProjectOverviewCard.accentsFor(state.activeProjects);
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 itemCount: tasks.length,
@@ -181,6 +192,36 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                   final project = task.projectId == null
                       ? null
                       : state.projectById(task.projectId!);
+                  final editionTag = task.tags
+                      .where((tag) => tag.startsWith('modulix:edition:'))
+                      .firstOrNull;
+                  final edition =
+                      editionTag?.substring('modulix:edition:'.length);
+                  final video = task.moduleId == null
+                      ? null
+                      : ref
+                          .watch(moduleVideoProvider(
+                              (edition: edition, id: task.moduleId!)))
+                          .valueOrNull;
+                  final projectSubject = project?.subjectId?.trim();
+                  final videoSubject = video?.subjectId.trim();
+                  final subjectId =
+                      projectSubject != null && projectSubject.isNotEmpty
+                          ? projectSubject
+                          : videoSubject != null && videoSubject.isNotEmpty
+                              ? videoSubject
+                              : 'tasks';
+                  final dayLabel = task.dueDate == null
+                      ? null
+                      : task.isDueToday(state.dayStartHour)
+                          ? 'Today'
+                          : task.isOverdue(state.dayStartHour)
+                              ? 'Overdue'
+                              : task.isDueTomorrow(state.dayStartHour)
+                                  ? 'Tomorrow'
+                                  : DateFormat.MMMd().format(task.dueDate!);
+                  final projectAccent =
+                      projectAccents[project?.id] ?? AppTheme.accentPrimary;
                   final group = project?.displayName ?? 'Standalone tasks';
                   final previous = index == 0 ? null : tasks[index - 1];
                   final previousGroup = previous == null
@@ -194,14 +235,28 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                   return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (group != previousGroup)
+                        if (index == 0 ||
+                            task.projectId != previous?.projectId ||
+                            group != previousGroup)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-                            child: Text(group,
-                                style: TextStyle(
-                                    color: AppTheme.mutedText,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700)),
+                            child: Row(children: [
+                              Container(
+                                  width: 4,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                      color: projectAccent,
+                                      borderRadius: BorderRadius.circular(4))),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: Text(group,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: AppTheme.mutedText,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700))),
+                            ]),
                           ),
                         Material(
                           color: AppTheme.cardWhite,
@@ -210,13 +265,15 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                             borderRadius: BorderRadius.circular(15),
                             onTap: () {
                               widget.onSelect(SelectedTaskInfo(
-                                subjectId: project?.subjectId ?? 'tasks',
+                                subjectId: subjectId,
                                 subjectName:
                                     project?.displayName ?? 'Standalone task',
-                                topicId: task.id,
+                                topicId: task.moduleId ?? task.id,
+                                boundTaskId: task.id,
                                 topicTitle: task.title,
                                 chapterName: project?.unitName ?? '',
-                                topicType: 'task',
+                                topicType:
+                                    task.moduleId == null ? 'task' : 'video',
                                 presetDurationMins: task.estimatedMinutes,
                               ));
                               Navigator.pop(context);
@@ -232,19 +289,28 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                                           : AppTheme.borderLight)),
                               child: Row(children: [
                                 Container(
-                                  padding: const EdgeInsets.all(9),
+                                  width: 40,
+                                  height: 40,
+                                  alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                      color: AppTheme.accentPrimary
-                                          .withValues(alpha: .10),
+                                      color:
+                                          projectAccent.withValues(alpha: .10),
                                       borderRadius: BorderRadius.circular(12)),
-                                  child: Icon(
-                                      task.moduleId != null
-                                          ? Icons.play_circle_outline_rounded
-                                          : project != null
-                                              ? Icons.folder_outlined
-                                              : Icons.notes_rounded,
-                                      color: AppTheme.accentPrimary,
-                                      size: 21),
+                                  child: video != null
+                                      ? Text(
+                                          '${video.assignedNumber ?? video.serialNumber}',
+                                          style: TextStyle(
+                                              color: projectAccent,
+                                              fontWeight: FontWeight.w800))
+                                      : Icon(
+                                          task.moduleId != null
+                                              ? Icons
+                                                  .play_circle_outline_rounded
+                                              : project != null
+                                                  ? Icons.folder_outlined
+                                                  : Icons.notes_rounded,
+                                          color: projectAccent,
+                                          size: 21),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -262,15 +328,22 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                                       const SizedBox(height: 4),
                                       Text(
                                           [
-                                            if (task.moduleId != null)
+                                            if (video != null)
+                                              'Video ${video.assignedNumber ?? video.serialNumber}'
+                                            else if (task.moduleId != null)
                                               'Video module'
                                             else if (project != null)
                                               'Project task'
                                             else
                                               'Personal task',
-                                            if (task.estimatedMinutes != null &&
+                                            if (dayLabel != null) dayLabel,
+                                            if (video != null &&
+                                                video.durationLabel.isNotEmpty)
+                                              video.durationLabel
+                                            else if (task.estimatedMinutes !=
+                                                    null &&
                                                 task.estimatedMinutes! > 0)
-                                              '${task.estimatedMinutes} min'
+                                              '${task.estimatedMinutes} min estimate'
                                           ].join(' · '),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,

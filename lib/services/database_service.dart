@@ -383,6 +383,63 @@ class DatabaseService {
     );
   }
 
+  /// A newly recorded local log and its cloud upload must commit together.
+  /// Its study timestamp can be older than the last sync when review is delayed,
+  /// so timestamp-based incremental scans alone cannot discover this write.
+  Future<void> insertLocalTimeLog(TimeLog log) async {
+    final db = await database;
+    await db.transaction((txn) => _writeLocalTimeLog(txn, log));
+  }
+
+  Future<void> _writeLocalTimeLog(DatabaseExecutor txn, TimeLog log) async {
+    final now = DateTime.now();
+    final mutationId = 'focus_log_${log.id}';
+    final payload = <String, dynamic>{
+      'id': log.id,
+      'subject_id': log.subjectId,
+      'topic_id': log.topicId,
+      if (const bool.fromEnvironment('PROJECT_FOCUS_CLOUD_ENABLED'))
+        'project_id': log.projectId,
+      'topic_type': log.topicType,
+      'topic_title': log.topicTitle,
+      'chapter_name': log.chapterName,
+      'duration_secs': log.durationSecs,
+      'timestamp': log.timestamp.millisecondsSinceEpoch,
+    };
+    await txn.insert('time_logs', _logToMap(log),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    await txn.insert(
+        'sync_outbox',
+        {
+          'id': mutationId,
+          'table_name': 'time_logs',
+          'operation': 'UPSERT',
+          'payload': jsonEncode(payload),
+          'client_mutation_id': mutationId,
+          'status': 'pending',
+          'retry_count': 0,
+          'last_error': null,
+          'created_at': now.millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  /// Restored logs replace local focus history and its pending uploads together.
+  /// Requeue the restored snapshot so an offline restore cannot lose old logs
+  /// merely because their study timestamps precede a previous sync cursor.
+  Future<void> replaceLocalTimeLogsFromBackup(List<TimeLog> logs) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('time_logs');
+      await txn.delete('sync_outbox',
+          where: 'table_name = ? AND operation = ?',
+          whereArgs: ['time_logs', 'UPSERT']);
+      for (final log in logs) {
+        await _writeLocalTimeLog(txn, log);
+      }
+    });
+  }
+
   /// High-performance bulk insert using a single SQLite batch transaction
   Future<void> insertTimeLogsBatch(List<TimeLog> logs) async {
     if (logs.isEmpty) return;
@@ -469,12 +526,22 @@ class DatabaseService {
 
   Future<void> deleteTimeLog(String id) async {
     final db = await database;
-    await db.delete('time_logs', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete('time_logs', where: 'id = ?', whereArgs: [id]);
+      await txn.delete('sync_outbox',
+          where: 'table_name = ? AND operation = ? AND client_mutation_id = ?',
+          whereArgs: ['time_logs', 'UPSERT', 'focus_log_$id']);
+    });
   }
 
   Future<void> clearAllTimeLogs() async {
     final db = await database;
-    await db.delete('time_logs');
+    await db.transaction((txn) async {
+      await txn.delete('time_logs');
+      await txn.delete('sync_outbox',
+          where: 'table_name = ? AND operation = ?',
+          whereArgs: ['time_logs', 'UPSERT']);
+    });
   }
 
   /// Clears all tasks and project groupings from Tasks Hub SQLite tables
@@ -660,7 +727,7 @@ class DatabaseService {
       'sync_outbox',
       where: 'status = ? AND retry_count < ?',
       whereArgs: ['pending', 5],
-      orderBy: 'created_at ASC',
+      orderBy: 'created_at ASC, rowid ASC',
       limit: limit,
     );
     return rows;

@@ -14,6 +14,7 @@ import 'tasks_hub_provider.dart';
 import '../services/notification_service.dart';
 import '../services/database_service.dart';
 import '../services/analytics_service.dart';
+import '../services/metrics_service.dart';
 import '../services/sync_service.dart';
 import '../services/ambient_audio_service.dart';
 import '../services/study_presence_service.dart';
@@ -23,11 +24,37 @@ enum TimerMode { pomodoro, countUp, moduleLinked }
 
 enum TimerPhase { idle, focusing, onBreak }
 
+enum SessionOutcome { inProgress, completed, differentWork }
+
+class _FocusDaySegment {
+  _FocusDaySegment(
+      {required this.day, required this.seconds, required this.end});
+  final String day;
+  int seconds;
+  DateTime end;
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        'seconds': seconds,
+        'endMs': end.millisecondsSinceEpoch,
+      };
+}
+
 class FocusTimerState {
   final bool isRunning;
 
   /// Focus is paused while an automatic count-up break is active.
   final bool isAutoBreak;
+
+  /// Session-scoped automatic Pomodoro transitions.
+  final bool autoStartBreak;
+  final bool autoStartFocus;
+  final bool isScheduledBreak;
+  final bool isFinalBreak;
+  final int breakRemainingSeconds;
+  final bool awaitingReview;
+  final SessionOutcome? pendingOutcome;
+  final bool completionTargetMissing;
   final TimerPhase phase;
   final TimerMode mode;
   final int remainingSeconds;
@@ -58,6 +85,14 @@ class FocusTimerState {
   const FocusTimerState({
     this.isRunning = false,
     this.isAutoBreak = false,
+    this.autoStartBreak = false,
+    this.autoStartFocus = false,
+    this.isScheduledBreak = false,
+    this.isFinalBreak = false,
+    this.breakRemainingSeconds = 0,
+    this.awaitingReview = false,
+    this.pendingOutcome,
+    this.completionTargetMissing = false,
     this.phase = TimerPhase.idle,
     this.mode = TimerMode.pomodoro,
     this.remainingSeconds = 0,
@@ -96,10 +131,41 @@ class FocusTimerState {
   int get focusDurationMinutes =>
       mode == TimerMode.moduleLinked ? modulePresetMins : pomodoroPresetMins;
   bool get isTaskBound => boundTaskId != null && boundTaskId!.isNotEmpty;
+  bool get hasReviewableTarget =>
+      isTaskBound ||
+      (topicId != null && topicId!.isNotEmpty) ||
+      (subjectId.isNotEmpty && subjectId != 'general');
+
+  String get primaryActionLabel {
+    if (awaitingReview || pendingOutcome != null) return 'REVIEW';
+    if (isRunning) return isBreak ? 'PAUSE BREAK' : 'PAUSE FOCUS';
+    if (isAutoBreak) return 'RESUME FOCUS';
+    if (isScheduledBreak) {
+      final full =
+          (isLongBreak ? pomodoroLongBreakMins : pomodoroBreakMins) * 60;
+      return breakRemainingSeconds < full ? 'RESUME BREAK' : 'START BREAK';
+    }
+    if (sessionActive &&
+        pomodoroCompletedCycles > 0 &&
+        mode == TimerMode.pomodoro &&
+        remainingSeconds == focusDurationMinutes * 60) {
+      return 'START FOCUS';
+    }
+    return sessionActive ? 'RESUME FOCUS' : 'START';
+  }
 
   FocusTimerState copyWith({
     bool? isRunning,
     bool? isAutoBreak,
+    bool? autoStartBreak,
+    bool? autoStartFocus,
+    bool? isScheduledBreak,
+    bool? isFinalBreak,
+    int? breakRemainingSeconds,
+    bool? awaitingReview,
+    SessionOutcome? pendingOutcome,
+    bool clearPendingOutcome = false,
+    bool? completionTargetMissing,
     TimerPhase? phase,
     TimerMode? mode,
     int? remainingSeconds,
@@ -131,6 +197,17 @@ class FocusTimerState {
     return FocusTimerState(
       isRunning: isRunning ?? this.isRunning,
       isAutoBreak: isAutoBreak ?? this.isAutoBreak,
+      autoStartBreak: autoStartBreak ?? this.autoStartBreak,
+      autoStartFocus: autoStartFocus ?? this.autoStartFocus,
+      isScheduledBreak: isScheduledBreak ?? this.isScheduledBreak,
+      isFinalBreak: isFinalBreak ?? this.isFinalBreak,
+      breakRemainingSeconds:
+          breakRemainingSeconds ?? this.breakRemainingSeconds,
+      awaitingReview: awaitingReview ?? this.awaitingReview,
+      pendingOutcome:
+          clearPendingOutcome ? null : pendingOutcome ?? this.pendingOutcome,
+      completionTargetMissing:
+          completionTargetMissing ?? this.completionTargetMissing,
       phase: phase ?? this.phase,
       mode: mode ?? this.mode,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
@@ -219,7 +296,14 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   DateTime? _sessionStartTime;
   DateTime? _sessionTargetEndTime;
   DateTime? _lastTickWallTime;
+  DateTime? _lastFocusWallTime;
+  int _studyDayStartHour = 5;
+  final List<_FocusDaySegment> _focusSegments = [];
   int _lastPersistSeconds = 0;
+  String? _sessionLogId;
+  Future<void> _anchorWrite = Future.value();
+  Future<void> _timerServices = Future.value();
+  int _timerServiceGeneration = 0;
   Future<void>? _restoreFuture;
   Future<void> get restoreFuture => _restoreFuture ?? Future.value();
 
@@ -234,6 +318,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getBool(_prefKeepAwakeKey);
+      if (!mounted) return;
       if (saved != null) {
         state = state.copyWith(keepScreenAwake: saved);
       }
@@ -241,332 +326,226 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   /// Persist current active session to disk for crash, background kill, and reboot recovery
-  Future<void> _persistSessionAnchor() async {
-    if (!state.sessionActive) {
-      await _clearPersistedSessionAnchor();
-      return;
-    }
-    try {
+  Future<void> _persistSessionAnchor() {
+    if (!state.sessionActive) return _clearPersistedSessionAnchor();
+    final map = <String, dynamic>{
+      'sessionActive': state.sessionActive,
+      'isRunning': state.isRunning,
+      'isAutoBreak': state.isAutoBreak,
+      'autoStartBreak': state.autoStartBreak,
+      'autoStartFocus': state.autoStartFocus,
+      'isScheduledBreak': state.isScheduledBreak,
+      'isFinalBreak': state.isFinalBreak,
+      'breakRemainingSeconds': state.breakRemainingSeconds,
+      'awaitingReview': state.awaitingReview,
+      'pendingOutcome': state.pendingOutcome?.name,
+      'sessionLogId': _sessionLogId,
+      'startTimeMs': _sessionStartTime?.millisecondsSinceEpoch,
+      'targetEndTimeMs': _sessionTargetEndTime?.millisecondsSinceEpoch,
+      'lastTickWallTimeMs': _lastTickWallTime?.millisecondsSinceEpoch,
+      'lastFocusWallTimeMs': _lastFocusWallTime?.millisecondsSinceEpoch,
+      'studyDayStartHour': _studyDayStartHour,
+      'focusDaySegments':
+          _focusSegments.map((segment) => segment.toJson()).toList(),
+      'mode': state.mode.name,
+      'phase': state.phase.name,
+      'subjectId': state.subjectId,
+      'subjectName': state.subjectName,
+      'topicId': state.topicId,
+      'topicTitle': state.topicTitle,
+      'chapterName': state.chapterName,
+      'topicType': state.topicType,
+      'pomodoroPresetMins': state.pomodoroPresetMins,
+      'pomodoroBreakMins': state.pomodoroBreakMins,
+      'modulePresetMins': state.modulePresetMins,
+      'pomodoroTotalCycles': state.pomodoroTotalCycles,
+      'pomodoroCurrentCycle': state.pomodoroCurrentCycle,
+      'pomodoroCompletedCycles': state.pomodoroCompletedCycles,
+      'pomodoroLongBreakMins': state.pomodoroLongBreakMins,
+      'pomodoroLongBreakInterval': state.pomodoroLongBreakInterval,
+      'isLongBreak': state.isLongBreak,
+      'remainingSeconds': state.remainingSeconds,
+      'focusSecondsElapsed': state.focusSecondsElapsed,
+      'breakSecondsElapsed': state.breakSecondsElapsed,
+      'hasTarget': state.hasTarget,
+      'boundTaskId': state.boundTaskId,
+      'activeSoundId': state.activeSoundId,
+      'savedAtMs': DateTime.now().millisecondsSinceEpoch,
+    };
+    final encoded = jsonEncode(map);
+    _anchorWrite = _anchorWrite.catchError((Object _) {}).then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      final map = <String, dynamic>{
-        'sessionActive': state.sessionActive,
-        'isRunning': state.isRunning,
-        'isAutoBreak': state.isAutoBreak,
-        'startTimeMs': _sessionStartTime?.millisecondsSinceEpoch,
-        'targetEndTimeMs': _sessionTargetEndTime?.millisecondsSinceEpoch,
-        'lastTickWallTimeMs': _lastTickWallTime?.millisecondsSinceEpoch,
-        'mode': state.mode.name,
-        'phase': state.phase.name,
-        'subjectId': state.subjectId,
-        'subjectName': state.subjectName,
-        'topicId': state.topicId,
-        'topicTitle': state.topicTitle,
-        'chapterName': state.chapterName,
-        'topicType': state.topicType,
-        'pomodoroPresetMins': state.pomodoroPresetMins,
-        'pomodoroBreakMins': state.pomodoroBreakMins,
-        'modulePresetMins': state.modulePresetMins,
-        'pomodoroTotalCycles': state.pomodoroTotalCycles,
-        'pomodoroCurrentCycle': state.pomodoroCurrentCycle,
-        'pomodoroCompletedCycles': state.pomodoroCompletedCycles,
-        'pomodoroLongBreakMins': state.pomodoroLongBreakMins,
-        'pomodoroLongBreakInterval': state.pomodoroLongBreakInterval,
-        'isLongBreak': state.isLongBreak,
-        'remainingSeconds': state.remainingSeconds,
-        'focusSecondsElapsed': state.focusSecondsElapsed,
-        'breakSecondsElapsed': state.breakSecondsElapsed,
-        'hasTarget': state.hasTarget,
-        'boundTaskId': state.boundTaskId,
-        'activeSoundId': state.activeSoundId,
-        'savedAtMs': DateTime.now().millisecondsSinceEpoch,
-      };
-      await prefs.setString(_prefSessionAnchorKey, jsonEncode(map));
-    } catch (e) {
-      debugPrint('[FocusTimerNotifier] _persistSessionAnchor error: $e');
-    }
+      if (!await prefs.setString(_prefSessionAnchorKey, encoded)) {
+        throw StateError('Could not save the focus session');
+      }
+    });
+    return _anchorWrite;
   }
 
-  /// Clear session anchor when explicitly ended, finished, or reset
-  Future<void> _clearPersistedSessionAnchor() async {
-    try {
+  /// Serialize clears with prior writes so an old timer cannot reappear.
+  Future<void> _clearPersistedSessionAnchor() {
+    _anchorWrite = _anchorWrite.catchError((Object _) {}).then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_prefSessionAnchorKey);
-    } catch (_) {}
+      if (!await prefs.remove(_prefSessionAnchorKey)) {
+        throw StateError('Could not clear the focus session');
+      }
+    });
+    return _anchorWrite;
   }
 
-  /// Reconstruct active focus session from disk following cold boot or OS process death
-  Future<void> restoreSessionFromDisk() async {
+  void _persistInBackground() {
+    unawaited(_persistSessionAnchor().catchError((Object error) {
+      debugPrint('[FocusTimerNotifier] Could not persist session: $error');
+    }));
+  }
+
+  void _clearInBackground() {
+    unawaited(_clearPersistedSessionAnchor().catchError((Object error) {
+      debugPrint('[FocusTimerNotifier] Could not clear session: $error');
+    }));
+  }
+
+  /// Restore the same state machine used while the app is visible. Wall time is
+  /// reconciled from the last accounted instant, including each timed break.
+  Future<void> restoreSessionFromDisk() =>
+      _restoreFuture ??= _restoreSessionFromDiskOnce();
+
+  Future<void> _restoreSessionFromDiskOnce() async {
     if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       final raw = prefs.getString(_prefSessionAnchorKey);
       if (raw == null || raw.isEmpty) return;
-
-      final dynamic decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return;
-
-      final bool sessionActive = decoded['sessionActive'] == true;
-      if (!sessionActive) return;
-
-      final bool isRunning = decoded['isRunning'] == true;
-      final bool isAutoBreak = !isRunning && decoded['isAutoBreak'] == true;
-      final String modeName = decoded['mode']?.toString() ?? 'pomodoro';
-      final String phaseName = decoded['phase']?.toString() ?? 'focusing';
-
-      final TimerMode mode = TimerMode.values.firstWhere(
-        (m) => m.name == modeName,
-        orElse: () => TimerMode.pomodoro,
-      );
-
-      final TimerPhase phase = TimerPhase.values.firstWhere(
-        (p) => p.name == phaseName,
-        orElse: () => TimerPhase.focusing,
-      );
-
-      final int? startMs = (decoded['startTimeMs'] as num?)?.toInt();
-      final int? targetMs = (decoded['targetEndTimeMs'] as num?)?.toInt();
-      final int savedAtMs = (decoded['savedAtMs'] as num?)?.toInt() ?? 0;
-
-      final int pomodoroPresetMins =
-          (decoded['pomodoroPresetMins'] as num?)?.toInt() ?? 25;
-      final int pomodoroBreakMins =
-          (decoded['pomodoroBreakMins'] as num?)?.toInt() ?? 5;
-      final int modulePresetMins =
-          (decoded['modulePresetMins'] as num?)?.toInt() ?? 15;
-      final int pomodoroTotalCycles =
-          (decoded['pomodoroTotalCycles'] as num?)?.toInt() ?? 4;
-      final int pomodoroCurrentCycle =
-          (decoded['pomodoroCurrentCycle'] as num?)?.toInt() ?? 1;
-      final int pomodoroCompletedCycles =
-          (decoded['pomodoroCompletedCycles'] as num?)?.toInt() ?? 0;
-      final int pomodoroLongBreakMins =
-          (decoded['pomodoroLongBreakMins'] as num?)?.toInt() ?? 15;
-      final int pomodoroLongBreakInterval =
-          (decoded['pomodoroLongBreakInterval'] as num?)?.toInt() ?? 4;
-      final bool isLongBreak = decoded['isLongBreak'] == true;
-
-      int focusSecondsElapsed =
-          (decoded['focusSecondsElapsed'] as num?)?.toInt() ?? 0;
-      int breakSecondsElapsed =
-          (decoded['breakSecondsElapsed'] as num?)?.toInt() ?? 0;
-      int remainingSeconds =
-          (decoded['remainingSeconds'] as num?)?.toInt() ?? 0;
-
-      final String subjectId = decoded['subjectId']?.toString() ?? '';
-      final String subjectName =
-          decoded['subjectName']?.toString() ?? 'General Focus';
-      final String? topicId = decoded['topicId']?.toString();
-      final String topicTitle =
-          decoded['topicTitle']?.toString() ?? 'General Focus Session';
-      final String chapterName = decoded['chapterName']?.toString() ?? '';
-      final String topicType = decoded['topicType']?.toString() ?? 'general';
-      final String? boundTaskId = decoded['boundTaskId']?.toString();
-      final String activeSoundId =
-          decoded['activeSoundId']?.toString() ?? 'none';
-      final bool hasTarget = decoded['hasTarget'] == true;
-
-      final now = DateTime.now();
-      final nowMs = now.millisecondsSinceEpoch;
-
-      if (startMs != null) {
-        _sessionStartTime = DateTime.fromMillisecondsSinceEpoch(startMs);
-      }
-
-      // ── CASE 1: Session was PAUSED when app terminated ───────────────────
-      if (!isRunning) {
-        if (isAutoBreak) {
-          final lastMs =
-              (decoded['lastTickWallTimeMs'] as num?)?.toInt() ?? savedAtMs;
-          if (lastMs > 0 && nowMs > lastMs) {
-            breakSecondsElapsed += (nowMs - lastMs) ~/ 1000;
-          }
-          _lastTickWallTime = now;
-        }
-        state = state.copyWith(
-          sessionActive: true,
-          isRunning: false,
-          isAutoBreak: isAutoBreak,
-          mode: mode,
-          phase: phase,
-          subjectId: subjectId,
-          subjectName: subjectName,
-          topicId: topicId,
-          topicTitle: topicTitle,
-          chapterName: chapterName,
-          topicType: topicType,
-          pomodoroPresetMins: pomodoroPresetMins,
-          pomodoroBreakMins: pomodoroBreakMins,
-          modulePresetMins: modulePresetMins,
-          pomodoroTotalCycles: pomodoroTotalCycles,
-          pomodoroCurrentCycle: pomodoroCurrentCycle,
-          pomodoroCompletedCycles: pomodoroCompletedCycles,
-          pomodoroLongBreakMins: pomodoroLongBreakMins,
-          pomodoroLongBreakInterval: pomodoroLongBreakInterval,
-          isLongBreak: isLongBreak,
-          focusSecondsElapsed: focusSecondsElapsed,
-          breakSecondsElapsed: breakSecondsElapsed,
-          remainingSeconds: remainingSeconds,
-          hasTarget: hasTarget,
-          boundTaskId: boundTaskId,
-          activeSoundId: activeSoundId,
-        );
-        if (isAutoBreak) {
-          _ticker?.cancel();
-          _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-          _updateRealtimeNotification();
-        }
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['sessionActive'] != true) {
         return;
       }
+      int? optionalNumber(String key) {
+        final value = decoded[key];
+        if (value is num) return value.toInt();
+        return int.tryParse(value?.toString() ?? '');
+      }
 
-      // ── CASE 2: Countdown Mode (Pomodoro or ModuleLinked) ─────────────────
-      if (mode != TimerMode.countUp &&
+      int number(String key, int fallback) => optionalNumber(key) ?? fallback;
+      final now = DateTime.now();
+      final startMs = optionalNumber('startTimeMs');
+      final storedAtMs = number('savedAtMs', now.millisecondsSinceEpoch);
+      final savedAtMs =
+          storedAtMs > 0 ? storedAtMs : now.millisecondsSinceEpoch;
+      final storedLastMs = number('lastTickWallTimeMs', savedAtMs);
+      final lastMs = storedLastMs > 0 ? storedLastMs : savedAtMs;
+      final mode = TimerMode.values.firstWhere((v) => v.name == decoded['mode'],
+          orElse: () => TimerMode.pomodoro);
+      final phase = TimerPhase.values.firstWhere(
+          (v) => v.name == decoded['phase'],
+          orElse: () => TimerPhase.focusing);
+      final pendingOutcome = SessionOutcome.values
+          .where((value) => value.name == decoded['pendingOutcome'])
+          .firstOrNull;
+      var remaining = number('remainingSeconds', 0).clamp(0, 1 << 31);
+      final targetMs = optionalNumber('targetEndTimeMs');
+      // Older anchors could record zero while still holding a valid deadline.
+      if (remaining <= 0 &&
+          decoded['isRunning'] == true &&
           phase != TimerPhase.onBreak &&
+          mode != TimerMode.countUp &&
           targetMs != null) {
-        if (nowMs >= targetMs) {
-          // Completed while app was closed or device was asleep
-          final fullSessionSecs = pomodoroPresetMins * 60;
-          final safeElapsed = (focusSecondsElapsed >= fullSessionSecs)
-              ? focusSecondsElapsed
-              : fullSessionSecs;
-
-          if (!mounted) return;
-          state = state.copyWith(
-            sessionActive: true,
-            isRunning: false,
-            mode: mode,
-            phase: TimerPhase.focusing,
-            subjectId: subjectId,
-            subjectName: subjectName,
-            topicId: topicId,
-            topicTitle: topicTitle,
-            chapterName: chapterName,
-            topicType: topicType,
-            pomodoroPresetMins: pomodoroPresetMins,
-            pomodoroBreakMins: pomodoroBreakMins,
-            modulePresetMins: modulePresetMins,
-            pomodoroTotalCycles: pomodoroTotalCycles,
-            pomodoroCurrentCycle: pomodoroCurrentCycle,
-            pomodoroCompletedCycles: pomodoroCompletedCycles,
-            focusSecondsElapsed: safeElapsed,
-            remainingSeconds: 0,
-            hasTarget: hasTarget,
-            boundTaskId: boundTaskId,
-            activeSoundId: activeSoundId,
-          );
-
-          // Automatically finalize study session and log to database
-          await finishSession();
-          if (!mounted) return;
-
-          final alertsEnabled = _ref
-                  .read(appStateProvider)
-                  .valueOrNull
-                  ?.focusTimerAlertsEnabled ??
-              true;
-          if (alertsEnabled) {
-            NotificationService.instance
-                .showFocusTimerCompleted(topicTitle: topicTitle);
+        remaining = ((targetMs - lastMs) / 1000).ceil().clamp(0, 86400);
+      }
+      _sessionStartTime =
+          DateTime.fromMillisecondsSinceEpoch(startMs ?? savedAtMs);
+      _sessionLogId = decoded['sessionLogId']?.toString();
+      if (_sessionLogId == null || _sessionLogId!.isEmpty) {
+        _sessionLogId = 'focus_${startMs ?? savedAtMs}';
+      }
+      _lastTickWallTime = DateTime.fromMillisecondsSinceEpoch(lastMs);
+      final lastFocusMs = optionalNumber('lastFocusWallTimeMs');
+      _lastFocusWallTime = lastFocusMs == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(lastFocusMs);
+      _studyDayStartHour = number('studyDayStartHour',
+              _ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5)
+          .clamp(0, 23);
+      _focusSegments.clear();
+      final segments = decoded['focusDaySegments'];
+      var unassigned = number('focusSecondsElapsed', 0).clamp(0, 1 << 31);
+      if (segments is List) {
+        for (final item in segments) {
+          if (item is! Map ||
+              item['day'] is! String ||
+              item['endMs'] is! num ||
+              item['seconds'] is! num) {
+            continue;
           }
-          await _clearPersistedSessionAnchor();
-          return;
-        } else {
-          // Active session still ongoing: calculate exact remaining seconds via wall-clock
-          final diffSecs = ((targetMs - nowMs) / 1000.0).ceil();
-          final elapsedSinceSave =
-              savedAtMs > 0 ? ((nowMs - savedAtMs) / 1000.0).round() : 0;
-          focusSecondsElapsed += (elapsedSinceSave > 0 ? elapsedSinceSave : 0);
-          remainingSeconds = diffSecs;
-
-          _sessionTargetEndTime = DateTime.fromMillisecondsSinceEpoch(targetMs);
-          _lastTickWallTime = now;
-
-          if (!mounted) return;
-          state = state.copyWith(
-            sessionActive: true,
-            isRunning: true,
-            mode: mode,
-            phase: phase,
-            subjectId: subjectId,
-            subjectName: subjectName,
-            topicId: topicId,
-            topicTitle: topicTitle,
-            chapterName: chapterName,
-            topicType: topicType,
-            pomodoroPresetMins: pomodoroPresetMins,
-            pomodoroBreakMins: pomodoroBreakMins,
-            modulePresetMins: modulePresetMins,
-            pomodoroTotalCycles: pomodoroTotalCycles,
-            pomodoroCurrentCycle: pomodoroCurrentCycle,
-            pomodoroCompletedCycles: pomodoroCompletedCycles,
-            pomodoroLongBreakMins: pomodoroLongBreakMins,
-            pomodoroLongBreakInterval: pomodoroLongBreakInterval,
-            isLongBreak: isLongBreak,
-            focusSecondsElapsed: focusSecondsElapsed,
-            breakSecondsElapsed: breakSecondsElapsed,
-            remainingSeconds: remainingSeconds,
-            hasTarget: hasTarget,
-            boundTaskId: boundTaskId,
-            activeSoundId: activeSoundId,
-          );
-
-          _ticker?.cancel();
-          _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-          AmbientAudioService.instance.onTimerStartOrResume();
-          _updateRealtimeNotification();
-          if (_sessionTargetEndTime != null) {
-            AlarmClockService.instance.scheduleAlarm(
-              targetTime: _sessionTargetEndTime!,
-              title: topicTitle,
-              isBreak: false,
-            );
-          }
-          return;
+          final seconds = (item['seconds'] as num).toInt().clamp(0, unassigned);
+          if (seconds == 0) continue;
+          _focusSegments.add(_FocusDaySegment(
+            day: item['day'] as String,
+            seconds: seconds,
+            end: DateTime.fromMillisecondsSinceEpoch(
+                (item['endMs'] as num).toInt()),
+          ));
+          unassigned -= seconds;
         }
       }
-
-      // ── CASE 3: Count-Up or Break Mode ──────────────────────────────────
-      if (startMs != null) {
-        final elapsedTotal = ((nowMs - startMs) / 1000.0).round();
-        if (phase == TimerPhase.onBreak) {
-          breakSecondsElapsed =
-              elapsedTotal > 0 ? elapsedTotal : breakSecondsElapsed;
-        } else {
-          focusSecondsElapsed =
-              elapsedTotal > 0 ? elapsedTotal : focusSecondsElapsed;
-          remainingSeconds = focusSecondsElapsed;
-        }
-
-        _lastTickWallTime = now;
-        if (!mounted) return;
-        state = state.copyWith(
-          sessionActive: true,
-          isRunning: true,
-          mode: mode,
-          phase: phase,
-          subjectId: subjectId,
-          subjectName: subjectName,
-          topicId: topicId,
-          topicTitle: topicTitle,
-          chapterName: chapterName,
-          topicType: topicType,
-          pomodoroPresetMins: pomodoroPresetMins,
-          pomodoroBreakMins: pomodoroBreakMins,
-          focusSecondsElapsed: focusSecondsElapsed,
-          breakSecondsElapsed: breakSecondsElapsed,
-          remainingSeconds: remainingSeconds,
-          hasTarget: hasTarget,
-          boundTaskId: boundTaskId,
-          activeSoundId: activeSoundId,
-        );
-
-        _ticker?.cancel();
+      if (unassigned > 0) {
+        _appendLegacyFocus(
+            unassigned,
+            _lastFocusWallTime ??
+                DateTime.fromMillisecondsSinceEpoch(savedAtMs));
+      }
+      state = state.copyWith(
+        sessionActive: true,
+        isRunning: decoded['isRunning'] == true && pendingOutcome == null,
+        isAutoBreak: decoded['isRunning'] != true &&
+            decoded['isAutoBreak'] == true &&
+            pendingOutcome == null,
+        autoStartBreak: decoded['autoStartBreak'] == true,
+        autoStartFocus: decoded['autoStartFocus'] == true,
+        isScheduledBreak: decoded['isScheduledBreak'] == true,
+        isFinalBreak: decoded['isFinalBreak'] == true,
+        breakRemainingSeconds:
+            number('breakRemainingSeconds', 0).clamp(0, 86400),
+        awaitingReview: decoded['awaitingReview'] == true,
+        pendingOutcome: pendingOutcome,
+        mode: mode,
+        phase: phase,
+        subjectId: decoded['subjectId']?.toString() ?? '',
+        subjectName: decoded['subjectName']?.toString() ?? 'General Focus',
+        topicId: decoded['topicId']?.toString(),
+        topicTitle:
+            decoded['topicTitle']?.toString() ?? 'General Focus Session',
+        chapterName: decoded['chapterName']?.toString() ?? '',
+        topicType: decoded['topicType']?.toString() ?? 'general',
+        pomodoroPresetMins: number('pomodoroPresetMins', 25).clamp(1, 300),
+        pomodoroBreakMins: number('pomodoroBreakMins', 5).clamp(1, 60),
+        modulePresetMins: number('modulePresetMins', 15).clamp(1, 300),
+        pomodoroTotalCycles: number('pomodoroTotalCycles', 4).clamp(1, 12),
+        pomodoroCurrentCycle: number('pomodoroCurrentCycle', 1).clamp(1, 12),
+        pomodoroCompletedCycles:
+            number('pomodoroCompletedCycles', 0).clamp(0, 12),
+        pomodoroLongBreakMins: number('pomodoroLongBreakMins', 15).clamp(1, 60),
+        pomodoroLongBreakInterval:
+            number('pomodoroLongBreakInterval', 4).clamp(1, 12),
+        isLongBreak: decoded['isLongBreak'] == true,
+        focusSecondsElapsed: number('focusSecondsElapsed', 0).clamp(0, 1 << 31),
+        breakSecondsElapsed: number('breakSecondsElapsed', 0).clamp(0, 1 << 31),
+        remainingSeconds: remaining,
+        hasTarget: decoded['hasTarget'] == true,
+        boundTaskId: decoded['boundTaskId']?.toString(),
+        activeSoundId: decoded['activeSoundId']?.toString() ?? 'none',
+      );
+      _advanceTo(now, notify: false);
+      if (!mounted) return;
+      _refreshTimerServices();
+      if (state.isRunning || state.isAutoBreak) {
         _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-        AmbientAudioService.instance.onTimerStartOrResume();
-        _updateRealtimeNotification();
       }
+      await _persistSessionAnchor();
     } catch (e) {
-      debugPrint('[FocusTimerNotifier] _restoreSessionFromDisk error: $e');
+      debugPrint('[FocusTimerNotifier] restoreSessionFromDisk error: $e');
     }
   }
 
@@ -586,11 +565,13 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     required String subjectId,
     required String subjectName,
     String? topicId,
+    String? boundTaskId,
     required String topicTitle,
     String chapterName = '',
     required String topicType,
     int? durationMins,
   }) {
+    if (state.sessionActive || _finishInFlight != null) return;
     final bool isCountUpType = topicType.toLowerCase() == 'qbank' ||
         topicType.toLowerCase() == 'notes';
     final newMode = isCountUpType ? TimerMode.countUp : TimerMode.pomodoro;
@@ -602,8 +583,9 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
     state = state.copyWith(
       hasTarget: true,
-      boundTaskId: topicType == 'task' ? topicId : null,
-      clearBoundTask: topicType != 'task' || topicId == null,
+      boundTaskId: boundTaskId ?? (topicType == 'task' ? topicId : null),
+      clearBoundTask:
+          boundTaskId == null && (topicType != 'task' || topicId == null),
       subjectId: subjectId,
       subjectName: subjectName,
       topicId: topicId,
@@ -618,11 +600,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   /// Binds the timer directly to a DailyDeskTask and immediately starts focus session
   void startTaskFocus(DailyDeskTask task) {
+    if (state.sessionActive || _finishInFlight != null) return;
     final int presetMins =
         (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
             ? task.estimatedMinutes!
             : 25;
-
     _ticker?.cancel();
 
     state = state.copyWith(
@@ -655,22 +637,26 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     bool startImmediately = true,
     String? projectName,
   }) {
+    if (state.sessionActive || _finishInFlight != null) return;
     final int presetMins =
         (task.estimatedMinutes != null && task.estimatedMinutes! > 0)
             ? task.estimatedMinutes!
             : 25;
+    final project = task.projectId == null
+        ? null
+        : _ref.read(tasksHubProvider).valueOrNull?.projectById(task.projectId!);
+    final subject = project?.subjectId?.trim();
 
     _ticker?.cancel();
 
     state = state.copyWith(
       boundTaskId: task.id,
       hasTarget: true,
-      subjectId: 'tasks',
-      subjectName: projectName ??
-          (startImmediately ? task.note ?? 'Tasks Hub' : 'Today'),
+      subjectId: subject == null || subject.isEmpty ? 'tasks' : subject,
+      subjectName: projectName ?? project?.displayName ?? 'Standalone task',
       topicId: task.moduleId ?? task.id,
       topicTitle: task.title,
-      chapterName: startImmediately ? task.note ?? '' : '',
+      chapterName: project?.unitName ?? '',
       topicType: task.moduleId != null ? 'video' : 'task',
       mode: TimerMode.pomodoro,
       pomodoroPresetMins: presetMins,
@@ -709,7 +695,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void changeMode(TimerMode newMode) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     state = state.copyWith(
       hasTarget: true,
       mode: newMode,
@@ -718,7 +704,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void setPomodoroMinutes(int mins) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = mins.clamp(1, 300);
     state = state.copyWith(
       hasTarget: true,
@@ -732,7 +718,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   void setPomodoroPreset(int mins) => setPomodoroMinutes(mins);
 
   void adjustPomodoroMinutes(int delta) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = (state.pomodoroPresetMins + delta).clamp(1, 300);
     state = state.copyWith(
       hasTarget: true,
@@ -744,7 +730,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void setPomodoroBreakMinutes(int mins) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = mins.clamp(1, 60);
     state = state.copyWith(
       pomodoroBreakMins: clamped,
@@ -755,7 +741,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void adjustPomodoroBreakMinutes(int delta) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = (state.pomodoroBreakMins + delta).clamp(1, 60);
     state = state.copyWith(
       pomodoroBreakMins: clamped,
@@ -766,7 +752,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void setPomodoroTotalCycles(int cycles) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = cycles.clamp(1, 12);
     state = state.copyWith(
       pomodoroTotalCycles: clamped,
@@ -775,7 +761,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void adjustPomodoroTotalCycles(int delta) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = (state.pomodoroTotalCycles + delta).clamp(1, 12);
     state = state.copyWith(
       pomodoroTotalCycles: clamped,
@@ -784,19 +770,19 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void setPomodoroLongBreakMinutes(int mins) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = mins.clamp(1, 60);
     state = state.copyWith(pomodoroLongBreakMins: clamped);
   }
 
   void adjustPomodoroLongBreakMinutes(int delta) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = (state.pomodoroLongBreakMins + delta).clamp(1, 60);
     state = state.copyWith(pomodoroLongBreakMins: clamped);
   }
 
   void setPomodoroLongBreakInterval(int interval) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = interval.clamp(1, 12);
     state = state.copyWith(pomodoroLongBreakInterval: clamped);
   }
@@ -821,7 +807,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
   }
 
   void setModulePreset(int mins) {
-    if (state.isRunning) return;
+    if (state.isRunning || state.sessionActive) return;
     final clamped = mins.clamp(1, 300);
     state = state.copyWith(
       hasTarget: true,
@@ -830,164 +816,144 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     );
   }
 
+  void setAutomaticTransitions({bool? autoBreak, bool? autoFocus}) {
+    if (state.sessionActive) return;
+    state = state.copyWith(
+      autoStartBreak: autoBreak,
+      autoStartFocus: autoFocus,
+    );
+  }
+
   void startOrPause() {
-    final alertsEnabled =
-        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
-            true;
+    if (_finishInFlight != null || state.pendingOutcome != null) return;
+    _advanceTo(DateTime.now());
+    if (state.awaitingReview) return;
+    final now = DateTime.now();
     if (state.isRunning) {
-      _syncWithWallClock();
       _ticker?.cancel();
-      _sessionTargetEndTime = null;
-      _lastTickWallTime = DateTime.now();
-      NotificationService.instance.cancelFocusTimerEnd();
-      NotificationService.instance.cancelFocusTimerRunning();
-      AlarmClockService.instance.cancelAlarm();
-      if (state.phase != TimerPhase.focusing) {
-        AmbientAudioService.instance.onTimerPause();
-      }
-      StudyPresenceService.instance.stopFocusSession();
       state = state.copyWith(
         isRunning: false,
         isAutoBreak: state.phase == TimerPhase.focusing,
       );
+      _lastTickWallTime = now;
       if (state.isAutoBreak) {
         _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-        _updateRealtimeNotification();
       }
-      _persistSessionAnchor();
+      StudyPresenceService.instance.stopFocusSession();
+      if (!state.isAutoBreak) AmbientAudioService.instance.onTimerPause();
     } else {
-      _syncAutoBreak();
+      _advanceTo(now);
       _ticker?.cancel();
-      final newPhase =
-          state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
-      final now = DateTime.now();
+      if (_sessionStartTime == null) {
+        _studyDayStartHour =
+            (_ref.read(appStateProvider).valueOrNull?.dayStartHour ?? 5)
+                .clamp(0, 23);
+      }
       _sessionStartTime ??= now;
+      _sessionLogId ??= 'focus_${now.microsecondsSinceEpoch}';
       _lastTickWallTime = now;
-      int currentRemaining = state.remainingSeconds;
-      if (state.mode == TimerMode.pomodoro && currentRemaining == 0) {
-        currentRemaining = state.pomodoroPresetMins * 60;
-      }
-
-      if (newPhase != TimerPhase.onBreak &&
-          state.mode != TimerMode.countUp &&
-          currentRemaining > 0) {
-        _sessionTargetEndTime = now.add(Duration(seconds: currentRemaining));
-      } else {
-        _sessionTargetEndTime = null;
-      }
-
+      final phase =
+          state.phase == TimerPhase.idle ? TimerPhase.focusing : state.phase;
+      final remaining = phase == TimerPhase.focusing &&
+              state.mode != TimerMode.countUp &&
+              state.remainingSeconds <= 0
+          ? state.focusDurationMinutes * 60
+          : state.remainingSeconds;
       state = state.copyWith(
         isRunning: true,
         isAutoBreak: false,
         sessionActive: true,
-        phase: newPhase,
-        remainingSeconds: currentRemaining,
+        phase: phase,
+        remainingSeconds: remaining,
       );
-      AnalyticsService.instance.logTimerStarted(
-        mode: state.mode.name,
-        subject:
-            state.subjectName.isNotEmpty ? state.subjectName : 'General Focus',
-        durationMins: state.remainingSeconds ~/ 60,
-      );
-
-      if (alertsEnabled) {
-        _updateRealtimeNotification();
-
-        if (newPhase != TimerPhase.onBreak &&
-            state.mode != TimerMode.countUp &&
-            state.remainingSeconds > 0) {
-          NotificationService.instance.scheduleFocusTimerEnd(
-            duration: Duration(seconds: state.remainingSeconds),
-            topicTitle: state.topicTitle,
-            isBreak: false,
-          );
-          if (_sessionTargetEndTime != null) {
-            AlarmClockService.instance.scheduleAlarm(
-              targetTime: _sessionTargetEndTime!,
-              title: state.topicTitle,
-              isBreak: false,
-            );
-          }
-        }
-      }
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-      _tick();
       AmbientAudioService.instance.onTimerStartOrResume();
-      if (newPhase == TimerPhase.focusing) {
+      if (phase == TimerPhase.focusing) {
         StudyPresenceService.instance.startFocusSession(
-          subjectName: state.subjectName,
-          topicTitle: state.topicTitle,
-        );
+            subjectName: state.subjectName, topicTitle: state.topicTitle);
       }
-      _persistSessionAnchor();
+      AnalyticsService.instance.logTimerStarted(
+          mode: state.mode.name,
+          subject: state.subjectName,
+          durationMins: state.remainingSeconds ~/ 60);
     }
+    _refreshTimerServices();
+    _persistInBackground();
   }
 
+  /// Manual breaks are open-ended; a scheduled Pomodoro break has its own
+  /// countdown and can also be ended early by this control.
   void toggleBreak() {
+    if (_finishInFlight != null || state.pendingOutcome != null) return;
     if (state.isAutoBreak) {
       startOrPause();
       return;
     }
-    _syncWithWallClock();
-    final alertsEnabled =
-        _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
-            true;
-    final willBeBreak = state.phase != TimerPhase.onBreak;
-    if (willBeBreak) {
-      // Break is now a count-up timer!
-      StudyPresenceService.instance.stopFocusSession();
-      _sessionTargetEndTime = null;
-      _lastTickWallTime = DateTime.now();
-      state = state.copyWith(
-        phase: TimerPhase.onBreak,
-      );
-    } else {
-      // Return to focusing: resume countdown from preserved focus remaining seconds
-      final now = DateTime.now();
-      _lastTickWallTime = now;
-      final resumeSeconds = state.remainingSeconds > 0
-          ? state.remainingSeconds
-          : _computeRemaining();
-      if (state.mode != TimerMode.countUp && resumeSeconds > 0) {
-        _sessionTargetEndTime = now.add(Duration(seconds: resumeSeconds));
-      } else {
-        _sessionTargetEndTime = null;
+    _advanceTo(DateTime.now());
+    if (state.awaitingReview) return;
+    final now = DateTime.now();
+    if (state.phase == TimerPhase.onBreak) {
+      if (state.isFinalBreak) {
+        state = state.copyWith(
+            phase: TimerPhase.focusing,
+            isRunning: false,
+            isScheduledBreak: false,
+            isFinalBreak: false,
+            breakRemainingSeconds: 0,
+            awaitingReview: true);
+        _ticker?.cancel();
+        _lastTickWallTime = null;
+        AmbientAudioService.instance.onTimerPause();
+        StudyPresenceService.instance.stopFocusSession();
+        _refreshTimerServices();
+        _persistInBackground();
+        return;
       }
+      final nextRemaining = state.isScheduledBreak
+          ? state.focusDurationMinutes * 60
+          : (state.remainingSeconds > 0
+              ? state.remainingSeconds
+              : _computeRemaining());
       state = state.copyWith(
-        phase: TimerPhase.focusing,
-        remainingSeconds: resumeSeconds,
-      );
+          phase: TimerPhase.focusing,
+          isScheduledBreak: false,
+          isLongBreak: false,
+          breakRemainingSeconds: 0,
+          remainingSeconds: nextRemaining);
       if (state.isRunning) {
         StudyPresenceService.instance.startFocusSession(
-          subjectName: state.subjectName,
-          topicTitle: state.topicTitle,
-        );
+            subjectName: state.subjectName, topicTitle: state.topicTitle);
+      }
+    } else {
+      StudyPresenceService.instance.stopFocusSession();
+      state = state.copyWith(
+          phase: TimerPhase.onBreak,
+          isScheduledBreak: false,
+          isLongBreak: false,
+          breakRemainingSeconds: 0);
+      if (state.sessionActive && !state.isRunning) {
+        state = state.copyWith(isRunning: true);
+        _ticker?.cancel();
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+        AmbientAudioService.instance.onTimerStartOrResume();
       }
     }
+    _lastTickWallTime = now;
+    _refreshTimerServices();
+    _persistInBackground();
+  }
 
-    if (alertsEnabled) {
-      NotificationService.instance.cancelFocusTimerEnd();
-      AlarmClockService.instance.cancelAlarm();
-      if (state.isRunning) {
-        _updateRealtimeNotification();
-        if (!willBeBreak &&
-            state.mode != TimerMode.countUp &&
-            state.remainingSeconds > 0 &&
-            _sessionTargetEndTime != null) {
-          NotificationService.instance.scheduleFocusTimerEnd(
-            duration: Duration(seconds: state.remainingSeconds),
-            topicTitle: state.topicTitle,
-            isBreak: false,
-          );
-          AlarmClockService.instance.scheduleAlarm(
-            targetTime: _sessionTargetEndTime!,
-            title: state.topicTitle,
-            isBreak: false,
-          );
-        }
-      }
-    }
-    _persistSessionAnchor();
+  /// Freeze the session while the review is open. Cancelling leaves it paused
+  /// so elapsed review time is never accidentally credited as study or rest.
+  Future<void> prepareReview() async {
+    _advanceTo(DateTime.now());
+    _ticker?.cancel();
+    _lastTickWallTime = null;
+    state = state.copyWith(isRunning: false, isAutoBreak: false);
+    AmbientAudioService.instance.onTimerPause();
+    StudyPresenceService.instance.stopFocusSession();
+    _refreshTimerServices();
+    await _persistSessionAnchor();
   }
 
   void setTheme(TimerThemeData theme) {
@@ -1000,136 +966,127 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   Future<TimeLog?>? _finishInFlight;
 
-  Future<TimeLog?> finishSession() {
+  Future<TimeLog?> finishSession(
+      {SessionOutcome outcome = SessionOutcome.inProgress}) {
     final pending = _finishInFlight;
     if (pending != null) return pending;
-    final future = _finishSessionOnce();
+    final future = _finishSessionOnce(outcome);
     _finishInFlight = future;
     return future.whenComplete(() {
       if (identical(_finishInFlight, future)) _finishInFlight = null;
     });
   }
 
-  Future<TimeLog?> _finishSessionOnce() async {
-    _syncAutoBreak();
-    state = state.copyWith(isAutoBreak: false);
-    _ticker?.cancel();
-    _sessionTargetEndTime = null;
-    _lastTickWallTime = null;
-    NotificationService.instance.cancelFocusTimerEnd();
-    NotificationService.instance.cancelFocusTimerRunning();
-    AlarmClockService.instance.cancelAlarm();
-    AmbientAudioService.instance.onTimerPause();
-    if (state.focusSecondsElapsed == 0) {
-      reset();
-      return null;
+  Future<TimeLog?> _finishSessionOnce(SessionOutcome outcome) async {
+    await prepareReview();
+    if (state.focusSecondsElapsed == 0) return null;
+    outcome = state.pendingOutcome ?? outcome;
+    state = state.copyWith(pendingOutcome: outcome);
+    final snapshot = state;
+    final differentWork = outcome == SessionOutcome.differentWork;
+    final hasExplicitSubject = !differentWork &&
+        snapshot.subjectId.isNotEmpty &&
+        snapshot.subjectId != 'general';
+    final effectiveSubjectId =
+        hasExplicitSubject ? snapshot.subjectId : 'general';
+    final effectiveTopicTitle = differentWork
+        ? 'General Focus'
+        : snapshot.hasReviewableTarget && snapshot.topicTitle.isNotEmpty
+            ? snapshot.topicTitle
+            : (hasExplicitSubject
+                ? '${snapshot.subjectName} Focus'
+                : 'General Focus');
+    _sessionLogId ??= 'focus_${DateTime.now().microsecondsSinceEpoch}';
+    // Persist the stable ID and frozen duration before writing to SQLite, so a
+    // retry after interruption replaces the same record instead of adding one.
+    if (snapshot.sessionActive) await _persistSessionAnchor();
+    final assigned = _focusSegments.fold<int>(
+        0, (total, segment) => total + segment.seconds);
+    if (assigned < snapshot.focusSecondsElapsed) {
+      _appendLegacyFocus(snapshot.focusSecondsElapsed - assigned,
+          _lastFocusWallTime ?? DateTime.now());
+      if (snapshot.sessionActive) await _persistSessionAnchor();
     }
-
-    final hasExplicitSubject =
-        state.subjectId.isNotEmpty && state.subjectId != 'general';
-    final effectiveSubjectId = hasExplicitSubject ? state.subjectId : 'general';
-    final effectiveTopicType =
-        state.topicType.isNotEmpty ? state.topicType : 'general';
-    final effectiveTopicTitle = state.hasTarget && state.topicTitle.isNotEmpty
-        ? state.topicTitle
-        : (hasExplicitSubject
-            ? '${state.subjectName.isNotEmpty ? state.subjectName : state.subjectId} Focus'
-            : 'General Focus');
-
-    final draft = TimeLog(
-      id: 'log_${DateTime.now().millisecondsSinceEpoch}',
-      subjectId: effectiveSubjectId,
-      topicId: state.topicId,
-      topicType: effectiveTopicType,
-      topicTitle: effectiveTopicTitle,
-      chapterName: state.chapterName,
-      durationSecs: state.focusSecondsElapsed,
-      timestamp: DateTime.now(),
-    );
-
-    final log = await _recordFocusLog(draft, state.boundTaskId);
+    TimeLog? log;
+    for (var index = 0; index < _focusSegments.length; index++) {
+      final segment = _focusSegments[index];
+      final draft = TimeLog(
+        id: '${_sessionLogId}_$index',
+        subjectId: effectiveSubjectId,
+        topicId: differentWork ? null : snapshot.topicId,
+        topicType: differentWork ? 'general' : snapshot.topicType,
+        topicTitle: effectiveTopicTitle,
+        chapterName: differentWork ? '' : snapshot.chapterName,
+        durationSecs: segment.seconds,
+        timestamp: segment.end,
+      );
+      log = await _recordFocusLog(
+          draft, differentWork ? null : snapshot.boundTaskId);
+    }
+    var targetMissing = false;
+    if (outcome == SessionOutcome.completed) {
+      final taskId = snapshot.boundTaskId;
+      if (taskId != null && taskId.isNotEmpty) {
+        final hub = await _ref.read(tasksHubProvider.future);
+        final desk = _ref.read(dailyTasksProvider.notifier);
+        await desk.loadFuture;
+        final inHub = hub.tasks.any((task) => task.id == taskId);
+        final inDesk = _ref
+            .read(dailyTasksProvider)
+            .tasks
+            .any((task) => task.id == taskId);
+        if (!inHub && !inDesk) {
+          targetMissing = true;
+        }
+        if (inHub) {
+          await _ref.read(tasksHubProvider.notifier).markTaskComplete(taskId);
+        }
+        if (inDesk) await desk.markTaskComplete(taskId);
+      } else if (snapshot.topicId != null && snapshot.topicId!.isNotEmpty) {
+        await _ref.read(appStateProvider.future);
+        final id = snapshot.topicId!;
+        if (snapshot.topicType == 'video') {
+          await _ref.read(appStateProvider.notifier).markVideoComplete(id);
+        } else if (snapshot.topicType == 'qbank') {
+          await _ref.read(appStateProvider.notifier).markQBankComplete(id);
+        } else if (snapshot.topicType == 'notes') {
+          await _ref.read(appStateProvider.notifier).markNotesComplete(id);
+        }
+      }
+    }
     AnalyticsService.instance.logTimerCompleted(
-      mode: state.mode.name,
-      subject: effectiveSubjectId,
-      durationMins: state.focusSecondsElapsed ~/ 60,
-      breakMins: state.breakSecondsElapsed ~/ 60,
-    );
-
-    // Auto-mark linked daily task or curriculum module as completed
-    try {
-      if (state.boundTaskId != null && state.boundTaskId!.isNotEmpty) {
-        await _ref
-            .read(tasksHubProvider.notifier)
-            .markTaskComplete(state.boundTaskId!);
-        await _ref
-            .read(dailyTasksProvider.notifier)
-            .markTaskComplete(state.boundTaskId!);
-      }
-      if (state.topicId != null && state.topicId!.isNotEmpty) {
-        final tId = state.topicId!;
-        final type = state.topicType;
-        if (type == 'video' &&
-            (state.boundTaskId == null || state.boundTaskId!.isEmpty)) {
-          await _ref.read(appStateProvider.notifier).markVideoComplete(tId);
-        } else if (type == 'qbank') {
-          await _ref.read(appStateProvider.notifier).markQBankComplete(tId);
-        } else if (type == 'notes') {
-          await _ref.read(appStateProvider.notifier).markNotesComplete(tId);
-        }
-
-        // Also check if this matches a daily desk task by id or 'vid_$tId'
-        final focusMins = state.focusSecondsElapsed ~/ 60;
-        final deskNotifier = _ref.read(dailyTasksProvider.notifier);
-        final deskState = _ref.read(dailyTasksProvider);
-        final targetTaskId = state.boundTaskId ?? tId;
-        for (final task in deskState.tasks) {
-          if (!deskState.completedIds.contains(task.id)) {
-            if (task.id == targetTaskId ||
-                task.id == tId ||
-                task.id == 'vid_$tId' ||
-                task.title.trim().toLowerCase() ==
-                    state.topicTitle.trim().toLowerCase()) {
-              if (focusMins > 0) {
-                await deskNotifier.logFocusMinutes(task.id, focusMins);
-              }
-              await deskNotifier.markTaskComplete(task.id);
-            }
-          }
-        }
-      } else if (state.hasTarget && state.topicTitle.isNotEmpty) {
-        final focusMins = state.focusSecondsElapsed ~/ 60;
-        final deskNotifier = _ref.read(dailyTasksProvider.notifier);
-        final deskState = _ref.read(dailyTasksProvider);
-        for (final task in deskState.tasks) {
-          if (!deskState.completedIds.contains(task.id)) {
-            if (task.title.trim().toLowerCase() ==
-                state.topicTitle.trim().toLowerCase()) {
-              if (focusMins > 0) {
-                await deskNotifier.logFocusMinutes(task.id, focusMins);
-              }
-              await deskNotifier.markTaskComplete(task.id);
-            }
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('Error auto-completing task in timer finish: $e');
-    }
-
+        mode: snapshot.mode.name,
+        subject: effectiveSubjectId,
+        durationMins: snapshot.focusSecondsElapsed ~/ 60,
+        breakMins: snapshot.breakSecondsElapsed ~/ 60);
     SyncService.instance.schedulePush(_ref);
-    StudyPresenceService.instance.stopFocusSession();
     await _clearPersistedSessionAnchor();
+    state = state.copyWith(
+        sessionActive: false,
+        focusSecondsElapsed: 0,
+        isRunning: false,
+        isAutoBreak: false,
+        awaitingReview: false,
+        completionTargetMissing: targetMissing,
+        clearPendingOutcome: true);
+    _sessionLogId = null;
+    _sessionStartTime = null;
+    _lastFocusWallTime = null;
+    _focusSegments.clear();
+    _lastPersistSeconds = 0;
     return log;
   }
 
   void reset() {
+    if (_finishInFlight != null || state.pendingOutcome != null) return;
     _ticker?.cancel();
     _sessionStartTime = null;
+    _sessionLogId = null;
+    _lastPersistSeconds = 0;
     _sessionTargetEndTime = null;
     _lastTickWallTime = null;
-    NotificationService.instance.cancelFocusTimerEnd();
-    NotificationService.instance.cancelFocusTimerRunning();
-    AlarmClockService.instance.cancelAlarm();
+    _lastFocusWallTime = null;
+    _focusSegments.clear();
     AmbientAudioService.instance.onTimerPause();
     StudyPresenceService.instance.stopFocusSession();
     state = FocusTimerState(
@@ -1139,17 +1096,29 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       remainingSeconds: 0,
       keepScreenAwake: state.keepScreenAwake,
     );
-    _clearPersistedSessionAnchor();
+    _refreshTimerServices();
+    _clearInBackground();
+  }
+
+  /// Clear the persisted anchor before reporting a confirmed discard.
+  Future<void> discardSession() async {
+    if (_finishInFlight != null || state.pendingOutcome != null) {
+      throw StateError('A session save is already in progress');
+    }
+    reset();
+    await _anchorWrite;
   }
 
   void resetSessionForSameTask() {
+    if (_finishInFlight != null || state.pendingOutcome != null) return;
     _ticker?.cancel();
     _sessionStartTime = null;
+    _sessionLogId = null;
+    _lastPersistSeconds = 0;
     _sessionTargetEndTime = null;
     _lastTickWallTime = null;
-    NotificationService.instance.cancelFocusTimerEnd();
-    NotificationService.instance.cancelFocusTimerRunning();
-    AlarmClockService.instance.cancelAlarm();
+    _lastFocusWallTime = null;
+    _focusSegments.clear();
     AmbientAudioService.instance.onTimerPause();
     StudyPresenceService.instance.stopFocusSession();
     final rem = state.mode == TimerMode.pomodoro
@@ -1162,12 +1131,19 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       phase: TimerPhase.idle,
       sessionActive: false,
       isAutoBreak: false,
+      isScheduledBreak: false,
+      isFinalBreak: false,
+      breakRemainingSeconds: 0,
+      awaitingReview: false,
+      pomodoroCompletedCycles: 0,
+      pomodoroCurrentCycle: 1,
       focusSecondsElapsed: 0,
       breakSecondsElapsed: 0,
       remainingSeconds: rem,
       hasTarget: true,
     );
-    _clearPersistedSessionAnchor();
+    _refreshTimerServices();
+    _clearInBackground();
   }
 
   @override
@@ -1181,259 +1157,230 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _ticker?.cancel();
-      _persistSessionAnchor();
+      _persistInBackground();
     }
   }
 
-  void _syncWithWallClock() {
-    if (state.isAutoBreak) {
-      _syncAutoBreak();
-      return;
-    }
-    if (!state.isRunning) return;
-
-    final now = DateTime.now();
-
-    if (state.phase == TimerPhase.onBreak) {
-      if (_lastTickWallTime != null) {
-        final elapsed = now.difference(_lastTickWallTime!).inSeconds;
-        if (elapsed > 0) {
-          _lastTickWallTime = now;
-          state = state.copyWith(
-            breakSecondsElapsed: state.breakSecondsElapsed + elapsed,
-          );
-          _updateRealtimeNotification();
-        }
-      }
-      return;
-    }
-
-    if (state.mode == TimerMode.countUp) {
-      if (_lastTickWallTime != null) {
-        final elapsed = now.difference(_lastTickWallTime!).inSeconds;
-        if (elapsed > 0) {
-          _lastTickWallTime = now;
-          state = state.copyWith(
-            focusSecondsElapsed: state.focusSecondsElapsed + elapsed,
-            remainingSeconds: state.remainingSeconds + elapsed,
-          );
-        }
-      }
-      return;
-    }
-
-    if (_sessionTargetEndTime != null) {
-      final diffMs = _sessionTargetEndTime!.difference(now).inMilliseconds;
-      if (diffMs <= 0) {
-        // Countdown completed while in background
-        _onCountdownComplete();
-      } else {
-        final remaining = (diffMs / 1000.0).ceil();
-        final elapsed = state.remainingSeconds - remaining;
-        final safeElapsed = elapsed > 0 ? elapsed : 0;
-        _lastTickWallTime = now;
-
-        state = state.copyWith(
-          remainingSeconds: remaining,
-          focusSecondsElapsed: state.focusSecondsElapsed + safeElapsed,
-        );
-        _updateRealtimeNotification();
-      }
-    }
-  }
+  void _syncWithWallClock() => _advanceTo(DateTime.now());
 
   void _tick() {
-    if (state.isAutoBreak) {
-      _syncAutoBreak();
-      _checkPeriodicPersist();
-      return;
-    }
-    if (!state.isRunning) return;
-
-    final now = DateTime.now();
-
-    // 1. Break Phase: Count-up break timer!
-    if (state.phase == TimerPhase.onBreak) {
-      _lastTickWallTime ??= now;
-      final elapsedDiff = now.difference(_lastTickWallTime!).inMilliseconds;
-      if (elapsedDiff < 1000) return;
-      final wholeSeconds = elapsedDiff ~/ 1000;
-      _lastTickWallTime =
-          _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
-
-      state = state.copyWith(
-        breakSecondsElapsed: state.breakSecondsElapsed + wholeSeconds,
-      );
-      _updateRealtimeNotification();
-      _checkPeriodicPersist();
-      return;
-    }
-
-    // 2. Count-Up Focus Mode
-    if (state.mode == TimerMode.countUp) {
-      _lastTickWallTime ??= now;
-      final elapsedDiff = now.difference(_lastTickWallTime!).inMilliseconds;
-      if (elapsedDiff < 1000) return;
-      final wholeSeconds = elapsedDiff ~/ 1000;
-      _lastTickWallTime =
-          _lastTickWallTime!.add(Duration(seconds: wholeSeconds));
-
-      state = state.copyWith(
-        focusSecondsElapsed: state.focusSecondsElapsed + wholeSeconds,
-        remainingSeconds: state.remainingSeconds + wholeSeconds,
-      );
-      _checkPeriodicPersist();
-      return;
-    }
-
-    // 3. Countdown Focus Mode (Pomodoro)
-    if (_sessionTargetEndTime == null) return;
-
-    final diffMs = _sessionTargetEndTime!.difference(now).inMilliseconds;
-    if (diffMs <= 0) {
-      _onCountdownComplete();
-      return;
-    }
-
-    final remaining = (diffMs / 1000.0).ceil();
-    if (remaining == state.remainingSeconds) return;
-
-    final delta = state.remainingSeconds - remaining;
-    if (delta <= 0) return;
-
-    _lastTickWallTime = now;
-    state = state.copyWith(
-      focusSecondsElapsed: state.focusSecondsElapsed + delta,
-      remainingSeconds: remaining,
-    );
+    _advanceTo(DateTime.now());
     _checkPeriodicPersist();
-  }
-
-  void _syncAutoBreak() {
-    if (!state.isAutoBreak || _lastTickWallTime == null) return;
-    final elapsed = DateTime.now().difference(_lastTickWallTime!).inSeconds;
-    if (elapsed <= 0) return;
-    _lastTickWallTime = _lastTickWallTime!.add(Duration(seconds: elapsed));
-    state = state.copyWith(
-        breakSecondsElapsed: state.breakSecondsElapsed + elapsed);
-    _updateRealtimeNotification();
   }
 
   void _checkPeriodicPersist() {
     final totalElapsed = state.focusSecondsElapsed + state.breakSecondsElapsed;
     if (totalElapsed - _lastPersistSeconds >= 5) {
       _lastPersistSeconds = totalElapsed;
-      _persistSessionAnchor();
+      _persistInBackground();
     }
   }
 
-  void _onCountdownComplete() {
-    _ticker?.cancel();
-    _sessionTargetEndTime = null;
-    _lastTickWallTime = null;
-    NotificationService.instance.cancelFocusTimerEnd();
-    NotificationService.instance.cancelFocusTimerRunning();
-    AlarmClockService.instance.cancelAlarm();
-    if (state.phase == TimerPhase.onBreak) {
-      AmbientAudioService.instance.onTimerPause();
+  /// Applies only whole, previously unaccounted wall-clock seconds. Automatic
+  /// transitions are reconciled in order, even after process death or sleep.
+  void _advanceTo(DateTime now, {bool notify = true}) {
+    final last = _lastTickWallTime;
+    if (last == null || (!state.isRunning && !state.isAutoBreak)) return;
+    var elapsed = now.difference(last).inSeconds;
+    if (elapsed <= 0) return;
+    var cursor = last;
+    _lastTickWallTime = last.add(Duration(seconds: elapsed));
+    var transitioned = false;
+    while (elapsed > 0 && (state.isRunning || state.isAutoBreak)) {
+      if (state.isAutoBreak ||
+          (state.phase == TimerPhase.onBreak && !state.isScheduledBreak)) {
+        state = state.copyWith(
+            breakSecondsElapsed: state.breakSecondsElapsed + elapsed);
+        cursor = cursor.add(Duration(seconds: elapsed));
+        elapsed = 0;
+      } else if (state.phase == TimerPhase.onBreak) {
+        final step = elapsed < state.breakRemainingSeconds
+            ? elapsed
+            : state.breakRemainingSeconds;
+        state = state.copyWith(
+            breakSecondsElapsed: state.breakSecondsElapsed + step,
+            breakRemainingSeconds: state.breakRemainingSeconds - step);
+        elapsed -= step;
+        cursor = cursor.add(Duration(seconds: step));
+        if (state.breakRemainingSeconds <= 0) {
+          final finalBreak = state.isFinalBreak;
+          state = state.copyWith(
+              phase: TimerPhase.focusing,
+              isScheduledBreak: false,
+              isFinalBreak: false,
+              isLongBreak: false,
+              awaitingReview: finalBreak,
+              remainingSeconds:
+                  finalBreak ? 0 : state.focusDurationMinutes * 60,
+              isRunning: !finalBreak && state.autoStartFocus);
+          transitioned = true;
+          if (notify &&
+              (_ref
+                      .read(appStateProvider)
+                      .valueOrNull
+                      ?.focusTimerAlertsEnabled ??
+                  true)) {
+            NotificationService.instance
+                .showBreakCompleted(topicTitle: state.topicTitle);
+          }
+        }
+      } else if (state.mode == TimerMode.countUp) {
+        state = state.copyWith(
+            focusSecondsElapsed: state.focusSecondsElapsed + elapsed,
+            remainingSeconds: state.remainingSeconds + elapsed);
+        _appendFocusInterval(cursor, elapsed);
+        cursor = cursor.add(Duration(seconds: elapsed));
+        _lastFocusWallTime = cursor;
+        elapsed = 0;
+      } else {
+        final step =
+            elapsed < state.remainingSeconds ? elapsed : state.remainingSeconds;
+        state = state.copyWith(
+            focusSecondsElapsed: state.focusSecondsElapsed + step,
+            remainingSeconds: state.remainingSeconds - step);
+        elapsed -= step;
+        if (step > 0) _appendFocusInterval(cursor, step);
+        cursor = cursor.add(Duration(seconds: step));
+        if (step > 0) _lastFocusWallTime = cursor;
+        if (state.remainingSeconds <= 0) {
+          final completed = state.pomodoroCompletedCycles + 1;
+          final isLast = state.mode != TimerMode.pomodoro ||
+              completed >= state.pomodoroTotalCycles;
+          final interval = state.pomodoroLongBreakInterval.clamp(1, 12);
+          final longBreak = completed % interval == 0;
+          state = state.copyWith(
+            pomodoroCompletedCycles: completed,
+            pomodoroCurrentCycle: isLast
+                ? state.pomodoroCurrentCycle
+                : state.pomodoroCurrentCycle + 1,
+            isLongBreak: longBreak,
+            awaitingReview: isLast && state.mode != TimerMode.pomodoro,
+            phase: state.mode == TimerMode.pomodoro
+                ? TimerPhase.onBreak
+                : TimerPhase.focusing,
+            isScheduledBreak: state.mode == TimerMode.pomodoro,
+            isFinalBreak: isLast && state.mode == TimerMode.pomodoro,
+            breakRemainingSeconds: state.mode == TimerMode.pomodoro
+                ? (longBreak
+                        ? state.pomodoroLongBreakMins
+                        : state.pomodoroBreakMins) *
+                    60
+                : 0,
+            isRunning: state.mode == TimerMode.pomodoro && state.autoStartBreak,
+          );
+          transitioned = true;
+          if (notify &&
+              (_ref
+                      .read(appStateProvider)
+                      .valueOrNull
+                      ?.focusTimerAlertsEnabled ??
+                  true)) {
+            NotificationService.instance
+                .showFocusTimerCompleted(topicTitle: state.topicTitle);
+          }
+        }
+      }
     }
+    if (transitioned) {
+      if (!state.isRunning) {
+        _ticker?.cancel();
+        _lastTickWallTime = null;
+        StudyPresenceService.instance.stopFocusSession();
+        AmbientAudioService.instance.onTimerPause();
+      } else if (state.phase == TimerPhase.focusing) {
+        StudyPresenceService.instance.startFocusSession(
+            subjectName: state.subjectName, topicTitle: state.topicTitle);
+      } else {
+        StudyPresenceService.instance.stopFocusSession();
+      }
+      _refreshTimerServices();
+      _persistInBackground();
+    }
+  }
 
-    final alertsEnabled =
+  void _appendLegacyFocus(int seconds, DateTime end) {
+    final key = MetricsService.todayKey(_studyDayStartHour, end);
+    while (seconds > 0) {
+      if (_focusSegments.isEmpty ||
+          _focusSegments.last.day != key ||
+          _focusSegments.last.seconds >= 86400) {
+        _focusSegments.add(_FocusDaySegment(day: key, seconds: 0, end: end));
+      }
+      final segment = _focusSegments.last;
+      final count = seconds.clamp(0, 86400 - segment.seconds);
+      segment.seconds += count;
+      segment.end = end;
+      seconds -= count;
+    }
+  }
+
+  /// Keep each credited second in the study day where the focus took place.
+  void _appendFocusInterval(DateTime start, int seconds) {
+    var cursor = start;
+    var left = seconds;
+    while (left > 0) {
+      // MetricsService defines a study day by subtracting the configured
+      // duration before reading the local date. Construct the next boundary in
+      // that shifted timeline so this stays consistent across DST changes.
+      final adjusted = cursor.subtract(Duration(hours: _studyDayStartHour));
+      final shiftedMidnight = adjusted.isUtc
+          ? DateTime.utc(adjusted.year, adjusted.month, adjusted.day + 1)
+          : DateTime(adjusted.year, adjusted.month, adjusted.day + 1);
+      final boundary = shiftedMidnight.add(Duration(hours: _studyDayStartHour));
+      final count = (boundary.difference(cursor).inMilliseconds / 1000)
+          .ceil()
+          .clamp(1, left);
+      final end = cursor.add(Duration(seconds: count));
+      final stamp = end.isBefore(boundary)
+          ? end
+          : boundary.subtract(const Duration(microseconds: 1));
+      _appendLegacyFocus(count, stamp);
+      cursor = end;
+      left -= count;
+    }
+  }
+
+  void _refreshTimerServices() {
+    final generation = ++_timerServiceGeneration;
+    final active = state.isRunning || state.isAutoBreak;
+    final timedBreak =
+        state.phase == TimerPhase.onBreak && state.isScheduledBreak;
+    final seconds =
+        timedBreak ? state.breakRemainingSeconds : state.remainingSeconds;
+    final countdown = state.isRunning &&
+        (timedBreak ||
+            (state.phase == TimerPhase.focusing &&
+                state.mode != TimerMode.countUp));
+    final deadline = countdown && seconds > 0
+        ? (_lastTickWallTime ?? DateTime.now()).add(Duration(seconds: seconds))
+        : null;
+    _sessionTargetEndTime = deadline;
+    final alerts =
         _ref.read(appStateProvider).valueOrNull?.focusTimerAlertsEnabled ??
             true;
-    final s = state;
-
-    if (s.phase == TimerPhase.onBreak) {
-      if (alertsEnabled) {
-        NotificationService.instance
-            .showBreakCompleted(topicTitle: s.topicTitle);
+    final title = state.topicTitle;
+    // Native cancellation and rescheduling are asynchronous. Serialize them so
+    // a late cancel from an earlier phase cannot erase the current deadline.
+    _timerServices = _timerServices.catchError((Object _) {}).then((_) async {
+      await NotificationService.instance.cancelFocusTimerEnd();
+      await AlarmClockService.instance.cancelAlarm();
+      if (generation != _timerServiceGeneration) return;
+      if (!active) {
+        await NotificationService.instance.cancelFocusTimerRunning();
+        return;
       }
-      state = s.copyWith(
-        isRunning: false,
-        phase: TimerPhase.idle,
-      );
-    } else {
-      if (alertsEnabled) {
-        NotificationService.instance
-            .showFocusTimerCompleted(topicTitle: s.topicTitle);
-      }
-
-      final nextCompleted = s.pomodoroCompletedCycles + 1;
-      final isLong = (nextCompleted % s.pomodoroLongBreakInterval == 0);
-      final nextCycle = s.pomodoroCurrentCycle < s.pomodoroTotalCycles
-          ? s.pomodoroCurrentCycle + 1
-          : s.pomodoroCurrentCycle;
-
-      // Persist completed focus cycle duration into SQLite immediately
-      final expectedCycleSecs = s.focusDurationMinutes * 60;
-      final cycleSeconds = (s.focusSecondsElapsed >= expectedCycleSecs)
-          ? s.focusSecondsElapsed
-          : expectedCycleSecs;
-
-      if (cycleSeconds > 0) {
-        final hasExplicitSubject =
-            s.subjectId.isNotEmpty && s.subjectId != 'general';
-        final effectiveSubjectId = hasExplicitSubject ? s.subjectId : 'general';
-        final effectiveTopicType =
-            s.topicType.isNotEmpty ? s.topicType : 'general';
-        final effectiveTopicTitle = s.hasTarget && s.topicTitle.isNotEmpty
-            ? s.topicTitle
-            : (hasExplicitSubject
-                ? '${s.subjectName.isNotEmpty ? s.subjectName : s.subjectId} Focus'
-                : 'General Focus');
-
-        final draft = TimeLog(
-          id: 'log_${DateTime.now().millisecondsSinceEpoch}',
-          subjectId: effectiveSubjectId,
-          topicId: s.topicId,
-          topicType: effectiveTopicType,
-          topicTitle: effectiveTopicTitle,
-          chapterName: s.chapterName,
-          durationSecs: cycleSeconds,
-          timestamp: DateTime.now(),
-        );
-
-        unawaited(_recordFocusLog(draft, s.boundTaskId));
-        AnalyticsService.instance.logTimerCompleted(
-          mode: s.mode.name,
-          subject: effectiveSubjectId,
-          durationMins: cycleSeconds ~/ 60,
-          breakMins: 0,
-        );
-      }
-
-      state = s.copyWith(
-        isRunning: false,
-        remainingSeconds: 0,
-        focusSecondsElapsed: 0,
-        pomodoroCompletedCycles: nextCompleted,
-        pomodoroCurrentCycle: nextCycle,
-        isLongBreak: isLong,
-        phase: TimerPhase.onBreak,
-        breakSecondsElapsed: 0,
-      );
-
-      // Auto-complete module/daily tasks
-      if (s.boundTaskId != null && s.boundTaskId!.isNotEmpty) {
-        _ref.read(tasksHubProvider.notifier).markTaskComplete(s.boundTaskId!);
-        _ref.read(dailyTasksProvider.notifier).markTaskComplete(s.boundTaskId!);
-      }
-
-      if (s.topicId != null && s.topicId!.isNotEmpty) {
-        final tId = s.topicId!;
-        final type = s.topicType;
-        if (type == 'video' &&
-            (s.boundTaskId == null || s.boundTaskId!.isEmpty)) {
-          _ref.read(appStateProvider.notifier).markVideoComplete(tId);
-        } else if (type == 'qbank') {
-          _ref.read(appStateProvider.notifier).markQBankComplete(tId);
-        } else if (type == 'notes') {
-          _ref.read(appStateProvider.notifier).markNotesComplete(tId);
+      if (alerts && deadline != null) {
+        final remaining = deadline.difference(DateTime.now());
+        if (remaining > Duration.zero) {
+          await NotificationService.instance.scheduleFocusTimerEnd(
+              duration: remaining, topicTitle: title, isBreak: timedBreak);
+          if (generation != _timerServiceGeneration) return;
+          await AlarmClockService.instance.scheduleAlarm(
+              targetTime: deadline, title: title, isBreak: timedBreak);
         }
-        _ref.read(dailyTasksProvider.notifier).markTaskComplete(tId);
       }
-    }
-    _persistSessionAnchor();
+    });
+    if (active) _updateRealtimeNotification();
   }
 
   void _updateRealtimeNotification() {
@@ -1453,8 +1400,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     final bool isCountdown;
 
     if (isBreak) {
-      isCountdown = false;
-      whenMs = nowMs - (state.breakSecondsElapsed * 1000);
+      isCountdown = state.isScheduledBreak && state.isRunning;
+      whenMs = isCountdown
+          ? (_sessionTargetEndTime?.millisecondsSinceEpoch ??
+              nowMs + state.breakRemainingSeconds * 1000)
+          : nowMs - (state.breakSecondsElapsed * 1000);
     } else if (state.mode == TimerMode.countUp) {
       isCountdown = false;
       whenMs = nowMs - (state.focusSecondsElapsed * 1000);
@@ -1477,7 +1427,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     final subtitle = isBreak
         ? (state.isLongBreak
             ? 'Recharging between cycles'
-            : 'Resting (Count-up)')
+            : (state.isScheduledBreak ? 'Timed break' : 'Resting (Count-up)'))
         : (state.subjectName.isNotEmpty &&
                 state.subjectName != 'No Target Selected'
             ? '${state.subjectName} · ${state.mode == TimerMode.pomodoro ? "Pomodoro" : "Count-Up"}'

@@ -68,7 +68,7 @@ class TimeLogsNotifier extends StateNotifier<List<TimeLog>> {
 
   Future<void> logTime(TimeLog entry) async {
     await _loadFuture;
-    await DatabaseService.instance.insertTimeLog(entry);
+    await DatabaseService.instance.insertLocalTimeLog(entry);
     if (loadError != null) {
       // A successful write can follow a transient read failure. Reload all
       // persisted records before declaring the history available again.
