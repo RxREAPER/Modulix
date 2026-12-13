@@ -47,6 +47,8 @@ void main() {
       task('late', 'Earlier work',
           dueDate: today.subtract(const Duration(days: 1))),
       task('hidden', 'Archived work', projectId: archived.id, dueDate: today),
+      task('future', 'Future reading',
+          dueDate: today.add(const Duration(days: 4))),
     ];
     SelectedTaskInfo? selection;
     final container = ProviderContainer(overrides: [
@@ -76,7 +78,10 @@ void main() {
         ))));
     await tester.tap(find.text('Open selector'));
     await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('Standalone tasks'), findsOneWidget);
+    expect(find.text('Future reading'), findsOneWidget);
     expect(find.text('Renal'), findsOneWidget);
     expect(find.text('Earlier work'), findsOneWidget);
     expect(find.text('Archived work'), findsNothing);

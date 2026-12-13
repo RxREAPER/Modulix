@@ -40,8 +40,8 @@ reconstruct how it was distributed across previous study days. A bound SQLite
 task resolves its `projectId` at log creation. Task estimates never substitute for
 recorded time.
 
-The selector groups standalone work and project tasks, includes overdue and
-today's tasks, and uses edition-specific module number/duration metadata when
+The selector groups all unfinished standalone work and project tasks without
+search or date filters, and uses edition-specific module number/duration metadata when
 available. A module selection retains both its task ID and video ID. Direct
 launches also carry the loaded project's subject and unit into the focus log.
 Linked completion retries curriculum propagation even when the task was already marked

@@ -5185,3 +5185,11 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
 - Verification: focused timer/interlinking tests and a New York DST run passed;
   full analysis, full suite and device preview are tracked in the verification
   ledger. No APK was built for this checkpoint.
+
+## CKPT-252 — Simplify the Focus task selector
+
+- Removed search and Today/All filters; all unfinished tasks remain available,
+  grouped by project, with archived-project tasks excluded.
+- Focused selector test passed. Hot reloaded on the connected Oppo. A two-cycle
+  timer check and a comparison of existing local and cloud focus logs are
+  recorded in the verification ledger. No APK was built.

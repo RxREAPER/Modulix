@@ -61,9 +61,6 @@ class TaskPickerSheet extends ConsumerStatefulWidget {
 }
 
 class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
-  String _query = '';
-  bool _todayOnly = true;
-
   @override
   Widget build(BuildContext context) {
     final hub = ref.watch(tasksHubProvider);
@@ -105,36 +102,6 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                   tooltip: 'Close'),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
-              onChanged: (value) =>
-                  setState(() => _query = value.trim().toLowerCase()),
-              decoration: InputDecoration(
-                hintText: 'Search tasks or projects',
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: AppTheme.cardWhite,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                    borderSide: BorderSide.none),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-            child: Row(children: [
-              ChoiceChip(
-                  label: const Text('Today'),
-                  selected: _todayOnly,
-                  onSelected: (_) => setState(() => _todayOnly = true)),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                  label: const Text('All tasks'),
-                  selected: !_todayOnly,
-                  onSelected: (_) => setState(() => _todayOnly = false)),
-            ]),
-          ),
           Expanded(
               child: hub.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -142,19 +109,12 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 child: Text('Could not load tasks',
                     style: TextStyle(color: AppTheme.mutedText))),
             data: (state) {
-              final source = _todayOnly
-                  ? [...state.overdueTasks, ...state.todayTasks]
-                  : state.tasks;
-              final tasks = source.where((task) {
+              final tasks = state.tasks.where((task) {
                 if (task.isCompleted) return false;
                 final project = task.projectId == null
                     ? null
                     : state.projectById(task.projectId!);
-                if (project != null && project.isArchived) return false;
-                return _query.isEmpty ||
-                    task.title.toLowerCase().contains(_query) ||
-                    (project?.displayName.toLowerCase().contains(_query) ??
-                        false);
+                return project == null || !project.isArchived;
               }).toList();
               tasks.sort((a, b) {
                 final aGroup = a.projectId == null
@@ -171,12 +131,7 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 return Center(
                     child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
-                      _query.isNotEmpty
-                          ? 'No matching tasks'
-                          : _todayOnly
-                              ? 'No tasks due today or overdue'
-                              : 'No unfinished tasks',
+                  child: Text('No unfinished tasks',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppTheme.mutedText)),
                 ));
