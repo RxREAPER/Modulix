@@ -3,8 +3,8 @@
 # 🩺 Modulix
 ### Clinical-Grade MBBS & NEET-PG Medical Education Companion
 
-[![Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Universal%20Release&color=059669&style=for-the-badge)](https://github.com/RxREAPER/Modulix/releases/tag/v1.39.0)
-[![Direct Download](https://img.shields.io/badge/Download-Universal%20APK%20(v1.39.0)-0284c7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.39.0/modulix-v1.39.0.apk)
+[![Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Universal%20Release&color=059669&style=for-the-badge)](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0)
+[![Direct Download](https://img.shields.io/badge/Download-Universal%20APK%20(v1.40.0)-0284c7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk)
 [![Web Portal](https://img.shields.io/badge/Live%20Web%20Portal-modulix.pages.dev-8b5cf6?style=for-the-badge&logo=cloudflare&logoColor=white)](https://modulix.pages.dev)
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47+-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
@@ -18,7 +18,7 @@
   A high-performance, clinical-grade medical syllabus tracker, habit anchor, and cognitive focus companion engineered for medical doctors and students preparing for <b>NEET-PG</b>, <b>INI-CET</b>, and <b>USMLE</b>.
 </p>
 
-[**📥 Download Universal APK (v1.39.0)**](https://github.com/RxREAPER/Modulix/releases/download/v1.39.0/modulix-v1.39.0.apk) &nbsp;•&nbsp; [**🌐 Official Web Portal**](https://modulix.pages.dev) &nbsp;•&nbsp; [**📋 Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.39.0) &nbsp;•&nbsp; [**📖 Ecosystem Architecture**](docs/ECOSYSTEM.md)
+[**📥 Download Universal APK (v1.40.0)**](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk) &nbsp;•&nbsp; [**🌐 Official Web Portal**](https://modulix.pages.dev) &nbsp;•&nbsp; [**📋 Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0) &nbsp;•&nbsp; [**📖 Ecosystem Architecture**](docs/ECOSYSTEM.md)
 
 </div>
 
@@ -109,7 +109,7 @@ Modulix is distributed as a single universal Android binary containing native sh
 | Specification | Target Configuration |
 | :--- | :--- |
 | **Package Identifier** | `com.modulix.app` |
-| **Version / Build** | `v1.39.0` (Build 144 / `CKPT-144`) |
+| **Version / Build** | `v1.40.0` (Build 145 / `CKPT-253`) |
 | **Supported ABIs** | `arm64-v8a` (Modern 64-bit ARM), `armeabi-v7a` (32-bit ARM), `x86_64` (Tablets / Emulators) |
 | **Minimum SDK** | Android 7.0 (API Level 24) |
 | **Target SDK** | Android 16 (API Level 36) |
@@ -118,7 +118,7 @@ Modulix is distributed as a single universal Android binary containing native sh
 
 Verify the APK signature with `apksigner`:
 ```bash
-apksigner verify --verbose --print-certs modulix-v1.39.0.apk
+apksigner verify --verbose --print-certs modulix-v1.40.0.apk
 ```
 
 ---

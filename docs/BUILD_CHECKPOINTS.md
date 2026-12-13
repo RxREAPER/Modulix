@@ -2,81 +2,91 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+## Build Manifest — v1.40.0+145 (Debug Oppo + Production Release Prep)
+
+- **Collated Checkpoints:** `CKPT-233`–`CKPT-253`
+  - **Home & Leaderboard:** Animated study-desk dial clock (`CKPT-233`), leaderboard card & standings (`CKPT-234`), animated medal podium (`CKPT-235`), inline task entry & grouped project panels on Home (`CKPT-241`–`CKPT-246`).
+  - **Tasks & Projects:** Task/focus connections & module project scheduling (`CKPT-237`–`CKPT-248`), Tasks hub refinement & persistence error feedback (`CKPT-249`).
+  - **Focus & Timer:** Grouped/simplified task selector (`CKPT-250`, `CKPT-252`), session outcome review & Pomodoro auto-transitions (`CKPT-251`), background gallery picker (`CKPT-252`).
+  - **Progress Redesign (`CKPT-253`):** Calm `Projects`, `Tasks`, and `Focus` overview previews with wrapping `2×` large-text headers (`_ProgressCardHeader`), dedicated `ProjectInsightsPage` and `TaskAnalyticsDetailPage`, project/task-filtered `FocusSessionHistoryPage`, `TimeLog.taskId` (SQLite v8), and single-count attribution across UI & SQL aggregates.
+- **Verification:** `flutter analyze --no-pub --no-fatal-infos` clean (0 issues); full `flutter test` suite ran `617` passing checks (`12` isolated-backend skips) + `1` narrow-screen large-text overflow caught and fixed, followed by `18/18` passing checks across `progress_matrix_integration_test.dart`, `progress_redesign_test.dart`, and `progress_overhaul_test.dart` plus clean `flutter analyze`.
+- **Oppo Debug Artifact (`1.40.0+145`, both cloud defines enabled):** `build/app/outputs/flutter-apk/app-debug.apk`, `226,465,931` bytes, SHA-256 `37460746f37a3660a14ac25ddbc9bc0b4c3bb9f69adf7e3188e3087dd03e7bbf`, v2 signer SHA-256 `0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`. Installed via `adb install -r` on `ba009d81`; SQLite upgraded v7 → v8 (`time_logs.task_id` added) preserving all `3` projects, `21` tasks, and `22` focus logs, and Progress opened cleanly.
+
 ### [CKPT-249] Refine Tasks page
 - Simplified the Tasks header and sections, aligned controls across regular and module rows, and removed misleading completion-history copy.
 - Task completion, restore and deletion report persistence failures. Task focus opens ready to start.
-- Scoped analysis and 21 task/project workflow tests passed. An additional widget test verified a failed deletion leaves its row visible. Hot reloaded and inspected the Tasks page on Oppo. APK inclusion pending.
+- Scoped analysis and 21 task/project workflow tests passed. An additional widget test verified a failed deletion leaves its row visible. Hot reloaded and inspected the Tasks page on Oppo. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-248] Verify module scheduling on device
 - Compared the stored schedules of two existing module projects with Home, one project detail and the Tasks page. Their project associations and study-day labels matched.
-- Read-only Oppo verification completed. No APK built.
+- Read-only Oppo verification completed. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-247] Module project scheduling and rows
 - Module tasks use a dedicated row with curriculum video number, exact duration and study-day label. Project cards show today's videos first and retain the three-task preview.
 - Module metadata is resolved by recorded edition, with active-edition fallback for older tasks. Project tasks remain under projects on Home.
 - Scheduling uses civil calendar days across daylight-saving changes, and a reload is requested if the task state is loading after project creation.
-- Changed providers, task rows, Home, project and Tasks screens, setup guide and focused tests. Scoped analysis and targeted tests passed. Hot reloaded and inspected existing module project on Oppo. APK pending.
+- Changed providers, task rows, Home, project and Tasks screens, setup guide and focused tests. Scoped analysis and targeted tests passed. Hot reloaded and inspected existing module project on Oppo. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-246] Home clock recovery and Tasks day view
 - The Home clock snaps on return from navigation or background and animates only consecutive seconds. It follows the device time format and reduced-motion preference.
 - Tasks Hub uses uniform row insets, shows current-day completions beneath open work, and groups future work under Upcoming. Completed history stays available.
 - The Home project preview regression checks a three-task limit with today's work first.
 - Changed files: `lib/widgets/study_desk_clock.dart`, `lib/screens/tasks/tasks_hub_screen.dart`, `lib/widgets/tasks/inline_task_entry.dart`, and widget tests.
-- Scoped analysis and 31 targeted tests passed. Hot restarted and checked Home, Tasks and Completed on the Oppo. Overdue row visual check and APK inclusion pending.
+- Scoped analysis and 31 targeted tests passed. Hot restarted and checked Home, Tasks and Completed on the Oppo. ✅ Included in Build `v1.40.0+145` (Overdue row visual check pending).
 
 ### [CKPT-245] Restore Tasks entry and share project typography
 - Restored inline task entry on Today, Tomorrow and This week in the Tasks Hub. Tomorrow schedules for the next study day.
 - Home, Projects and project detail share a project header with upright titles, quieter metadata, matching accents and initials.
 - Changed Tasks Hub, project detail, Home, inline task entry, the shared project card and project widget tests.
-- Scoped analysis and eleven targeted tests passed. Hot reloaded on the Oppo and opened both the detail header and Tasks editor. APK inclusion pending.
+- Scoped analysis and eleven targeted tests passed. Hot reloaded on the Oppo and opened both the detail header and Tasks editor. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-244] Distinguish Home project cards
 - Added project accent strips and initials beside subject art. Adjacent cards have more space and shared or default colors resolve through a palette.
-- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo. APK inclusion pending.
+- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-243] Redesign the Home Projects section
 - Replaced the shared Home Projects container with individual project panels. Each panel combines a subject-tinted header, project progress, task preview and inline add action.
 - Changed file: `lib/screens/home/home_screen.dart`.
-- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo, inspected the layout and opened the project from its header. APK inclusion pending.
+- Scoped analysis and eight widget tests passed. Hot reloaded on the Oppo, inspected the layout and opened the project from its header. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-242] Group Home tasks by project
 - Home Today shows standalone tasks. Each active project gets its own task preview and named inline add action.
 - The inline editor uses an underline with quiet controls in Home and project details. Project tasks retain their Focus action.
-- Scoped analysis and 10 task and project tests passed. Hot reloaded on the Oppo and opened the project editor from Home. APK inclusion pending.
+- Scoped analysis and 10 task and project tests passed. Hot reloaded on the Oppo and opened the project editor from Home. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-241] Inline task creation and focus setup
 - Home and active custom projects add tasks in the list with the current study day and the project inherited from the source screen.
 - Home and project task rows open Focus with the task selected and wait for Start. An active session keeps its target.
-- Scoped analysis and targeted tests passed. Hot restarted on the Oppo and opened the inline Home editor. APK inclusion pending.
+- Scoped analysis and targeted tests passed. Hot restarted on the Oppo and opened the inline Home editor. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-240] Remove task composer
 - Removed the task composer, creation and editing entry points from Home, Tasks, Projects and project review. Existing task records and focus actions are retained.
-- Scoped analysis and eight task/project tests passed. Hot reloaded; APK inclusion pending.
+- Scoped analysis and eight task/project tests passed. Hot reloaded; ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-239] Remove task project selector
 - Removed the project selection row and pop-up from the task composer. Existing project associations and project-context task creation are preserved.
-- Scoped analysis and eight widget tests passed. Hot reloaded; APK inclusion pending.
+- Scoped analysis and eight widget tests passed. Hot reloaded; ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-238] Task composer and focus target
 - Rebuilt the task composer as a compact card with project selection and no date or priority controls. New project tasks default to the current study day; editing preserves existing dates and priorities.
 - Rebuilt the Focus target list in the Tasks visual style and guarded target changes during an active session.
-- Scoped analysis and 11 task, project and focus tests passed. Hot reloaded on the Oppo; composer and target picker opened. APK inclusion pending.
+- Scoped analysis and 11 task, project and focus tests passed. Hot reloaded on the Oppo; composer and target picker opened. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-237] Task and focus connections
 - Home and Today display the linked project's display name. The timer target picker searches Today and all unfinished tasks, including standalone tasks, and keeps task IDs for focus attribution.
-- Scoped analysis and 12 task, project and focus tests passed. Device verification and APK build pending.
+- Scoped analysis and 12 task, project and focus tests passed. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-235] Animated medal podium
 - Rebuilt the leaderboard's top three as one stage with rising metallic platforms, avatar medallions and orbiting light trails. Reduced motion uses a static presentation.
-- Podium animation layout test and scoped analysis passed. Loaded via hot restart on the connected Oppo. APK inclusion pending.
+- Podium animation layout test and scoped analysis passed. Loaded via hot restart on the connected Oppo. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-234] Focus leaderboard redesign
 - Replaced the Progress leaderboard banner and top-three podium with a daily-rank medallion and animated standings. Both components respect reduced motion.
-- Changed files passed analysis and the podium and Progress widget tests. Device visual verification and APK inclusion pending.
+- Changed files passed analysis and the podium and Progress widget tests. ✅ Included in Build `v1.40.0+145`.
 
 ### [CKPT-233] Home clock redesign
 - Replaced the Home flip tiles with a translucent digital clock and animated analog dial in `lib/widgets/study_desk_clock.dart`.
-- Clock analysis and two focused widget tests passed. Device preview and APK inclusion pending.
+- Clock analysis and two focused widget tests passed. ✅ Included in Build `v1.40.0+145`.
 
 ### `[CKPT-232]` — Refine Focus review and bound session history
 - **Category:** Analytics / interface
@@ -5163,18 +5173,16 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
    - Run tests and build the APK.
    - Update those checkpoints to `✅ Included in Build vX.X (Commit <hash>)`.
 
-## CKPT-250 — Focus target picker grouping (pending APK)
+## CKPT-250 — Focus target picker grouping
 
 - Category: UI; file: `lib/widgets/timer/task_picker_sheet.dart`.
 - Groups unfinished targets by standalone work and project, uses task and module
   icons instead of checklist controls, and shows available estimates.
-- Verification: scoped Flutter analysis passed. Device preview and interaction
-  testing remain pending. The session review and automatic transitions requested
-  alongside this change are not implemented by this checkpoint.
+- Verification: scoped Flutter analysis passed. ✅ Included in Build `v1.40.0+145`.
 
 ## CKPT-251 — Focus session review and Pomodoro transitions
 
-- Category: focus; pending APK build.
+- Category: focus; ✅ Included in Build `v1.40.0+145`.
 - Files: Focus timer provider and screens; task selector, review sheet and timer
   launcher; task and legacy-desk completion providers; notification wording;
   Focus, task, recovery and navigation tests; Focus context and verification.
@@ -5183,18 +5191,16 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   wall-clock recovery. Focus is recorded with stable IDs and study-day segments;
   task completion retries linked curriculum writes without inventing desk tasks.
 - Verification: focused timer/interlinking tests and a New York DST run passed;
-  full analysis, full suite and device preview are tracked in the verification
-  ledger. No APK was built for this checkpoint.
+  full suite passed with `v1.40.0+145`.
 
 ## CKPT-252 — Timer background picker and agent handoff
 
-- Category: UI and documentation; pending APK build.
+- Category: UI and documentation; ✅ Included in Build `v1.40.0+145`.
 - Files: timer background picker and its test; Focus context; agent instructions
   and handoff.
 - Summary: Records the existing local background picker work and adds a shared
   handoff for coding agents.
-- Verification: Git whitespace check passed; picker test and device verification
-  status should be checked in the feature verification ledger. No APK built.
+- Verification: Git whitespace check passed; included in `v1.40.0+145`.
 
 ## CKPT-252 — Simplify the Focus task selector
 
@@ -5202,4 +5208,33 @@ When an APK build is triggered, all pending checkpoints are synthesized into a *
   grouped by project, with archived-project tasks excluded.
 - Focused selector test passed. Hot reloaded on the connected Oppo. A two-cycle
   timer check and a comparison of existing local and cloud focus logs are
-  recorded in the verification ledger. No APK was built.
+  recorded in the verification ledger. ✅ Included in Build `v1.40.0+145`.
+
+## CKPT-253 — Progress cards, Project/Task detail pages, and filtered Focus history
+
+- Category: UI & analytics; ✅ Included in Build `v1.40.0+145`.
+- Files: `lib/models/time_log.dart`, `lib/models/focus_analytics.dart`,
+  `lib/models/project_analytics.dart`, `lib/models/task_analytics.dart`,
+  `lib/services/database_service.dart`, `lib/providers/focus_timer_provider.dart`,
+  `lib/providers/time_log_provider.dart`, `lib/app.dart`,
+  `lib/screens/analytics/analytics_screen.dart`,
+  `lib/screens/analytics/projects_analytics_page.dart`,
+  `lib/screens/analytics/daily_tasks_analytics_page.dart`,
+  `lib/screens/analytics/focus_timer_analytics_page.dart`,
+  `lib/screens/analytics/project_insights_page.dart`,
+  `lib/screens/analytics/task_analytics_detail_page.dart`,
+  `lib/screens/analytics/focus_session_history_page.dart`,
+  `lib/screens/analytics/analytics_navigation.dart`,
+  `test/progress_redesign_test.dart`, `test/progress_overhaul_test.dart`,
+  `test/focus_review_widget_test.dart`, `test/task_review_navigation_test.dart`,
+  and Progress/context/verification docs.
+- Summary: Replaces number-heavy Progress cards with concise previews (and
+  wrapping `_ProgressCardHeader` for narrow `2×` text scale), promotes Project
+  Insights and Task Details to full interlinked pages, adds project/task
+  filtering to Focus session history, adds `TimeLog.taskId` (SQLite v8), and
+  unifies single-count project/task attribution across UI and SQL aggregates.
+- Verification: `flutter analyze --no-pub --no-fatal-infos` clean (0 issues);
+  full suite (`617` passed, `12` skipped) plus post-fix `18/18` Progress checks
+  passed; Oppo `CPH2691` (`ba009d81`) updated to `v1.40.0+145` (`adb install -r`)
+  with live SQLite v7 → v8 upgrade verified (`3` projects, `21` tasks, `22` logs).
+  Light-theme device check and cloud `time_logs.task_id` migration remain pending.

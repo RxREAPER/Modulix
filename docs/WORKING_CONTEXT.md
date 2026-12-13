@@ -6,6 +6,17 @@
 > Read [the feature index](features/README.md) for current feature contracts and
 > [the verification ledger](FEATURE_VERIFICATION.md) for evidence and open checks.
 
+## Progress redesign
+
+CKPT-253 redesigns the Progress `Projects`, `Tasks`, and `Focus` overview cards
+as calm previews and adds dedicated pushable `ProjectInsightsPage`
+(`/analytics/project/:projectId`), `TaskAnalyticsDetailPage`
+(`/analytics/task/:taskId`), and filtered `FocusSessionHistoryPage`
+(`/analytics/focus-history?projectId=...&taskId=...`). `TimeLog` and SQLite v8
+(`time_logs.task_id`) record explicit task attribution for future sessions while
+preserving existing history without guessing. See `features/progress-current.md`
+and `FEATURE_VERIFICATION.md` for details and pending device checks.
+
 ## Inline task entry
 
 CKPT-241 restores task creation through an inline entry on Home and active custom

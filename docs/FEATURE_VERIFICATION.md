@@ -1,3 +1,34 @@
+# CKPT-253 & v1.40.0+145 Progress redesign, full suite, and Oppo APK build
+
+Full `flutter analyze --no-pub --no-fatal-infos` passed with zero issues. Full
+`flutter test` passed `617` checks (`12` skipped isolated-backend integration
+tests) and flagged `1` narrow-screen large-text overflow in
+`progress_matrix_integration_test.dart`; extracting `_ProgressCardHeader` with
+`Wrap` in `lib/screens/analytics/analytics_screen.dart` resolved it (`18/18`
+passing checks in `progress_matrix_integration_test.dart`,
+`progress_redesign_test.dart`, and `progress_overhaul_test.dart` plus clean
+`flutter analyze`). Prior targeted run across all 15 analytics/attribution suites
+(`68` tests) also passed.
+
+Debug APK `v1.40.0+145` (`226,465,931` bytes, SHA-256
+`37460746f37a3660a14ac25ddbc9bc0b4c3bb9f69adf7e3188e3087dd03e7bbf`, v2 signer
+`0e03f07b2c43284d53413be31eb313b110f3971a1d5b30df60200a440b0bb0e9`, with both
+`TASKS_CLOUD_SYNC_ENABLED=true` and `PROJECT_FOCUS_CLOUD_ENABLED=true`) was
+installed onto Oppo `CPH2691` (`ba009d81`) via `adb install -r` and cold
+launched. Local SQLite upgraded cleanly from `user_version=7` to
+`user_version=8` (`time_logs.task_id` present), preserving all `3` projects,
+`21` tasks, and `22` focus logs, and Progress launched cleanly with dark theme.
+
+Pre-install interactive verification via `flutter attach` on `ba009d81` also
+verified Progress cards, `Focus & Pomodoro Log`, `Project review`, `Project
+insights`, `Task review`, `Task details`, project/task-filtered `Session
+history` (`Clear` reset), and five-level Android Back navigation against the
+same local dataset (`47,603s` / `13h 13m 23s` all-time, `12h 20m 34s` in 7D).
+Remaining open: light-theme visual inspection on device and Supabase `time_logs`
+`task_id` cloud schema migration.
+
+---
+
 # CKPT-249 Tasks page refinement
 
 Scoped analysis and 21 task/project workflow tests passed. The Tasks widget

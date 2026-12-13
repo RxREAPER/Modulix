@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../models/task_item.dart';
+import 'package:intl/intl.dart';
 import '../../models/project_analytics.dart';
 import '../../models/task_analytics.dart';
 import '../../models/focus_analytics.dart';
 import '../../models/progress_activity.dart';
+import '../../models/task_item.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
+import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/tasks_theme.dart';
 import '../../widgets/heatmap_calendar.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
@@ -21,6 +24,7 @@ import '../../widgets/animations/apple_pressable.dart';
 import '../../services/tour/app_tour_controller.dart';
 import '../../widgets/errors/app_error_state_view.dart';
 import '../../widgets/loading/app_shimmer.dart';
+import 'analytics_navigation.dart';
 
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
@@ -44,6 +48,7 @@ class AnalyticsScreen extends ConsumerWidget {
     final focusAvailable = focusLoad.hasValue;
     final focusUnavailableLabel =
         focusLoad.hasError ? 'Focus unavailable' : 'Loading focus…';
+    final liveTimer = ref.watch(focusTimerProvider);
     final tasksHub = ref.watch(tasksHubProvider);
     final tasksHubState = tasksHub.hasError ? null : tasksHub.valueOrNull;
     final leaderboardState = ref.watch(leaderboardProvider);
@@ -102,16 +107,12 @@ class AnalyticsScreen extends ConsumerWidget {
     // timer is not a saved session yet and must not be counted twice.
     final todayFocusSecs = focusReview.todaySeconds;
     final todayFocusSessions = focusReview.todayLogs.length;
+    final weekFocusSecs = focusReview.secondsInDays(7);
     final totalFocusSecs = focusReview.totalSeconds;
 
     // Tasks and the detail page use the same Tasks Hub review.
     final taskReview =
         tasksHubState == null ? null : TaskAnalytics.fromState(tasksHubState);
-    final scheduled = taskReview?.scheduledToday ?? const <TaskItem>[];
-    final totalTasks = scheduled.length;
-    final doneTasks = scheduled.where((task) => task.isCompleted).length;
-    final pendingTasks = totalTasks - doneTasks;
-    final double tasksProgress = totalTasks > 0 ? doneTasks / totalTasks : 0.0;
 
     final bool isColdStart = focusAvailable &&
         timeLogs.isEmpty &&
@@ -186,34 +187,38 @@ class AnalyticsScreen extends ConsumerWidget {
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsModuleHub),
               state: tasksHubState,
               hasError: tasksHub.hasError,
-              onTap: () => context.push('/analytics/plan-insights'),
+              onOpenAll: () => context.push('/analytics/plan-insights'),
+              onOpenProject: (projectId) =>
+                  AnalyticsNavigation.openProjectInsights(context, projectId),
+              onCreateProject: () => context.push('/projects'),
             ),
 
             const SizedBox(height: 18),
 
-            // 2. Today's Focus Tasks Section (Reference Image 1 soft pastel pills)
             _TodayFocusTasksSection(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsTasksHub),
-              available: tasksHubState != null,
+              state: tasksHubState,
+              review: taskReview,
               hasError: tasksHub.hasError,
-              tasksProgress: tasksProgress,
-              totalTasks: totalTasks,
-              doneTasks: doneTasks,
-              pendingTasks: pendingTasks,
-              overdueCount: taskReview?.overdue.length ?? 0,
               onOpenDailyTasks: () =>
                   context.push('/analytics/tasks-analytics'),
+              onOpenTask: (taskId) =>
+                  AnalyticsNavigation.openTaskDetails(context, taskId),
             ),
 
             const SizedBox(height: 18),
 
-            // 3. Focus & Deep Work Quick Stats Card
             _FocusDeepWorkCard(
               key: TourTargetRegistry.keyFor(TourTargetId.analyticsFocusHub),
               focusAvailable: focusAvailable,
+              focusHasError: focusLoad.hasError,
               focusUnavailableLabel: focusUnavailableLabel,
               todayFocusSecs: todayFocusSecs,
               todaySessions: todayFocusSessions,
+              weekFocusSecs: weekFocusSecs,
+              activeSessionSecs: liveTimer.sessionActive
+                  ? liveTimer.focusSecondsElapsed
+                  : 0,
               onTap: () => context.push('/analytics/focus-analytics'),
             ),
 
@@ -593,312 +598,592 @@ class _HeroMomentumHeader extends StatelessWidget {
   }
 }
 
+class _ProgressCardHeader extends StatelessWidget {
+  final String title;
+  final String actionLabel;
+
+  const _ProgressCardHeader({
+    required this.title,
+    required this.actionLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        runSpacing: 4,
+        children: [
+          Text(title, style: AppTypography.sectionHeading()),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  actionLabel,
+                  style: AppTypography.cardSubtitle(
+                    color: AppTheme.accentPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right_rounded,
+                  size: 18, color: AppTheme.accentPrimary),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProjectsProgressCard extends StatelessWidget {
-  const _ProjectsProgressCard(
-      {super.key,
-      required this.state,
-      required this.hasError,
-      required this.onTap});
+  const _ProjectsProgressCard({
+    super.key,
+    required this.state,
+    required this.hasError,
+    required this.onOpenAll,
+    required this.onOpenProject,
+    required this.onCreateProject,
+  });
+
   final TasksHubState? state;
   final bool hasError;
-  final VoidCallback onTap;
+  final VoidCallback onOpenAll;
+  final ValueChanged<String> onOpenProject;
+  final VoidCallback onCreateProject;
 
   @override
   Widget build(BuildContext context) {
     final review = state == null ? null : ProjectAnalytics.fromState(state!);
-    final total = review?.total ?? 0;
-    final done = review?.completed ?? 0;
-    final insight = review == null
-        ? (hasError
-            ? 'Project review is temporarily unavailable'
-            : 'Loading your review…')
-        : review.projects.isEmpty
-            ? 'Start your next study project'
-            : review.overdue > 0
-                ? '${review.overdue} overdue ${review.overdue == 1 ? 'task needs' : 'tasks need'} attention'
-                : review.needsSetup > 0
-                    ? '${review.needsSetup} ${review.needsSetup == 1 ? 'project needs' : 'projects need'} a first task'
-                    : review.remaining == 0
-                        ? 'All project tasks are complete'
-                        : '${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} left to move forward';
-    Widget metric(String value, String label) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(value, style: AppTypography.metricValue(fontSize: 23)),
-              const SizedBox(height: 3),
-              Text(label, style: AppTypography.cardSubtitle(fontSize: 11))
-            ]);
-    return Material(
+    final preview =
+        review == null ? const <ProjectReview>[] : review.previewProjects.take(2).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.borderLight)),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                          child: Text('Projects',
-                              style: AppTypography.sectionHeading())),
-                      if (total > 0)
-                        Text('$done/$total done',
-                            style: AppTypography.cardMeta()),
-                      const SizedBox(width: 8),
-                      Icon(Icons.chevron_right_rounded,
-                          color: AppTheme.mutedText)
-                    ]),
-                    const SizedBox(height: 12),
-                    Text(insight, style: AppTypography.cardTitle(fontSize: 14)),
-                    if (review != null && review.projects.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      Wrap(spacing: 30, runSpacing: 14, children: [
-                        metric('${review.projects.length}', 'Active projects'),
-                        metric('${review.completedLastSevenDays}',
-                            'Done in 7 days'),
-                        metric('${review.remaining}', 'Tasks left'),
-                      ]),
-                    ],
-                  ])),
-        ));
+        border: Border.all(color: AppTheme.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: onOpenAll,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 2),
+              child: _ProgressCardHeader(
+                title: 'Projects',
+                actionLabel: 'View all projects',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (hasError)
+            Text(
+              'Project review is temporarily unavailable',
+              style: AppTypography.cardTitle(fontSize: 14),
+            )
+          else if (review == null)
+            Text(
+              'Loading your review…',
+              style: AppTypography.cardTitle(fontSize: 14),
+            )
+          else if (preview.isEmpty) ...[
+            Text(
+              'Start your next study project',
+              style: AppTypography.cardTitle(fontSize: 14),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Group syllabus topics or checklists under a clear goal.',
+              style: AppTypography.cardSubtitle(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: onCreateProject,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 34),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Create a project'),
+            ),
+          ] else
+            Column(
+              children: [
+                for (var i = 0; i < preview.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                        height: 16,
+                        color: AppTheme.borderLight.withValues(alpha: 0.7)),
+                  _ProjectPreviewRow(
+                    review: preview[i],
+                    onTap: () => onOpenProject(preview[i].project.id),
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProjectPreviewRow extends StatelessWidget {
+  final ProjectReview review;
+  final VoidCallback onTap;
+
+  const _ProjectPreviewRow({required this.review, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final hex = review.project.colorHex.replaceAll('#', '');
+    final parsed = hex.length == 6 ? int.tryParse('FF$hex', radix: 16) : null;
+    final dotColor = parsed == null ? AppTheme.accentPrimary : Color(parsed);
+    final stateLabel = review.previewStateLabel;
+    final isUrgent = review.attentionLevel == 0;
+    final isDueSoon = !review.isComplete &&
+        review.daysUntilDeadline != null &&
+        review.daysUntilDeadline! >= 0 &&
+        review.daysUntilDeadline! <= 3;
+
+    return Semantics(
+      button: true,
+      label: '${review.project.displayName}, $stateLabel',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: dotColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      review.project.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.cardTitle(fontSize: 14.5),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    stateLabel,
+                    style: AppTypography.cardSubtitle(
+                      fontSize: 12,
+                      fontWeight:
+                          isUrgent || isDueSoon ? FontWeight.w600 : FontWeight.w500,
+                      color: isUrgent
+                          ? TasksTheme.priorityP1
+                          : isDueSoon
+                              ? AppTheme.accentPrimary
+                              : AppTheme.mutedText,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 16, color: AppTheme.mutedText),
+                ],
+              ),
+              if (review.total > 0) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: review.progress,
+                    minHeight: 4,
+                    color: dotColor,
+                    backgroundColor: dotColor.withValues(alpha: 0.14),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 18),
+                  child: Text(
+                    'No tasks yet',
+                    style: AppTypography.cardSubtitle(fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
 class _TodayFocusTasksSection extends StatelessWidget {
-  final bool available;
+  final TasksHubState? state;
+  final TaskAnalytics? review;
   final bool hasError;
-  final double tasksProgress;
-  final int totalTasks;
-  final int doneTasks;
-  final int pendingTasks;
-  final int overdueCount;
   final VoidCallback onOpenDailyTasks;
+  final ValueChanged<String> onOpenTask;
 
   const _TodayFocusTasksSection({
     super.key,
-    required this.available,
+    required this.state,
+    required this.review,
     required this.hasError,
-    required this.tasksProgress,
-    required this.totalTasks,
-    required this.doneTasks,
-    required this.pendingTasks,
-    required this.overdueCount,
     required this.onOpenDailyTasks,
+    required this.onOpenTask,
   });
 
   @override
-  Widget build(BuildContext context) => _ProgressInsightCard(
-        title: 'Tasks',
-        detail: !available
-            ? (hasError
-                ? 'Task review is temporarily unavailable'
-                : 'Loading task review…')
-            : totalTasks == 0
-                ? 'No tasks scheduled today'
-                : '$doneTasks of $totalTasks scheduled tasks complete',
-        supporting: overdueCount == 0
-            ? (pendingTasks > 0 ? '$pendingTasks remaining today' : null)
-            : '$overdueCount overdue${pendingTasks > 0 ? ' · $pendingTasks remaining today' : ''}',
-        progress: totalTasks == 0 ? null : tasksProgress,
-        onTap: onOpenDailyTasks,
-      );
-}
+  Widget build(BuildContext context) {
+    final latestCompleted = review?.latestCompleted;
+    final nextScheduled = review?.nextScheduled;
+    final hasRows = latestCompleted != null || nextScheduled != null;
 
-class _ProgressInsightCard extends StatelessWidget {
-  const _ProgressInsightCard(
-      {required this.title,
-      required this.detail,
-      required this.supporting,
-      required this.progress,
-      required this.onTap});
-  final String title;
-  final String detail;
-  final String? supporting;
-  final double? progress;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.borderLight)),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(
-                    child: Text(title,
-                        style: AppTheme.headingStyle(fontSize: 21))),
-                Icon(Icons.chevron_right_rounded, color: AppTheme.mutedText),
-              ]),
-              const SizedBox(height: 8),
-              Text(detail,
-                  style: TextStyle(
-                      color: AppTheme.inkForeground,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
-              if (supporting != null) ...[
-                const SizedBox(height: 4),
-                Text(supporting!,
-                    style: TextStyle(color: AppTheme.mutedText, fontSize: 12)),
-              ],
-              if (progress != null) ...[
-                const SizedBox(height: 14),
-                ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                        value: progress!.clamp(0.0, 1.0),
-                        minHeight: 4,
-                        color: AppTheme.accentPrimary,
-                        backgroundColor:
-                            AppTheme.accentPrimary.withValues(alpha: 0.12))),
-              ],
-            ]),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: onOpenDailyTasks,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 2),
+              child: _ProgressCardHeader(
+                title: 'Tasks',
+                actionLabel: 'View task activity',
+              ),
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 12),
+          if (hasError)
+            Text(
+              'Task review is temporarily unavailable',
+              style: AppTypography.cardTitle(fontSize: 14),
+            )
+          else if (state == null || review == null)
+            Text(
+              'Loading task review…',
+              style: AppTypography.cardTitle(fontSize: 14),
+            )
+          else if (!hasRows)
+            InkWell(
+              onTap: onOpenDailyTasks,
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No tasks scheduled today',
+                      style: AppTypography.cardTitle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap to review recent completions and upcoming tasks.',
+                      style: AppTypography.cardSubtitle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Column(
+              children: [
+                if (latestCompleted != null)
+                  _TaskPreviewRow(
+                    icon: Icons.check_circle_outline_rounded,
+                    iconColor: AppTheme.accentPrimary,
+                    prefix: 'Finished',
+                    task: latestCompleted,
+                    state: state!,
+                    trailingText: DateFormat('d MMM')
+                        .format(latestCompleted.completedAt!),
+                    isCompletedRow: true,
+                    onTap: () => onOpenTask(latestCompleted.id),
+                  ),
+                if (latestCompleted != null && nextScheduled != null)
+                  Divider(
+                      height: 16,
+                      color: AppTheme.borderLight.withValues(alpha: 0.7)),
+                if (nextScheduled != null)
+                  _TaskPreviewRow(
+                    icon: review!.isNextScheduledOverdue
+                        ? Icons.flag_outlined
+                        : Icons.radio_button_unchecked_rounded,
+                    iconColor: review!.isNextScheduledOverdue
+                        ? TasksTheme.priorityP1
+                        : AppTheme.mutedText,
+                    prefix: review!.isNextScheduledOverdue
+                        ? 'Overdue'
+                        : 'Up next',
+                    task: nextScheduled,
+                    state: state!,
+                    trailingText: _dueBadge(
+                      nextScheduled,
+                      state!.dayStartHour,
+                      review!.now ?? DateTime.now(),
+                    ),
+                    isOverdue: review!.isNextScheduledOverdue,
+                    onTap: () => onOpenTask(nextScheduled.id),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _dueBadge(TaskItem task, int dayStartHour, DateTime now) {
+    if (task.isDueToday(dayStartHour, now)) return 'Today';
+    if (task.isDueTomorrow(dayStartHour, now)) return 'Tomorrow';
+    if (task.dueDate == null) return '';
+    return DateFormat('d MMM').format(task.dueDate!);
+  }
 }
 
-// ── Focus & Deep Work Quick Stats Card ───────────────────────────────────────
-class _FocusDeepWorkCard extends StatelessWidget {
-  final bool focusAvailable;
-  final String focusUnavailableLabel;
-  final int todayFocusSecs;
-  final int todaySessions;
+class _TaskPreviewRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String prefix;
+  final TaskItem task;
+  final TasksHubState state;
+  final String trailingText;
+  final bool isCompletedRow;
+  final bool isOverdue;
   final VoidCallback onTap;
 
-  const _FocusDeepWorkCard({
-    super.key,
-    required this.focusAvailable,
-    required this.focusUnavailableLabel,
-    required this.todayFocusSecs,
-    required this.todaySessions,
+  const _TaskPreviewRow({
+    required this.icon,
+    required this.iconColor,
+    required this.prefix,
+    required this.task,
+    required this.state,
+    required this.trailingText,
+    this.isCompletedRow = false,
+    this.isOverdue = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final displayDuration =
-        !focusAvailable ? '—' : AnalyticsScreen._formatDuration(todayFocusSecs);
-
-    return ApplePressable(
-      onTap: onTap,
-      pressedScale: 0.98,
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: LinearGradient(
-            colors: isDark
-                ? [
-                    const Color(0xFF0F172A),
-                    const Color(0xFF1E1B4B),
-                  ]
-                : [
-                    const Color(0xFF1E293B),
-                    const Color(0xFF0F172A),
-                  ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.12),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.25),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top row: label and review link
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                    child: Row(
+    final project =
+        task.projectId == null ? null : state.projectById(task.projectId!);
+    final subtitle = project == null
+        ? null
+        : '${project.displayName}${project.isArchived ? ' · Archived' : ''}';
+    return Semantics(
+      button: true,
+      label: '$prefix: ${task.title}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(icon, size: 17, color: iconColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.timer_outlined,
-                        color: Color(0xFF67E8F9),
-                        size: 15,
+                    Text(
+                      '$prefix: ${task.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.cardTitle(
+                        fontSize: 14,
+                        color: isCompletedRow
+                            ? AppTheme.mutedText
+                            : AppTheme.inkForeground,
+                        fontWeight:
+                            isCompletedRow ? FontWeight.w500 : FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                        child: Text(
-                      'Focus & Pomodoro Log',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                        color: Colors.white.withValues(alpha: 0.85),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardSubtitle(fontSize: 11.5),
                       ),
-                    )),
+                    ],
                   ],
-                )),
-                const Icon(Icons.arrow_outward_rounded,
-                    color: Color(0xFF67E8F9), size: 20),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            // Big Bold Time Display
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  displayDuration,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: Colors.white,
-                    height: 1.0,
-                  ),
                 ),
-                const SizedBox(width: 10),
+              ),
+              if (trailingText.isNotEmpty) ...[
+                const SizedBox(width: 8),
                 Text(
-                  !focusAvailable
-                      ? focusUnavailableLabel
-                      : todaySessions > 0
-                          ? '$todaySessions session${todaySessions == 1 ? '' : 's'}'
-                          : '0 sessions today',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.60),
+                  trailingText,
+                  style: AppTypography.cardSubtitle(
+                    fontSize: 11.5,
+                    color: isOverdue ? TasksTheme.priorityP1 : AppTheme.mutedText,
+                    fontWeight: isOverdue ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(Icons.chevron_right_rounded,
+                    size: 16, color: AppTheme.mutedText),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Focus Quick Stats Card ───────────────────────────────────────────────────
+class _FocusDeepWorkCard extends StatelessWidget {
+  final bool focusAvailable;
+  final bool focusHasError;
+  final String focusUnavailableLabel;
+  final int todayFocusSecs;
+  final int todaySessions;
+  final int weekFocusSecs;
+  final int activeSessionSecs;
+  final VoidCallback onTap;
+
+  const _FocusDeepWorkCard({
+    super.key,
+    required this.focusAvailable,
+    required this.focusHasError,
+    required this.focusUnavailableLabel,
+    required this.todayFocusSecs,
+    required this.todaySessions,
+    required this.weekFocusSecs,
+    required this.activeSessionSecs,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRecordedToday = focusAvailable && todaySessions > 0;
+    final hasActiveSession = activeSessionSecs > 0;
+
+    return Material(
+      color: AppTheme.cardBackground,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.borderLight),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _ProgressCardHeader(
+                title: 'Focus',
+                actionLabel: 'View focus review',
+              ),
+              const SizedBox(height: 12),
+              if (!focusAvailable)
+                Text(
+                  focusHasError
+                      ? 'Focus review is temporarily unavailable'
+                      : focusUnavailableLabel,
+                  style: AppTypography.cardTitle(fontSize: 14),
+                )
+              else if (!hasRecordedToday) ...[
+                Text(
+                  'No focus recorded today',
+                  style: AppTypography.cardTitle(fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  weekFocusSecs > 0
+                      ? '${AnalyticsScreen._formatDuration(weekFocusSecs)} recorded in the last 7 study days'
+                      : 'Start a session or review your study log.',
+                  style: AppTypography.cardSubtitle(fontSize: 12),
+                ),
+              ] else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      AnalyticsScreen._formatDuration(todayFocusSecs),
+                      style: AppTypography.metricValue(
+                        fontSize: 30,
+                        color: AppTheme.inkForeground,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'today · $todaySessions ${todaySessions == 1 ? 'session' : 'sessions'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardSubtitle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+                if (weekFocusSecs > todayFocusSecs) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${AnalyticsScreen._formatDuration(weekFocusSecs)} in the last 7 study days',
+                    style: AppTypography.cardSubtitle(fontSize: 12),
+                  ),
+                ],
+              ],
+              if (hasActiveSession) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentPrimary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Active session: ${AnalyticsScreen._formatDuration(activeSessionSecs)} (unsaved)',
+                    style: AppTypography.cardSubtitle(
+                      fontSize: 11.5,
+                      color: AppTheme.accentPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

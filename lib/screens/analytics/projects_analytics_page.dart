@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/project_analytics.dart';
 import '../../models/focus_analytics.dart';
+import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
@@ -13,8 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/analytics/review_activity_chart.dart';
-import '../../widgets/feedback/modulix_toast.dart';
-import '../../widgets/timer/task_timer_launcher.dart';
+import 'analytics_navigation.dart';
 
 String projectFocusLabel(int seconds) => FocusAnalytics.formatDuration(seconds);
 
@@ -26,6 +25,10 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
     ref.watch(appThemeDataProvider);
     final projects = ref.watch(tasksHubProvider);
     final focus = ref.watch(projectFocusTotalsProvider);
+    final sqlStats = ref.watch(projectFocusStatsProvider);
+    final timeLogs = ref.watch(timeLogsProvider);
+    final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
+
     return Scaffold(
       backgroundColor: TasksTheme.background,
       appBar: AppBar(
@@ -54,11 +57,34 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
               review.prioritizedProjects.where((p) => !p.isComplete).toList();
           final complete =
               review.prioritizedProjects.where((p) => p.isComplete).toList();
-          final focusSeconds = focus.asData?.value;
-          final activeFocus = focusSeconds == null
-              ? null
-              : review.projects.fold<int>(
-                  0, (sum, p) => sum + (focusSeconds[p.project.id] ?? 0));
+          final tasksById = <String, TaskItem>{
+            for (final t in state.tasks) t.id: t,
+          };
+          final logStats = timeLogs.isEmpty
+              ? const <String, FocusBucketStats>{}
+              : FocusAnalytics.fromLogs(timeLogs, dayStart)
+                  .projectStats(tasksById: tasksById);
+          final sqlStatsMap = sqlStats.asData?.value;
+          final sqlTotalsMap = focus.asData?.value;
+
+          FocusBucketStats? statsFor(String projectId) {
+            if (logStats.containsKey(projectId)) return logStats[projectId];
+            if (sqlStatsMap != null && sqlStatsMap.containsKey(projectId)) {
+              return sqlStatsMap[projectId];
+            }
+            if (sqlTotalsMap != null) {
+              final secs = sqlTotalsMap[projectId] ?? 0;
+              return (seconds: secs, sessions: secs > 0 ? -1 : 0);
+            }
+            return null;
+          }
+
+          int? activeFocus;
+          if (sqlTotalsMap != null || sqlStatsMap != null || timeLogs.isNotEmpty) {
+            activeFocus = review.projects.fold<int>(
+                0, (sum, p) => sum + (statsFor(p.project.id)?.seconds ?? 0));
+          }
+
           return ListView(
             key: const PageStorageKey('project-review-overview'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
@@ -66,7 +92,7 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
               _PortfolioOverview(
                   review: review,
                   activeFocus: activeFocus,
-                  focusHasError: focus.hasError),
+                  focusHasError: focus.hasError && timeLogs.isEmpty),
               const SizedBox(height: 16),
               _ReviewSurface(
                   child: Column(
@@ -122,9 +148,9 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                   for (final item in pending) ...[
                     _ProjectReviewCard(
                         review: item,
-                        focusSeconds: focusSeconds?[item.project.id],
-                        onTap: () => _openReview(context, ref, item,
-                            focusSeconds?[item.project.id])),
+                        focusStats: statsFor(item.project.id),
+                        onTap: () => AnalyticsNavigation.openProjectInsights(
+                            context, item.project.id)),
                     const SizedBox(height: 12),
                   ],
                 ],
@@ -135,9 +161,9 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
                   for (final item in complete) ...[
                     _ProjectReviewCard(
                         review: item,
-                        focusSeconds: focusSeconds?[item.project.id],
-                        onTap: () => _openReview(context, ref, item,
-                            focusSeconds?[item.project.id])),
+                        focusStats: statsFor(item.project.id),
+                        onTap: () => AnalyticsNavigation.openProjectInsights(
+                            context, item.project.id)),
                     const SizedBox(height: 12),
                   ],
                 ],
@@ -145,164 +171,6 @@ class ProjectsAnalyticsPage extends ConsumerWidget {
             ],
           );
         },
-      ),
-    );
-  }
-
-  void _openReview(BuildContext context, WidgetRef ref, ProjectReview review,
-      int? focusSeconds) {
-    var archivePending = false;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: TasksTheme.surface,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (sheetContext) => DraggableScrollableSheet(
-        initialChildSize: .72,
-        minChildSize: .4,
-        maxChildSize: .94,
-        expand: false,
-        builder: (_, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-          children: [
-            Row(children: [
-              Expanded(
-                  child: Text('Project insights',
-                      style: AppTypography.sectionHeading())),
-              IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.pop(sheetContext),
-                  icon: const Icon(Icons.close_rounded)),
-            ]),
-            const SizedBox(height: 16),
-            _ProjectIdentity(review: review),
-            const SizedBox(height: 22),
-            Wrap(spacing: 28, runSpacing: 16, children: [
-              _PortfolioMetric(
-                  value: '${review.completed}/${review.total}',
-                  label: 'Tasks done'),
-              _PortfolioMetric(
-                  value: '${review.remaining}', label: 'Remaining'),
-              _PortfolioMetric(
-                  value: focusSeconds == null
-                      ? '—'
-                      : projectFocusLabel(focusSeconds),
-                  label: 'Recorded focus'),
-            ]),
-            const SizedBox(height: 22),
-            _StatusLine(review: review),
-            if (review.project.deadline != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                  'Deadline · ${DateFormat('d MMM yyyy').format(review.project.deadline!)}',
-                  style: TasksTheme.bodySmall),
-            ],
-            if (review.suggestedTasksPerDay != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                  'Aim for ${review.suggestedTasksPerDay} ${review.suggestedTasksPerDay == 1 ? 'task' : 'tasks'} a day to finish by your deadline.',
-                  style: TasksTheme.bodySmall),
-            ],
-            const SizedBox(height: 22),
-            Divider(color: TasksTheme.divider),
-            const SizedBox(height: 16),
-            Text(review.isComplete ? 'What you finished' : 'Your next step',
-                style: AppTypography.sectionHeading()),
-            const SizedBox(height: 10),
-            Text(
-                review.total == 0
-                    ? 'Add the first task so this project has a clear starting point.'
-                    : review.isComplete
-                        ? '${review.total == 1 ? 'Your task is' : 'All ${review.total} tasks are'} complete.'
-                        : review.nextTask!.title,
-                style: AppTypography.cardTitle(fontSize: 16)),
-            if (review.lastCompleted != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                  'Last completed ${DateFormat('d MMM').format(review.lastCompleted!)}',
-                  style: TasksTheme.bodySmall),
-            ],
-            if (review.isComplete) ...[
-              const SizedBox(height: 12),
-              for (final task in review.tasks.take(5))
-                Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.check_rounded,
-                              size: 18, color: AppTheme.accentPrimary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                              child: Text(task.title,
-                                  style: TasksTheme.bodySmall)),
-                        ])),
-              if (review.total > 5)
-                Text('+ ${review.total - 5} more in this project',
-                    style: TasksTheme.bodySmall),
-            ],
-            if (focusSeconds == 0 && review.total > 0) ...[
-              const SizedBox(height: 16),
-              Text(
-                  'No linked focus sessions yet. Task completion and study time are tracked separately.',
-                  style: TasksTheme.bodySmall),
-            ],
-            const SizedBox(height: 26),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accentPrimary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(TasksTheme.radiusButton))),
-              onPressed: () async {
-                if (review.isComplete) {
-                  if (archivePending) return;
-                  archivePending = true;
-                  try {
-                    await ref
-                        .read(tasksHubProvider.notifier)
-                        .toggleArchiveProject(review.project.id);
-                    if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  } catch (_) {
-                    if (context.mounted) {
-                      ModulixToast.showError(context,
-                          message: 'Couldn’t archive project. Try again.');
-                    }
-                  } finally {
-                    archivePending = false;
-                  }
-                  return;
-                }
-                Navigator.pop(sheetContext);
-                if (review.nextTask != null) {
-                  TaskTimerLauncher.launch(context, ref, review.nextTask!);
-                } else {
-                  context.push('/projects/custom/${review.project.id}');
-                }
-              },
-              child: Text(review.nextTask != null
-                  ? 'Focus on next task'
-                  : review.isComplete
-                      ? 'Archive completed project'
-                      : 'Open project'),
-            ),
-            if (review.isComplete ||
-                review.nextTask != null ||
-                (review.total == 0 && review.project.isSelfStudy))
-              TextButton(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    context.push('/projects/custom/${review.project.id}');
-                  },
-                  child: const Text('Open project')),
-          ],
-        ),
       ),
     );
   }
@@ -413,7 +281,9 @@ class _PortfolioOverview extends StatelessWidget {
                       : activeFocus == 0
                           ? '0m'
                           : projectFocusLabel(activeFocus!),
-                  label: 'Recorded focus'),
+                  label: review.archivedCount > 0
+                      ? 'Active project focus'
+                      : 'Recorded focus'),
               _PortfolioMetric(value: '${review.overdue}', label: 'Overdue'),
             ])),
         if (focusHasError) ...[
@@ -512,71 +382,91 @@ class _StatusLine extends StatelessWidget {
 
 class _ProjectReviewCard extends StatelessWidget {
   final ProjectReview review;
-  final int? focusSeconds;
+  final FocusBucketStats? focusStats;
   final VoidCallback onTap;
-  const _ProjectReviewCard(
-      {required this.review, required this.focusSeconds, required this.onTap});
+  const _ProjectReviewCard({
+    required this.review,
+    required this.focusStats,
+    required this.onTap,
+  });
+
+  String? _focusSummary() {
+    if (focusStats == null) return null;
+    final secs = focusStats!.seconds;
+    final sessions = focusStats!.sessions;
+    if (secs <= 0 && sessions <= 0) return null;
+    final duration = projectFocusLabel(secs);
+    if (sessions < 0) return '$duration focus';
+    return '$duration · $sessions ${sessions == 1 ? 'session' : 'sessions'}';
+  }
+
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Review ${review.project.displayName}',
-        child: Material(
-          color: TasksTheme.surface,
+  Widget build(BuildContext context) {
+    final focusText = _focusSummary();
+    return Semantics(
+      button: true,
+      label: 'Review ${review.project.displayName}',
+      child: Material(
+        color: TasksTheme.surface,
+        borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-            child: _ReviewSurface(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  _ProjectIdentity(review: review),
-                  const SizedBox(height: 14),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _StatusLine(review: review)),
-                    if (focusSeconds != null && focusSeconds! > 0)
-                      Text('${projectFocusLabel(focusSeconds!)} focus',
+          child: _ReviewSurface(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                _ProjectIdentity(review: review),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _StatusLine(review: review),
+                    if (focusText != null)
+                      Text(focusText,
                           style: AppTypography.cardSubtitle(fontSize: 12)),
-                  ]),
-                  if (review.total > 0) ...[
-                    const SizedBox(height: 9),
-                    Text(
-                        '${review.completed} of ${review.total} done${review.isComplete ? '' : ' · ${review.remaining} left'}',
-                        style: TasksTheme.bodySmall),
-                    ...[
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                              value: review.progress,
-                              minHeight: 4,
-                              color: AppTheme.accentPrimary,
-                              backgroundColor: AppTheme.accentPrimary
-                                  .withValues(alpha: .12))),
-                    ],
-                  ] else ...[
-                    const SizedBox(height: 7),
-                    Text('Give this project its first task.',
-                        style: TasksTheme.bodySmall),
                   ],
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(
-                        child: Text(
-                            review.total == 0
-                                ? 'Plan your next step'
-                                : review.isComplete
-                                    ? 'Review what you finished'
-                                    : 'Review next task',
-                            style: AppTypography.cardSubtitle(
-                                color: AppTheme.accentPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600))),
-                    Icon(Icons.chevron_right_rounded,
-                        color: AppTheme.accentPrimary, size: 20),
-                  ]),
-                ])),
-          ),
+                ),
+                if (review.total > 0) ...[
+                  const SizedBox(height: 9),
+                  Text(
+                      '${review.completed} of ${review.total} done${review.isComplete ? '' : ' · ${review.remaining} left'}',
+                      style: TasksTheme.bodySmall),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                          value: review.progress,
+                          minHeight: 4,
+                          color: AppTheme.accentPrimary,
+                          backgroundColor: AppTheme.accentPrimary
+                              .withValues(alpha: .12))),
+                ] else ...[
+                  const SizedBox(height: 7),
+                  Text('Give this project its first task.',
+                      style: TasksTheme.bodySmall),
+                ],
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                      child: Text(
+                          review.total == 0
+                              ? 'Plan your next step'
+                              : review.isComplete
+                                  ? 'Review what you finished'
+                                  : 'Review next task',
+                          style: AppTypography.cardSubtitle(
+                              color: AppTheme.accentPrimary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600))),
+                  Icon(Icons.chevron_right_rounded,
+                      color: AppTheme.accentPrimary, size: 20),
+                ]),
+              ])),
         ),
-      );
+      ),
+    );
+  }
 }

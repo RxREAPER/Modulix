@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../data/subjects_metadata.dart';
 import '../../models/focus_analytics.dart';
+import '../../models/task_item.dart';
 import '../../models/time_log.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
-import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import 'analytics_navigation.dart';
 
 class FocusTimerAnalyticsPage extends ConsumerStatefulWidget {
   const FocusTimerAnalyticsPage({super.key});
@@ -33,6 +33,10 @@ class _FocusTimerAnalyticsPageState
     final ready = ref.watch(focusLogsReadyProvider);
     final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
     final state = ref.watch(tasksHubProvider).valueOrNull;
+    final tasksById = <String, TaskItem>{
+      if (state != null)
+        for (final t in state.tasks) t.id: t,
+    };
     final timer = ref.watch(focusTimerProvider);
     final review = FocusAnalytics.fromLogs(logs, dayStart);
     final activity = review.dailySeconds(days);
@@ -233,28 +237,39 @@ class _FocusTimerAnalyticsPageState
                 _Surface(
                     child: Column(children: [
                   for (final log in shown)
-                    _SessionRow(
+                    Builder(builder: (context) {
+                      final resolvedProjectId = FocusAnalytics.resolvedProjectId(
+                          log,
+                          tasksById: tasksById);
+                      final resolvedTaskId = FocusAnalytics.resolvedTaskId(log,
+                          tasksById: tasksById);
+                      final project = resolvedProjectId == null
+                          ? null
+                          : state?.projectById(resolvedProjectId);
+                      final task = resolvedTaskId == null
+                          ? null
+                          : tasksById[resolvedTaskId];
+                      final projectName = resolvedProjectId == null
+                          ? null
+                          : state == null
+                              ? 'Project linked'
+                              : project?.displayName ?? 'Project unavailable';
+                      return _SessionRow(
                         log: log,
-                        projectName: log.projectId == null
-                            ? null
-                            : state == null
-                                ? 'Project linked'
-                                : state
-                                        .projectById(log.projectId!)
-                                        ?.displayName ??
-                                    'Project unavailable',
-                        projectAvailable: log.projectId != null &&
-                            state?.projectById(log.projectId!) != null)
+                        projectName: projectName,
+                        taskName: task?.title,
+                        resolvedTaskId: task?.id,
+                        resolvedProjectId: project?.id,
+                      );
+                    }),
                 ])),
               if (review.logs.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: OutlinedButton.icon(
                     key: const ValueKey('open-session-history'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const _SessionHistoryPage()),
-                    ),
+                    onPressed: () =>
+                        AnalyticsNavigation.openFocusHistory(context),
                     icon: const Icon(Icons.history_rounded),
                     label: Text(
                         'Browse all ${review.logs.length} ${review.logs.length == 1 ? 'session' : 'sessions'}'),
@@ -319,249 +334,86 @@ class _Metric extends StatelessWidget {
 class _SessionRow extends StatelessWidget {
   final TimeLog log;
   final String? projectName;
-  final bool projectAvailable;
-  const _SessionRow(
-      {required this.log, this.projectName, required this.projectAvailable});
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: log.projectId == null || !projectAvailable
-            ? null
-            : () => context
-                .push('/tasks/project/${Uri.encodeComponent(log.projectId!)}'),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                      color: TasksTheme.accentLight,
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Icon(Icons.timer_outlined,
-                      color: TasksTheme.accent, size: 20)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(
-                        log.topicTitle.isEmpty
-                            ? 'Focus session'
-                            : log.topicTitle,
-                        style: TasksTheme.bodyMedium),
-                    const SizedBox(height: 3),
-                    Text(
-                        '${DateFormat('d MMM, h:mm a').format(log.timestamp)}${projectName == null ? '' : ' · $projectName'}',
-                        style: TasksTheme.bodySmall),
-                    const SizedBox(height: 4),
-                    Text(FocusAnalytics.formatDuration(log.durationSecs),
-                        style: TasksTheme.bodySmall.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: TasksTheme.accent)),
-                  ])),
-              if (projectAvailable)
-                Icon(Icons.chevron_right_rounded,
-                    color: TasksTheme.textSecondary),
-            ])),
-      );
-}
+  final String? taskName;
+  final String? resolvedTaskId;
+  final String? resolvedProjectId;
 
-/// A searchable, lazy timeline keeps the review short as history grows.
-class _SessionHistoryPage extends ConsumerStatefulWidget {
-  const _SessionHistoryPage();
-
-  @override
-  ConsumerState<_SessionHistoryPage> createState() =>
-      _SessionHistoryPageState();
-}
-
-class _SessionHistoryPageState extends ConsumerState<_SessionHistoryPage> {
-  String query = '';
-
-  String? projectName(TimeLog log) => log.projectId == null
-      ? null
-      : ref.read(tasksHubProvider).valueOrNull == null
-          ? 'Project linked'
-          : ref
-                  .read(tasksHubProvider)
-                  .valueOrNull!
-                  .projectById(log.projectId!)
-                  ?.displayName ??
-              'Project unavailable';
+  const _SessionRow({
+    required this.log,
+    this.projectName,
+    this.taskName,
+    this.resolvedTaskId,
+    this.resolvedProjectId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(tasksHubProvider);
-    final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
-    final logs =
-        FocusAnalytics.fromLogs(ref.watch(timeLogsProvider), dayStart).logs;
-    final matches = logs.where((log) {
-      final name = projectName(log) ?? '';
-      return '${log.topicTitle} ${log.chapterName} ${_activityLabel(log.topicType)} $name'
-          .toLowerCase()
-          .contains(query.trim().toLowerCase());
-    }).toList();
-    final entries = <Object>[];
-    DateTime? previous;
-    for (final log in matches) {
-      final day = MetricsService.studyDayStart(dayStart, log.timestamp);
-      if (day != previous) {
-        entries.add(day);
-        previous = day;
-      }
-      entries.add(log);
-    }
-    return Scaffold(
-      backgroundColor: TasksTheme.background,
-      appBar: AppBar(
-        backgroundColor: TasksTheme.background,
-        title: Text('Session history', style: AppTypography.pageTitle()),
-      ),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: TextField(
-            key: const ValueKey('history-search'),
-            onChanged: (value) => setState(() => query = value),
-            decoration: InputDecoration(
-              hintText: 'Search sessions or projects',
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: TasksTheme.surface,
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none),
+    final canNavigate = resolvedTaskId != null || resolvedProjectId != null;
+    final metaParts = <String>[
+      DateFormat('d MMM, h:mm a').format(log.timestamp),
+      if (projectName != null) projectName!,
+      if (taskName != null && taskName != log.topicTitle) taskName!,
+    ];
+
+    return InkWell(
+      onTap: !canNavigate
+          ? null
+          : () {
+              if (resolvedTaskId != null) {
+                AnalyticsNavigation.openTaskDetails(context, resolvedTaskId!);
+              } else if (resolvedProjectId != null) {
+                AnalyticsNavigation.openProjectInsights(
+                    context, resolvedProjectId!);
+              }
+            },
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: TasksTheme.accentLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.timer_outlined,
+                  color: TasksTheme.accent, size: 20),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    log.topicTitle.isEmpty ? 'Focus session' : log.topicTitle,
+                    style: TasksTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    metaParts.join(' · '),
+                    style: TasksTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    FocusAnalytics.formatDuration(log.durationSecs),
+                    style: TasksTheme.bodySmall.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: TasksTheme.accent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (canNavigate)
+              Icon(Icons.chevron_right_rounded,
+                  color: TasksTheme.textSecondary),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-          child: Text(
-              '${matches.length} ${matches.length == 1 ? 'session' : 'sessions'} · grouped by study day',
-              style: TasksTheme.bodySmall),
-        ),
-        Expanded(
-            child: matches.isEmpty
-                ? Center(
-                    child: Text('No sessions match your search.',
-                        style: TasksTheme.bodyMedium))
-                : ListView.builder(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-                    itemCount: entries.length,
-                    itemBuilder: (context, index) {
-                      final entry = entries[index];
-                      if (entry is DateTime) {
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 20, bottom: 8),
-                          child: Text(
-                              DateFormat('EEEE, d MMM yyyy').format(entry),
-                              style: TasksTheme.sectionLabel),
-                        );
-                      }
-                      final log = entry as TimeLog;
-                      final name = projectName(log);
-                      final subject = subjectMeta(log.subjectId).displayName;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _Surface(
-                            child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                        color: TasksTheme.accentLight,
-                                        borderRadius:
-                                            BorderRadius.circular(12)),
-                                    child: Icon(Icons.timer_outlined,
-                                        color: TasksTheme.accent, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text(
-                                            log.topicTitle.isEmpty
-                                                ? 'Focus session'
-                                                : log.topicTitle,
-                                            style: TasksTheme.bodyMedium
-                                                .copyWith(
-                                                    fontWeight:
-                                                        FontWeight.w700)),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                            'Recorded ${DateFormat('d MMM yyyy, h:mm a').format(log.timestamp)}',
-                                            style: TasksTheme.bodySmall),
-                                      ])),
-                                ]),
-                            const SizedBox(height: 16),
-                            Wrap(spacing: 24, runSpacing: 12, children: [
-                              _Metric(
-                                  value: FocusAnalytics.formatDuration(
-                                      log.durationSecs),
-                                  label: 'Focus time'),
-                              _HistoryDetail(
-                                  label: 'Activity',
-                                  value: _activityLabel(log.topicType)),
-                              if (subject != 'Subject')
-                                _HistoryDetail(
-                                    label: 'Subject', value: subject),
-                              if (log.chapterName.trim().isNotEmpty)
-                                _HistoryDetail(
-                                    label: 'Chapter', value: log.chapterName),
-                              if (name != null)
-                                _HistoryDetail(label: 'Project', value: name),
-                            ]),
-                            if (log.projectId != null &&
-                                ref
-                                        .read(tasksHubProvider)
-                                        .valueOrNull
-                                        ?.projectById(log.projectId!) !=
-                                    null)
-                              TextButton.icon(
-                                  onPressed: () => context.push(
-                                      '/tasks/project/${Uri.encodeComponent(log.projectId!)}'),
-                                  icon: const Icon(Icons.folder_outlined),
-                                  label: const Text('Open project')),
-                          ],
-                        )),
-                      );
-                    },
-                  )),
-      ]),
+      ),
     );
   }
-}
-
-String _activityLabel(String type) => switch (type.toLowerCase()) {
-      'video' => 'Video',
-      'qbank' => 'QBank',
-      'notes' => 'Notes',
-      'task' => 'Task',
-      'standalone' || 'general' || '' => 'General focus',
-      _ => 'Focus',
-    };
-
-class _HistoryDetail extends StatelessWidget {
-  final String label;
-  final String value;
-  const _HistoryDetail({required this.label, required this.value});
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(value, style: TasksTheme.bodyMedium),
-          Text(label, style: TasksTheme.bodySmall)
-        ],
-      );
 }
 
 class _FocusChart extends StatelessWidget {

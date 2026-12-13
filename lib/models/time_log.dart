@@ -2,6 +2,7 @@ class TimeLog {
   final String id;
   final String subjectId;
   final String? topicId;
+  final String? taskId;
   final String? projectId;
   final String topicType; // 'video' | 'qbank' | 'notes' | 'standalone'
   final String topicTitle;
@@ -13,6 +14,7 @@ class TimeLog {
     required this.id,
     required this.subjectId,
     this.topicId,
+    this.taskId,
     this.projectId,
     required this.topicType,
     required this.topicTitle,
@@ -25,6 +27,7 @@ class TimeLog {
         'id': id,
         'subjectId': subjectId,
         'topicId': topicId,
+        if (taskId != null && taskId!.isNotEmpty) 'taskId': taskId,
         'projectId': projectId,
         'topicType': topicType,
         'topicTitle': topicTitle,
@@ -37,6 +40,7 @@ class TimeLog {
         id: json['id']?.toString() ?? '',
         subjectId: json['subjectId']?.toString() ?? '',
         topicId: json['topicId']?.toString(),
+        taskId: _nonEmptyString(json['taskId']),
         projectId: json['projectId']?.toString(),
         topicType: json['topicType']?.toString() ?? 'standalone',
         topicTitle: json['topicTitle']?.toString() ?? '',
@@ -45,6 +49,11 @@ class TimeLog {
         timestamp: DateTime.tryParse(json['timestamp']?.toString() ?? '') ??
             DateTime.now(),
       );
+}
+
+String? _nonEmptyString(dynamic val) {
+  final str = val?.toString().trim();
+  return (str == null || str.isEmpty) ? null : str;
 }
 
 int _parseInt(dynamic val, [int fallback = 0]) {

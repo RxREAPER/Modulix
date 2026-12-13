@@ -20,16 +20,19 @@ final focusLogsReadyProvider = FutureProvider<void>((ref) async {
   if (notifier.loadError != null) throw notifier.loadError!;
 });
 
+typedef ProjectFocusStats = ({int seconds, int sessions});
+
+final projectFocusStatsProvider =
+    FutureProvider.autoDispose<Map<String, ProjectFocusStats>>((ref) async {
+  ref.watch(timeLogsProvider);
+  return DatabaseService.instance.getProjectFocusStats(DateTime.now());
+});
+
 final projectFocusTotalsProvider =
     FutureProvider.autoDispose<Map<String, int>>((ref) async {
-  ref.watch(timeLogsProvider);
-  final db = await DatabaseService.instance.database;
-  final rows = await db.rawQuery(
-      'SELECT project_id, SUM(duration_secs) AS seconds FROM time_logs WHERE project_id IS NOT NULL AND duration_secs > 0 AND timestamp <= ? GROUP BY project_id',
-      [DateTime.now().millisecondsSinceEpoch]);
+  final stats = await ref.watch(projectFocusStatsProvider.future);
   return {
-    for (final row in rows)
-      row['project_id'].toString(): (row['seconds'] as num?)?.toInt() ?? 0
+    for (final entry in stats.entries) entry.key: entry.value.seconds,
   };
 });
 

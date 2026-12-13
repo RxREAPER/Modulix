@@ -1,7 +1,30 @@
 import '../providers/tasks_hub_provider.dart';
 import '../services/metrics_service.dart';
+import 'focus_analytics.dart';
 import 'task_item.dart';
 import 'task_project.dart';
+import 'time_log.dart';
+
+enum ProjectActivityKind { focusSession, taskCompleted }
+
+class ProjectActivityItem {
+  final ProjectActivityKind kind;
+  final DateTime timestamp;
+  final TimeLog? log;
+  final TaskItem? task;
+
+  ProjectActivityItem.focus(TimeLog session)
+      : kind = ProjectActivityKind.focusSession,
+        timestamp = session.timestamp,
+        log = session,
+        task = null;
+
+  ProjectActivityItem.completed(TaskItem completedTask)
+      : kind = ProjectActivityKind.taskCompleted,
+        timestamp = completedTask.completedAt!,
+        log = null,
+        task = completedTask;
+}
 
 /// Active project metrics and completion history across active and archived
 /// projects. History uses completion timestamps, not due or last-edit dates.
@@ -23,17 +46,62 @@ class ProjectAnalytics {
   int get remaining => total - completed;
   int get needsSetup => projects.where((p) => p.total == 0).length;
   int get finishedProjects => projects.where((p) => p.isComplete).length;
+
   List<ProjectReview> get prioritizedProjects => [...projects]..sort((a, b) {
       final urgency = a.attentionLevel.compareTo(b.attentionLevel);
       if (urgency != 0) return urgency;
       final deadline = (a.daysUntilDeadline ?? 99999)
           .compareTo(b.daysUntilDeadline ?? 99999);
-      return deadline != 0
-          ? deadline
-          : a.project.createdAt.compareTo(b.project.createdAt);
+      if (deadline != 0) return deadline;
+      final order = a.project.sortOrder.compareTo(b.project.sortOrder);
+      if (order != 0) return order;
+      final created = a.project.createdAt.compareTo(b.project.createdAt);
+      return created != 0 ? created : a.project.id.compareTo(b.project.id);
     });
+
+  List<ProjectReview> get previewProjects => prioritizedProjects;
+
   int get completedLastSevenDays =>
       completedByDay.fold(0, (sum, count) => sum + count);
+
+  static ProjectReview? reviewForProject(
+    String projectId,
+    TasksHubState state, {
+    DateTime? now,
+  }) {
+    final project = state.projectById(projectId);
+    if (project == null) return null;
+    final current = now ?? DateTime.now();
+    final tasks = state.tasks.where((t) => t.projectId == projectId).toList();
+    return ProjectReview(
+      project: project,
+      tasks: tasks,
+      dayStartHour: state.dayStartHour,
+      now: current,
+    );
+  }
+
+  static List<ProjectActivityItem> recentActivityForProject(
+    String projectId,
+    TasksHubState state,
+    FocusAnalytics focus, {
+    DateTime? now,
+    int limit = 8,
+  }) {
+    final current = now ?? DateTime.now();
+    final tasksById = {for (final t in state.tasks) t.id: t};
+    final events = <ProjectActivityItem>[
+      for (final log in focus.logsForProject(projectId, tasksById: tasksById))
+        ProjectActivityItem.focus(log),
+      for (final task in state.tasks)
+        if (task.projectId == projectId &&
+            task.isCompleted &&
+            task.completedAt != null &&
+            !task.completedAt!.isAfter(current))
+          ProjectActivityItem.completed(task),
+    ]..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return events.take(limit).toList();
+  }
 
   factory ProjectAnalytics.fromState(TasksHubState state, {DateTime? now}) {
     final current = now ?? DateTime.now();
@@ -109,26 +177,53 @@ class ProjectReview {
         .inDays;
   }
 
+  bool get isDeadlineOverdue =>
+      !isComplete && daysUntilDeadline != null && daysUntilDeadline! < 0;
+
   int get attentionLevel {
     if (isComplete) return 4;
     if (overdue > 0 || (daysUntilDeadline != null && daysUntilDeadline! < 0)) {
       return 0;
     }
-    if (total == 0) return 2;
-    if (daysUntilDeadline != null && daysUntilDeadline! <= 7) return 1;
-    return 3;
+    if (daysUntilDeadline != null && daysUntilDeadline! >= 0) return 1;
+    if (total == 0) return 3;
+    return 2;
+  }
+
+  String get deadlineLabel {
+    if (isComplete) return 'Complete';
+    final days = daysUntilDeadline;
+    if (days == null) return 'No deadline';
+    if (days < 0) {
+      final count = -days;
+      return count == 1 ? '1 day overdue' : '$count days overdue';
+    }
+    if (days == 0) return 'Due today';
+    if (days == 1) return 'Due tomorrow';
+    return 'Due in $days days';
+  }
+
+  String get previewStateLabel {
+    if (isComplete) return 'Complete';
+    if (daysUntilDeadline != null && daysUntilDeadline! < 0) {
+      return deadlineLabel;
+    }
+    if (overdue > 0) {
+      return overdue == 1 ? '1 task overdue' : '$overdue tasks overdue';
+    }
+    return deadlineLabel;
   }
 
   String get statusLabel {
     if (isComplete) return 'Complete';
     if (overdue > 0) return '$overdue overdue';
     if (daysUntilDeadline != null && daysUntilDeadline! < 0) {
-      return 'Past deadline';
+      return deadlineLabel;
     }
     if (total == 0) return 'Not started';
     if (daysUntilDeadline == 0) return 'Due today';
     if (daysUntilDeadline == 1) return 'Due tomorrow';
-    if (daysUntilDeadline != null && daysUntilDeadline! <= 7) {
+    if (daysUntilDeadline != null) {
       return 'Due in $daysUntilDeadline days';
     }
     return 'In progress';

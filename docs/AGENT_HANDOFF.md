@@ -25,18 +25,30 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
 
 ## Latest handoff
 
-- **Updated:** 2026-12-13; created as a coordination starting point.
-- **Project:** `/home/safi/Downloads/modulix main project`, branch `main` at
-  the time of writing. Check the current commit and worktree before editing.
-- **In progress:** another Codex chat was working on Focus session review and
-  timer transitions, including device and local verification. Check with its
-  owner or its latest handoff before touching overlapping files or the phone.
-- **Working tree:** contains extensive uncommitted Focus and other changes plus
-  untracked files. Preserve them; see `git status --short` for the live list.
-- **Context:** `docs/WORKING_CONTEXT.md` describes the app and its invariants;
-  `docs/FEATURE_VERIFICATION.md` records checks and outstanding evidence.
-- **Next:** the active agent should replace this section with its actual status,
-  changed files, verification results, blockers, shared resources and next steps.
+- **Updated:** 2026-12-13 (Antigravity session — Progress redesign & v1.40.0+145 release).
+- **Project:** `/home/safi/Downloads/modulix main project`, branch `main`
+  (`v1.40.0+145`, Build `CKPT-253`).
+- **Completed:** Redesigned Progress overview cards (`Projects`, `Tasks`, `Focus`)
+  in `lib/screens/analytics/analytics_screen.dart` (with wrapping `2×` headers);
+  added `ProjectInsightsPage`, `TaskAnalyticsDetailPage`,
+  `FocusSessionHistoryPage`, and `AnalyticsNavigation`; wired
+  `/analytics/project/:projectId`, `/analytics/task/:taskId`, and
+  `/analytics/focus-history` in `lib/app.dart`; added `TimeLog.taskId` (SQLite
+  v8 `time_logs.task_id`, backup JSON, `FocusTimerNotifier`) and unified
+  single-count project/task attribution; updated `v1.40.0+145` across Flutter,
+  web portal (`constants.ts`), README, debug Oppo APK, GitHub Release, and
+  Cloudflare Pages.
+- **Verification:** `flutter analyze --no-pub --no-fatal-infos` clean (0 issues);
+  full `flutter test` (`617` passed, `12` skipped) + post-fix `18/18` Progress
+  tests passed. Connected Oppo `CPH2691` (`ba009d81`) updated to debug APK
+  `v1.40.0+145` (`adb install -r`); SQLite upgraded v7 -> v8 preserving `3`
+  projects, `21` tasks, and `22` logs (`13h 13m 23s`), and Progress/detail/history
+  flows verified against local records.
+- **Open / Pending:** Light-theme device inspection remains open. Cloud
+  `time_logs` sync omits `task_id` until a Supabase schema migration adds that
+  column.
+- **Note for next agent:** Preserve existing untracked screenshots/assets in
+  `assets/`, `docs/AGENT_LIVE_STATUS.md`, and `supabase/.temp/`.
 
 ## Copy this prompt into another agent
 

@@ -13,7 +13,7 @@ import '../models/time_log.dart';
 
 const String _kDbName = 'modulix.db';
 const String _kLegacyDbName = 'flowmd.db';
-const int _kDbVersion = 7;
+const int _kDbVersion = 8;
 const String _kLegacyTimeLogsKey = 'flowmd_time_logs_v1';
 const String _kMetaLegacyMigrated = 'migrated_legacy_time_logs';
 
@@ -24,6 +24,8 @@ class DatabaseService {
   Database? _db;
   Completer<Database>? _initCompleter;
   Future<Database> Function()? _testInitializer;
+  Database? _taskIdCheckedDb;
+  bool _hasTaskIdCol = true;
 
   DatabaseService._();
 
@@ -49,11 +51,15 @@ class DatabaseService {
   @visibleForTesting
   void setTestDatabase(Database? testDb) {
     _db = testDb;
+    _taskIdCheckedDb = null;
+    _hasTaskIdCol = true;
   }
 
   @visibleForTesting
   void setTestDatabaseInitializer(Future<Database> Function()? initializer) {
     _testInitializer = initializer;
+    _taskIdCheckedDb = null;
+    _hasTaskIdCol = true;
   }
 
   Future<Database> _initDb([String? overridePath]) async {
@@ -115,6 +121,7 @@ class DatabaseService {
             id TEXT PRIMARY KEY,
             subject_id TEXT NOT NULL,
             topic_id TEXT,
+            task_id TEXT,
             project_id TEXT,
             topic_type TEXT NOT NULL,
             topic_title TEXT NOT NULL,
@@ -142,6 +149,8 @@ class DatabaseService {
         await _createTaskSyncTracking(db);
         await db.execute(
             'CREATE INDEX idx_time_logs_project_timestamp ON time_logs(project_id, timestamp)');
+        await db.execute(
+            'CREATE INDEX IF NOT EXISTS idx_time_logs_task_timestamp ON time_logs(task_id, timestamp)');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 6) {
@@ -194,6 +203,15 @@ class DatabaseService {
           await _createOutboxTable(db);
         }
         if (oldVersion < 7) await _createTaskSyncTracking(db);
+        if (oldVersion < 8) {
+          try {
+            await db.execute('ALTER TABLE time_logs ADD COLUMN task_id TEXT');
+          } catch (_) {}
+          try {
+            await db.execute(
+                'CREATE INDEX IF NOT EXISTS idx_time_logs_task_timestamp ON time_logs(task_id, timestamp)');
+          } catch (_) {}
+        }
       },
     );
 
@@ -343,11 +361,24 @@ class DatabaseService {
     }
   }
 
-  Map<String, dynamic> _logToMap(TimeLog log) {
+  Future<bool> _supportsTaskId(Database db) async {
+    if (identical(_taskIdCheckedDb, db)) return _hasTaskIdCol;
+    try {
+      final info = await db.rawQuery('PRAGMA table_info(time_logs)');
+      _hasTaskIdCol = info.any((col) => col['name']?.toString() == 'task_id');
+    } catch (_) {
+      _hasTaskIdCol = false;
+    }
+    _taskIdCheckedDb = db;
+    return _hasTaskIdCol;
+  }
+
+  Map<String, dynamic> _logToMap(TimeLog log, {bool includeTaskId = true}) {
     return {
       'id': log.id,
       'subject_id': log.subjectId,
       'topic_id': log.topicId,
+      if (includeTaskId) 'task_id': log.taskId,
       'project_id': log.projectId,
       'topic_type': log.topicType,
       'topic_title': log.topicTitle,
@@ -358,10 +389,12 @@ class DatabaseService {
   }
 
   TimeLog _mapToLog(Map<String, dynamic> map) {
+    final rawTaskId = map['task_id']?.toString().trim();
     return TimeLog(
       id: map['id']?.toString() ?? '',
       subjectId: map['subject_id']?.toString() ?? '',
       topicId: map['topic_id']?.toString(),
+      taskId: (rawTaskId == null || rawTaskId.isEmpty) ? null : rawTaskId,
       projectId: map['project_id']?.toString(),
       topicType: map['topic_type']?.toString() ?? 'standalone',
       topicTitle: map['topic_title']?.toString() ?? '',
@@ -376,9 +409,10 @@ class DatabaseService {
 
   Future<void> insertTimeLog(TimeLog log) async {
     final db = await database;
+    final hasTaskId = await _supportsTaskId(db);
     await db.insert(
       'time_logs',
-      _logToMap(log),
+      _logToMap(log, includeTaskId: hasTaskId),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
@@ -388,10 +422,13 @@ class DatabaseService {
   /// so timestamp-based incremental scans alone cannot discover this write.
   Future<void> insertLocalTimeLog(TimeLog log) async {
     final db = await database;
-    await db.transaction((txn) => _writeLocalTimeLog(txn, log));
+    final hasTaskId = await _supportsTaskId(db);
+    await db.transaction(
+        (txn) => _writeLocalTimeLog(txn, log, includeTaskId: hasTaskId));
   }
 
-  Future<void> _writeLocalTimeLog(DatabaseExecutor txn, TimeLog log) async {
+  Future<void> _writeLocalTimeLog(DatabaseExecutor txn, TimeLog log,
+      {bool includeTaskId = true}) async {
     final now = DateTime.now();
     final mutationId = 'focus_log_${log.id}';
     final payload = <String, dynamic>{
@@ -406,7 +443,7 @@ class DatabaseService {
       'duration_secs': log.durationSecs,
       'timestamp': log.timestamp.millisecondsSinceEpoch,
     };
-    await txn.insert('time_logs', _logToMap(log),
+    await txn.insert('time_logs', _logToMap(log, includeTaskId: includeTaskId),
         conflictAlgorithm: ConflictAlgorithm.replace);
     await txn.insert(
         'sync_outbox',
@@ -429,13 +466,14 @@ class DatabaseService {
   /// merely because their study timestamps precede a previous sync cursor.
   Future<void> replaceLocalTimeLogsFromBackup(List<TimeLog> logs) async {
     final db = await database;
+    final hasTaskId = await _supportsTaskId(db);
     await db.transaction((txn) async {
       await txn.delete('time_logs');
       await txn.delete('sync_outbox',
           where: 'table_name = ? AND operation = ?',
           whereArgs: ['time_logs', 'UPSERT']);
       for (final log in logs) {
-        await _writeLocalTimeLog(txn, log);
+        await _writeLocalTimeLog(txn, log, includeTaskId: hasTaskId);
       }
     });
   }
@@ -444,15 +482,66 @@ class DatabaseService {
   Future<void> insertTimeLogsBatch(List<TimeLog> logs) async {
     if (logs.isEmpty) return;
     final db = await database;
+    final hasTaskId = await _supportsTaskId(db);
     final batch = db.batch();
     for (final log in logs) {
       batch.insert(
         'time_logs',
-        _logToMap(log),
+        _logToMap(log, includeTaskId: hasTaskId),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
     await batch.commit(noResult: true);
+  }
+
+  /// Single SQL aggregate of recorded focus seconds & session counts per project.
+  /// Prefers explicit `time_logs.project_id`; falls back to linked task's project
+  /// only when `project_id` is absent, counting every session strictly once.
+  Future<Map<String, ({int seconds, int sessions})>> getProjectFocusStats(
+      DateTime now) async {
+    final db = await database;
+    final hasTaskId = await _supportsTaskId(db);
+    final nowMs = now.millisecondsSinceEpoch;
+    List<Map<String, Object?>> rows;
+    try {
+      final taskJoinExpr = hasTaskId
+          ? "COALESCE(NULLIF(tl.task_id, ''), tl.topic_id)"
+          : 'tl.topic_id';
+      rows = await db.rawQuery('''
+        SELECT COALESCE(NULLIF(tl.project_id, ''), ti.project_id) AS resolved_project_id,
+               SUM(tl.duration_secs) AS seconds,
+               COUNT(*) AS sessions
+        FROM time_logs tl
+        LEFT JOIN task_items ti
+          ON ti.id = $taskJoinExpr
+         AND (tl.project_id IS NULL OR tl.project_id = '')
+        WHERE tl.duration_secs > 0
+          AND tl.timestamp <= ?
+          AND COALESCE(NULLIF(tl.project_id, ''), ti.project_id) IS NOT NULL
+          AND COALESCE(NULLIF(tl.project_id, ''), ti.project_id) != ''
+        GROUP BY resolved_project_id
+      ''', [nowMs]);
+    } catch (_) {
+      rows = await db.rawQuery('''
+        SELECT project_id AS resolved_project_id,
+               SUM(duration_secs) AS seconds,
+               COUNT(*) AS sessions
+        FROM time_logs
+        WHERE project_id IS NOT NULL
+          AND project_id != ''
+          AND duration_secs > 0
+          AND timestamp <= ?
+        GROUP BY project_id
+      ''', [nowMs]);
+    }
+    return {
+      for (final row in rows)
+        if ((row['resolved_project_id']?.toString() ?? '').isNotEmpty)
+          row['resolved_project_id'].toString(): (
+            seconds: (row['seconds'] as num?)?.toInt() ?? 0,
+            sessions: (row['sessions'] as num?)?.toInt() ?? 0,
+          ),
+    };
   }
 
   Future<List<TimeLog>> getAllTimeLogs() async {

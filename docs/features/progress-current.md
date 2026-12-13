@@ -2,12 +2,36 @@
 
 ## Data paths
 
-`screens/analytics/analytics_screen.dart` composes Progress cards. Detail pages
-cover project review, focus, task history, subject mastery and leaderboard.
+`screens/analytics/analytics_screen.dart` composes Progress cards as concise
+previews. `Projects` previews up to two active projects ordered by overdue
+work, nearest deadline, and no-deadline (with subtle task bars only where tasks
+exist) and links to `project_insights_page.dart` (`/analytics/project/:projectId`)
+or `projects_analytics_page.dart` (`/analytics/plan-insights`). `Tasks` previews
+the latest dated completion and next scheduled/overdue task, linking to
+`task_analytics_detail_page.dart` (`/analytics/task/:taskId`) or
+`daily_tasks_analytics_page.dart` (`/analytics/tasks-analytics`). `Focus`
+shows today's recorded focus total and session count (separating any live active
+timer) and opens `focus_timer_analytics_page.dart` (`/analytics/focus-analytics`).
+`focus_session_history_page.dart` (`/analytics/focus-history`) supports optional
+`projectId` and `taskId` filters with clearable filter chips and zero filter
+leakage across entry points.
+
 `models/project_analytics.dart` calculates active project task totals, overdue
-work and seven study-day completion history. It groups tasks once by project.
-`time_log_provider.dart` owns focus records; project totals use SQL grouping and
-an auto-disposed provider watching time-log changes, not repeated full Dart scans.
+work, deadline states (never marking complete projects overdue), recent
+recorded activity, and seven study-day completion history. It groups tasks once
+by project. `time_log_provider.dart` owns focus records; `projectFocusStatsProvider`
+and `projectFocusTotalsProvider` use a single SQL `LEFT JOIN` aggregate matching
+`FocusAnalytics.resolvedProjectId` so every session is counted strictly once
+even when both `projectId` and `taskId` exist.
+
+`TimeLog.taskId` (SQLite v8 `time_logs.task_id` and backup JSON) records
+explicit task binding for future sessions across both custom and module tasks.
+`FocusAnalytics.resolvedTaskId` uses `taskId` when present and falls back to
+`topicId` only when it matches a known task ID or `topicType == 'task'`.
+Historical module-task logs saved prior to `task_id` only carry
+`topicId = moduleId` and `projectId`; they are included in Project focus totals
+and history without fabricating Task-level links. Cloud `time_logs` upsert
+payloads omit `task_id` until a matching Supabase schema migration is applied.
 
 `models/task_analytics.dart` derives scheduled, remaining and overdue active
 work plus timestamped completion activity from Tasks Hub. The task review

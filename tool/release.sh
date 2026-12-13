@@ -22,10 +22,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# Ensure JDK is available in PATH
+# Ensure Flutter and JDK are available in PATH
+if [ -d "/home/safi/develop/flutter/bin" ]; then
+  export PATH="/home/safi/develop/flutter/bin:$PATH"
+fi
 if [ -d "/home/safi/mm/jdk/bin" ]; then
   export PATH="/home/safi/mm/jdk/bin:$PATH"
 fi
+export GRADLE_OPTS="${GRADLE_OPTS:--XX:MaxMetaspaceSize=512m}"
 
 # Ensure Android SDK build tools are available
 APKSIGNER="/home/safi/Android/Sdk/build-tools/36.0.0/apksigner"
@@ -100,8 +104,10 @@ success "Code quality verified."
 log "Step 2/7: Synchronizing version $VERSION across Flutter & Web..."
 
 # 2a. Flutter AppMetadata & pubspec.yaml
+BUILD_NUMBER="$(sed -n 's/.*static const int buildNumber = \([0-9][0-9]*\);/\1/p' lib/config/app_metadata.dart | head -n1)"
+BUILD_NUMBER="${BUILD_NUMBER:-145}"
 sed -i "s/static const String currentVersion = '[^']*';/static const String currentVersion = '$VERSION';/" lib/config/app_metadata.dart
-sed -i "s/^version: .*/version: $VERSION+144/" pubspec.yaml
+sed -i "s/^version: .*/version: $VERSION+$BUILD_NUMBER/" pubspec.yaml
 
 # 2b. Web Portal Constants
 sed -i "s/version: \"[^\"]*\"/version: \"$VERSION\"/" modulix_landing_page/src/lib/constants.ts
@@ -145,7 +151,7 @@ $SUMMARY
 
 if [ "$DRY_RUN" = false ]; then
   # Commit version sync changes before tagging
-  git add lib/config/app_metadata.dart modulix_landing_page/src/lib/constants.ts
+  git add pubspec.yaml lib/config/app_metadata.dart modulix_landing_page/src/lib/constants.ts
   git commit -m "checkpoint(release): bump version to $VERSION" || true
   git push origin main
 
@@ -164,7 +170,7 @@ if [ "$DRY_RUN" = false ]; then
   npm run build
   CLOUDFLARE_API_TOKEN="$CF_TOKEN" \
   CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT" \
-  npx wrangler pages deploy dist --project-name=modulix --branch=main --commit-dirty=true
+  npx --yes wrangler pages deploy dist --project-name=modulix --branch=main --commit-dirty=true
   cd "$ROOT_DIR"
   success "Cloudflare landing page deployed to https://modulix.pages.dev"
 else

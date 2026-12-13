@@ -7,6 +7,7 @@ import 'package:modulix/models/task_project.dart';
 import 'package:modulix/models/time_log.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/providers/time_log_provider.dart';
+import 'package:modulix/screens/analytics/focus_session_history_page.dart';
 import 'package:modulix/screens/analytics/focus_timer_analytics_page.dart';
 
 class _Logs extends TimeLogsNotifier {
@@ -54,9 +55,15 @@ void main() {
           builder: (_, __) =>
               const Scaffold(body: Text('Project review destination'))),
       GoRoute(
-          path: '/tasks/project/:projectId',
-          builder: (_, s) =>
-              Scaffold(body: Text('Project ${s.pathParameters['projectId']}'))),
+          path: '/analytics/project/:projectId',
+          builder: (_, s) => Scaffold(
+              body: Text('Project insights ${s.pathParameters['projectId']}'))),
+      GoRoute(
+          path: '/analytics/focus-history',
+          builder: (_, s) => FocusSessionHistoryPage(
+                initialProjectId: s.uri.queryParameters['projectId'],
+                initialTaskId: s.uri.queryParameters['taskId'],
+              )),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(overrides: [
@@ -76,16 +83,16 @@ void main() {
     expect(find.text('25 sessions · grouped by study day'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('history-search')), '24');
     await tester.pumpAndSettle();
-    expect(find.text('1 session · grouped by study day'), findsOneWidget);
+    expect(find.text('1 session · 1m 22s · grouped by study day'), findsOneWidget);
     expect(find.text('Session 24'), findsOneWidget);
     expect(find.text('Anatomy'), findsOneWidget);
     expect(find.text('Thorax'), findsOneWidget);
     expect(find.text('Session 0'), findsNothing);
     await tester.ensureVisible(find.text('Session 24'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open project'));
+    await tester.tap(find.text('Project insights'));
     await tester.pumpAndSettle();
-    expect(find.text('Project p'), findsOneWidget);
+    expect(find.text('Project insights p'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
     await tester.pageBack();

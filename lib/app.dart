@@ -13,8 +13,11 @@ import 'screens/curriculum/chapter_screen.dart';
 import 'screens/curriculum/subject_analytics_screen.dart';
 import 'screens/analytics/analytics_screen.dart';
 import 'screens/analytics/projects_analytics_page.dart';
+import 'screens/analytics/project_insights_page.dart';
 import 'screens/analytics/focus_timer_analytics_page.dart';
+import 'screens/analytics/focus_session_history_page.dart';
 import 'screens/analytics/daily_tasks_analytics_page.dart';
+import 'screens/analytics/task_analytics_detail_page.dart';
 import 'screens/analytics/subject_mastery_analytics_page.dart';
 import 'screens/analytics/leaderboard_screen.dart';
 import 'screens/auth/auth_screen.dart';
@@ -192,6 +195,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     parentNavigatorKey: _rootNavigatorKey,
+                    path: 'project/:projectId',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: ProjectInsightsPage(
+                        projectId: state.pathParameters['projectId']!,
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'focus-analytics',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
@@ -200,10 +213,36 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     parentNavigatorKey: _rootNavigatorKey,
+                    path: 'focus-history',
+                    pageBuilder: (context, state) {
+                      final projectId = state.uri.queryParameters['projectId'];
+                      final taskId = state.uri.queryParameters['taskId'];
+                      return _buildSlideHorizontalTransitionPage(
+                        state: state,
+                        child: FocusSessionHistoryPage(
+                          key: ValueKey('history-${projectId ?? ''}-${taskId ?? ''}'),
+                          initialProjectId: projectId,
+                          initialTaskId: taskId,
+                        ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'tasks-analytics',
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
                       child: const DailyTasksAnalyticsPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'task/:taskId',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: TaskAnalyticsDetailPage(
+                        taskId: state.pathParameters['taskId']!,
+                      ),
                     ),
                   ),
                   GoRoute(

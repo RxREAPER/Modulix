@@ -278,10 +278,13 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         debugPrint('[FocusTimerNotifier] Could not resolve project: $error');
       }
     }
+    final resolvedTaskId =
+        (taskId != null && taskId.isNotEmpty) ? taskId : draft.taskId;
     final log = TimeLog(
         id: draft.id,
         subjectId: draft.subjectId,
         topicId: draft.topicId,
+        taskId: resolvedTaskId,
         projectId: projectId,
         topicType: draft.topicType,
         topicTitle: draft.topicTitle,
@@ -1010,18 +1013,19 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     TimeLog? log;
     for (var index = 0; index < _focusSegments.length; index++) {
       final segment = _focusSegments[index];
+      final boundTask = differentWork ? null : snapshot.boundTaskId;
       final draft = TimeLog(
         id: '${_sessionLogId}_$index',
         subjectId: effectiveSubjectId,
         topicId: differentWork ? null : snapshot.topicId,
+        taskId: boundTask,
         topicType: differentWork ? 'general' : snapshot.topicType,
         topicTitle: effectiveTopicTitle,
         chapterName: differentWork ? '' : snapshot.chapterName,
         durationSecs: segment.seconds,
         timestamp: segment.end,
       );
-      log = await _recordFocusLog(
-          draft, differentWork ? null : snapshot.boundTaskId);
+      log = await _recordFocusLog(draft, boundTask);
     }
     var targetMissing = false;
     if (outcome == SessionOutcome.completed) {

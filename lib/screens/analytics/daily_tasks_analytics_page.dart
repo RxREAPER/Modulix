@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/focus_analytics.dart';
 import '../../models/task_analytics.dart';
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
+import '../../providers/time_log_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../widgets/analytics/review_activity_chart.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import 'analytics_navigation.dart';
 
 /// A review of the same tasks displayed in the Tasks Hub.
 class DailyTasksAnalyticsPage extends ConsumerWidget {
@@ -20,6 +23,8 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appThemeDataProvider);
     final tasks = ref.watch(tasksHubProvider);
+    final timeLogs = ref.watch(timeLogsProvider);
+    final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
     return Scaffold(
       backgroundColor: TasksTheme.background,
       appBar: AppBar(
@@ -43,6 +48,8 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
           final review = TaskAnalytics.fromState(state);
           final scheduledDone =
               review.scheduledToday.where((t) => t.isCompleted).length;
+          final tasksById = {for (final t in state.tasks) t.id: t};
+          final focus = FocusAnalytics.fromLogs(timeLogs, dayStart);
           return ListView(
             key: const PageStorageKey('task-review-overview'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
@@ -104,7 +111,14 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                 _Surface(
                     child: Column(children: [
                   for (final task in review.scheduledToday)
-                    _TaskRow(task: task, state: state)
+                    _TaskRow(
+                      task: task,
+                      state: state,
+                      focusSeconds:
+                          focus.secondsForTask(task.id, tasksById: tasksById),
+                      focusSessions: focus.sessionCountForTask(task.id,
+                          tasksById: tasksById),
+                    )
                 ])),
               if (review.completedToday.isNotEmpty) ...[
                 const SizedBox(height: 24),
@@ -113,7 +127,14 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                 _Surface(
                     child: Column(children: [
                   for (final task in review.completedToday)
-                    _TaskRow(task: task, state: state)
+                    _TaskRow(
+                      task: task,
+                      state: state,
+                      focusSeconds:
+                          focus.secondsForTask(task.id, tasksById: tasksById),
+                      focusSessions: focus.sessionCountForTask(task.id,
+                          tasksById: tasksById),
+                    )
                 ])),
               ],
               if (review.overdue.isNotEmpty) ...[
@@ -123,7 +144,14 @@ class DailyTasksAnalyticsPage extends ConsumerWidget {
                 _Surface(
                     child: Column(children: [
                   for (final task in review.overdue)
-                    _TaskRow(task: task, state: state)
+                    _TaskRow(
+                      task: task,
+                      state: state,
+                      focusSeconds:
+                          focus.secondsForTask(task.id, tasksById: tasksById),
+                      focusSessions: focus.sessionCountForTask(task.id,
+                          tasksById: tasksById),
+                    )
                 ])),
               ],
               const SizedBox(height: 20),
@@ -286,7 +314,14 @@ class _CountPill extends StatelessWidget {
 class _TaskRow extends StatelessWidget {
   final TaskItem task;
   final TasksHubState state;
-  const _TaskRow({required this.task, required this.state});
+  final int focusSeconds;
+  final int focusSessions;
+  const _TaskRow({
+    required this.task,
+    required this.state,
+    this.focusSeconds = 0,
+    this.focusSessions = 0,
+  });
   @override
   Widget build(BuildContext context) {
     final project =
@@ -299,6 +334,9 @@ class _TaskRow extends StatelessWidget {
         : project == null
             ? 'Project unavailable'
             : '${project.displayName}${project.isArchived ? ' · Archived' : ''}';
+    final focusSuffix = focusSessions > 0
+        ? ' · ${FocusAnalytics.formatDuration(focusSeconds)} ($focusSessions ${focusSessions == 1 ? 'session' : 'sessions'})'
+        : '';
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Container(
@@ -325,13 +363,9 @@ class _TaskRow extends StatelessWidget {
                     project == null ? TasksTheme.textSecondary : projectColor),
       ),
       title: Text(task.title, style: TasksTheme.bodyMedium),
-      subtitle: Text(association, style: TasksTheme.bodySmall),
+      subtitle: Text('$association$focusSuffix', style: TasksTheme.bodySmall),
       trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => context.push(project != null && !project.isArchived
-          ? '/tasks/project/${Uri.encodeComponent(project.id)}'
-          : task.isCompleted
-              ? '/tasks/completed'
-              : '/tasks/today'),
+      onTap: () => AnalyticsNavigation.openTaskDetails(context, task.id),
     );
   }
 }

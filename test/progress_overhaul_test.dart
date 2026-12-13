@@ -273,8 +273,9 @@ void main() {
       expect(find.text('Projects'), findsOneWidget);
       expect(find.text('Module Plan Progress'), findsNothing);
 
-      // Focus & Pomodoro Log
-      expect(find.text('Focus & Pomodoro Log'), findsOneWidget);
+      // Focus card
+      expect(find.text('Focus'), findsOneWidget);
+      expect(find.text('View focus review'), findsOneWidget);
 
       // Daily Tasks (Renamed to Task analytics)
       expect(find.text('Tasks'), findsOneWidget);

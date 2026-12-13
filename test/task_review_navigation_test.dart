@@ -69,6 +69,14 @@ void main() {
           builder: (_, __) =>
               const Scaffold(body: Text('Completed destination'))),
       GoRoute(
+          path: '/analytics/project/:projectId',
+          builder: (_, s) => Scaffold(
+              body: Text('Project insights ${s.pathParameters['projectId']}'))),
+      GoRoute(
+          path: '/analytics/task/:taskId',
+          builder: (_, s) => Scaffold(
+              body: Text('Task details ${s.pathParameters['taskId']}'))),
+      GoRoute(
           path: '/tasks/project/:projectId',
           builder: (_, s) =>
               Scaffold(body: Text('Project ${s.pathParameters['projectId']}'))),
@@ -83,12 +91,12 @@ void main() {
     expect(find.text('Earlier project · Archived'), findsOneWidget);
     await tester.tap(find.text('Finished earlier work'));
     await tester.pumpAndSettle();
-    expect(find.text('Completed destination'), findsOneWidget);
+    expect(find.text('Task details old-task'), findsOneWidget);
     router.go('/review');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Read notes'));
     await tester.pumpAndSettle();
-    expect(find.text('Project p'), findsOneWidget);
+    expect(find.text('Task details t'), findsOneWidget);
     router.go('/review');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open project review'));

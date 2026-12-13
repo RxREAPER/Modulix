@@ -7,16 +7,16 @@ class AppMetadata {
   static const String appName = 'Modulix';
 
   /// Semantic version of the client application.
-  static const String currentVersion = '1.39.0';
+  static const String currentVersion = '1.40.0';
 
   /// Incremental integer build number.
-  static const int buildNumber = 144;
+  static const int buildNumber = 145;
 
-  /// Full formatted version string (e.g. 'v1.39.0 (Build 144)').
+  /// Full formatted version string (e.g. 'v1.40.0 (Build 145)').
   static const String fullVersionString = 'v$currentVersion (Build $buildNumber)';
 
   /// Active build checkpoint ledger ID.
-  static const String checkpoint = 'CKPT-176';
+  static const String checkpoint = 'CKPT-253';
 
 
   /// Official landing page & account portal URL.
