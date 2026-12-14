@@ -1,258 +1,179 @@
 <div align="center">
 
-# 🩺 Modulix
-### Clinical-Grade MBBS & NEET-PG Medical Education Companion
+# Modulix
 
-[![Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Universal%20Release&color=059669&style=for-the-badge)](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0)
-[![Direct Download](https://img.shields.io/badge/Download-Universal%20APK%20(v1.40.0)-0284c7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk)
-[![Web Portal](https://img.shields.io/badge/Live%20Web%20Portal-modulix.pages.dev-8b5cf6?style=for-the-badge&logo=cloudflare&logoColor=white)](https://modulix.pages.dev)
+### Offline-First NEET-PG & MBBS Study Companion, Planner, and Focus Engine
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.47+-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-3.13+-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![Target](https://img.shields.io/badge/Android-API%2024--36%20(Android%207.0--16)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Multi-ABI](https://img.shields.io/badge/ABI-arm64--v8a%20%7C%20armeabi--v7a%20%7C%20x86__64-orange)](https://developer.android.com/ndk/guides/abis)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Code Style](https://img.shields.io/badge/Code%20Style-Flutter%20Recommended-02569B.svg)](https://dart.dev/guides/language/effective-dart)
+[![Flutter CI](https://github.com/RxREAPER/Modulix/actions/workflows/ci.yml/badge.svg)](https://github.com/RxREAPER/Modulix/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Release&color=059669&style=flat-square)](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0)
+[![Android APK](https://img.shields.io/badge/Download-Universal%20APK%20(v1.40.0)-0284c7?style=flat-square&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk)
+[![Web Portal](https://img.shields.io/badge/Portal-modulix.pages.dev-6366f1?style=flat-square&logo=cloudflare&logoColor=white)](https://modulix.pages.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
 
-<p align="center">
-  A high-performance, clinical-grade medical syllabus tracker, habit anchor, and cognitive focus companion engineered for medical doctors and students preparing for <b>NEET-PG</b>, <b>INI-CET</b>, and <b>USMLE</b>.
-</p>
-
-[**📥 Download Universal APK (v1.40.0)**](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk) &nbsp;•&nbsp; [**🌐 Official Web Portal**](https://modulix.pages.dev) &nbsp;•&nbsp; [**📋 Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0) &nbsp;•&nbsp; [**📖 Ecosystem Architecture**](docs/ECOSYSTEM.md)
+[**Download Universal APK (`v1.40.0`)**](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk) · [**Web Portal**](https://modulix.pages.dev) · [**Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0) · [**Documentation Index**](docs/features/README.md)
 
 </div>
 
 ---
 
-## 🏛 System Architecture & Ecosystem Topology
+Modulix is a local-first medical study planner, syllabus tracker, and focus companion built for **NEET-PG**, **INI-CET**, and **MBBS** preparation. Every study session, syllabus completion, and task mutation persists immediately to local SQLite and preferences with zero network dependency, while optional background synchronization keeps an authorized account backed up via Supabase.
 
-Modulix is architected as an **offline-first distributed ecosystem** combining an ultra-low-latency Flutter client, a responsive Cloudflare Pages edge portal, and an asynchronous Supabase synchronization engine.
+---
+
+## Ecosystem Architecture
 
 ```mermaid
-graph TD
-    subgraph Client ["Client Ecosystem"]
-        A["📱 Android Universal Client (Phones & Tablets)<br/>• Flutter 3.47+ / Riverpod 2.5<br/>• Hardware-Accelerated 180ms Slide Routing<br/>• 1Hz Focus Timer Heartbeat Engine<br/>• Bounded SQLite C-Engine (< 1MB initial)"]
-        B["🌐 Cloudflare Pages Web Portal (modulix.pages.dev)<br/>• React 18 + Vite + Tailwind CSS<br/>• Edge CDN APK Distribution<br/>• Account & Data Erasure Compliance Hub"]
+flowchart LR
+    subgraph Mobile ["Android App (Flutter 3.47+ · Riverpod · GoRouter)"]
+        UI["5-Tab Navigation Shell<br/>Home · Library · Focus · Progress · Profile"]
+        DB["Local Persistence<br/>SQLite v8 (modulix.db) + SharedPreferences"]
+        Outbox["Sync Outbox & DLQ<br/>Single-Active-Device Lease"]
+        UI --> DB --> Outbox
     end
 
-    subgraph Backend ["Cloud Infrastructure"]
-        C["⚡ Supabase PostgreSQL Backend<br/>• Row-Level Security (RLS)<br/>• GoTrue JWT Authentication<br/>• Realtime WebSocket Event Stream<br/>• Single-Active-Device Lease Lock"]
+    subgraph Cloud ["Cloud Backend (Supabase)"]
+        PG["PostgreSQL + Row-Level Security"]
+        Auth["GoTrue Auth & Realtime"]
+        Leaderboard["Session-Derived Leaderboard RPC"]
     end
 
-    subgraph Distribution ["Distribution & Security"]
-        D["📦 Production Release Channel<br/>• Multi-ABI Universal Packaging (arm64/v7a/x86_64)<br/>• Permanent Upload Keystore (APK Signature v2/v3)<br/>• R8 ProGuard Obfuscation & Desugaring"]
+    subgraph Web ["Portal & Distribution"]
+        Portal["React + Vite Portal<br/>modulix.pages.dev (Cloudflare Pages)"]
+        GH["GitHub Releases<br/>Signed Universal APK (v1.40.0)"]
     end
 
-    A <-->|"Durable Outbox Queue (Offline-First TLS 1.3)"| C
-    B <-->|"Direct Auth & GDPR Data Purge"| C
-    D -->|"Continuous Delivery (tool/release.sh)"| A
-    D -->|"Edge Deployment"| B
+    Outbox <-->|"TLS · Async Delta Sync"| PG
+    UI -.->|"External Browser Update Redirect"| Portal
+    Portal -->|"APK Download Link"| GH
+    Portal <-->|"Auth · Export · Erasure"| Auth
 ```
 
 ---
 
-## 🌟 Key Features & Engineering Highlights
+## Core Capabilities
 
-### ⚡ 1. Snappy High-Refresh Transitions (< 180ms)
-- Replaced sluggish `OpenContainer` transforms (380ms) with GPU-accelerated horizontal slide transitions (180ms forward, 150ms reverse) powered by `Curves.easeOutCubic`.
-- Wrapped navigation layers in isolated `RepaintBoundary` passes, delivering silky-smooth navigation across both 60Hz and 120Hz high-refresh displays.
-
-### ⏱️ 2. Ultra-Low Power Focus Timer & Ambient Studio
-- Built for multi-hour medical student marathons: throttled background ticker frequency from 5Hz down to 1Hz with immediate 0ms first-frame tick.
-- Slashed idle CPU wakeups by over 80% and isolated the navigation dock halo pulsing ring with a `RepaintBoundary` to prevent raster cascades.
-- Built-in Pomodoro, count-up stopwatch, and module-linked study modes.
-- Synthesized multi-track ambient soundscapes (forest rain, brown noise, crackling fireplace, deep stream).
-- Persistent mini-timer overlay allowing seamless multi-tasking across curriculum pages.
-- Immutable, tamper-proof `TimeLog` recording.
-
-### 🗄️ 3. Compacting SQLite Local Storage Engine (< 1MB Disk Footprint)
-- **Offline-First:** All syllabus progress, study sessions, and tasks live in a sandboxed local SQLite database executed via direct C-engine bindings (`sqflite`).
-- **Memory Hardening:** Slashed pre-allocated SQLite cache from 64MB down to **2MB** (`PRAGMA cache_size = -2000`).
-- **Automated Compaction:** Automatically runs `PRAGMA wal_autocheckpoint = 100`, incremental auto-vacuum, startup WAL truncation, and purges orphaned legacy migration databases to prevent storage bloat.
-
-### 🛡️ 4. Genuine Zero-State Cold Start (Strict Zero Test Data Policy)
-- Completely eliminated synthetic test histories, mock streaks, fake syllabus velocities, and sample tasks.
-- Newly downloaded fresh installs present clean, honest, zero-state interfaces ready for the student's authentic study journey.
-
-### 📚 5. Comprehensive 19 MBBS Subjects Curriculum
-- Complete syllabus mapping across **Edition 8** (1,558 videos) and **Edition 6.5** (1,593 videos).
-- Multi-modal progress tracking across **Videos**, **Q-Banks (MCQs)**, and **High-Yield Clinical Notes**.
-- Instant search across all modules, unit numbers, titles, and clinical topics.
-- Virtualized 120 FPS timeline with single-tap completion, elastic swipe-to-complete, and bulk unit marking.
-
-### 📝 6. Modular Tasks Hub & 5:00 AM Rollover
-- Smart daily task scheduling adhering to the **5:00 AM clinical rollover algorithm**.
-- Automated study plan quota engine: **"2 Stale + 2 Fresh = 4"** to prevent cognitive overload.
-- Task status indicators (`[VID]`, `[MCQ]`, `[REV]`) with instant completion toggling.
-- Organize tasks into dedicated projects, subtasks, priorities, and clinical tags.
-
-### 🐙 7. Nori: Organic Procedural Fluid Companion
-- Interactive procedural blob companion rendered via custom math-driven fluid physics engine (`NoriBlobPainter`).
-- State machine responding to study milestones, focus sessions, and streak achievements.
-- Non-intrusive, zero-distraction clinical motivation.
-
-### 🔄 8. Cloud Synchronization & Data Sovereignty
-- **Single-Active-Device Lock:** Each account is bound to one active client lease via `single_active_device`, mathematically eliminating multi-device write collisions and resurrection traps.
-- **Durable Outbox & Dead Letter Queue (DLQ):** Poison-pill mutations transition to `'failed'` after 5 retries to prevent endless retry loops.
-- **Strict Data Sovereignty:** Local JSON backup export/import, one-tap local device wipe, and cloud GDPR two-step account erasure portal.
-
-### 🚀 9. Remote In-App Version Update Engine
-- Queries the GitHub Releases API with 24-hour throttling.
-- **Strict Zero In-App Downloads Policy:** Modulix never downloads or installs APKs internally. Update notifications present release notes and securely redirect users to the official Cloudflare web portal ([`https://modulix.pages.dev`](https://modulix.pages.dev)) in their system browser.
+| Area | What It Delivers | Primary Modules |
+| :--- | :--- | :--- |
+| **19-Subject Medical Library** | Complete syllabus across **Edition 8** (`1,558` videos) and **Edition 6.5** (`1,593` videos) with Videos, Q-Banks, Notes, instant search, and bulk unit tracking. | `lib/screens/curriculum/`, `lib/data/` |
+| **Projects & Tasks Hub** | Module-paced study schedules and self-study checklists with deadlines, 5:00 AM study-day boundaries (`MetricsService`), inline creation, and Today / Tomorrow / Upcoming / Completed views. | `lib/screens/projects/`, `lib/screens/tasks/` |
+| **Focus Timer & Audio Studio** | Pomodoro, count-up stopwatch, and target-bound sessions (`Tasks` & `Projects`) with automatic break transitions, session outcome review, persistent mini-timer, alarm notifications, and synthesized ambient soundscapes. | `lib/screens/timer/`, `lib/widgets/timer/` |
+| **Progress, Insights & Leaderboard** | Calm overview previews (`Projects`, `Tasks`, `Focus`), Study Matrix heatmap, dedicated `ProjectInsightsPage` and `TaskAnalyticsDetailPage`, project/task-filtered `FocusSessionHistoryPage`, explicit `TimeLog.taskId` attribution (SQLite v8), and optional daily standings. | `lib/screens/analytics/`, `lib/models/*_analytics.dart` |
+| **Home Desk** | Study desk clock, daily standings strip, standalone Today tasks, and project panels with one-tap Focus launch. | `lib/screens/home/`, `lib/widgets/study_desk_clock.dart` |
+| **Offline-First Storage & Sync** | Bounded `2 MB` SQLite cache with WAL auto-checkpoint compaction, restore recovery journal, single-active-device cloud lease, JSON backup export/import, and two-step GDPR erasure portal. | `lib/services/database_service.dart`, `sync_service.dart`, `backup_service.dart` |
+| **External Update Policy** | Throttled 24-hour GitHub Releases version check with release notes and external browser redirect to `https://modulix.pages.dev` (zero in-app APK installers). | `lib/services/update_service.dart`, `lib/config/app_metadata.dart` |
 
 ---
 
-## 📱 Universal Android Distribution
+## Repository Map
 
-Modulix is distributed as a single universal Android binary containing native shared libraries for all modern Android architectures:
+| Component | Path | Stack / Target |
+| :--- | :--- | :--- |
+| **Android Mobile Client** | [lib/](lib/), [android/](android/) | Flutter `3.47.4` / Dart `3.13+` (`com.modulix.app`, API 24–36) |
+| **Web Portal & Account Hub** | [modulix_landing_page/](modulix_landing_page/) | React 18, TypeScript, Vite, Tailwind CSS (`https://modulix.pages.dev`) |
+| **Database Schema & Migrations** | [supabase/migrations/](supabase/migrations/) | PostgreSQL RLS policies, task/project sync, leaderboard RPCs |
+| **Syllabus Datasets & Scripts** | [curriculum_data/](curriculum_data/) | Edition 8 & 6.5 definitions and verification scripts |
+| **Release & Tooling** | [tool/release.sh](tool/release.sh), [.github/workflows/](.github/workflows/) | Signed APK build, `apksigner` verification, GitHub Release, Cloudflare deploy |
+| **Engineering Docs & Ledgers** | [docs/](docs/) | Architecture context, feature specs, verification ledger, checkpoints |
 
-| Specification | Target Configuration |
+```text
+Modulix/
+├── .github/                  # CI, APK build, Cloudflare Pages workflows & templates
+├── android/                  # Android host, ProGuard/R8 config & Gradle properties
+├── assets/                   # Icons, audio tracks, background media & fonts
+├── curriculum_data/          # Edition datasets and syllabus verification scripts
+├── docs/
+│   ├── features/             # Current per-feature engineering contracts
+│   ├── ECOSYSTEM.md          # Topology, DB governance, sync & release invariants
+│   ├── WORKING_CONTEXT.md    # Concise active codebase state and conventions
+│   ├── AGENT_HANDOFF.md      # Cross-agent coordination and status handoff
+│   ├── BUILD_CHECKPOINTS.md  # Incremental checkpoints and build manifests
+│   └── FEATURE_VERIFICATION.md
+├── lib/
+│   ├── config/               # AppMetadata (version single source of truth) & Supabase config
+│   ├── data/                 # Compiled subject & syllabus payloads
+│   ├── models/               # Domain & analytics models (Project, Task, TimeLog, AppState)
+│   ├── providers/            # Riverpod state notifiers and derived providers
+│   ├── screens/              # Feature screens (home, curriculum, projects, tasks, timer, analytics, settings, onboarding, auth)
+│   ├── services/             # SQLite, sync, backup, restore journal, notifications, audio, updates
+│   ├── theme/                # Light/dark palettes, typography & task tokens
+│   └── widgets/              # Reusable UI components across features
+├── modulix_landing_page/     # Official web portal and GDPR account/data deletion hub
+├── supabase/migrations/      # Append-only cloud schema & RLS migrations
+├── test/                     # Automated unit, integration & widget regression tests (617+ cases)
+├── tool/release.sh           # End-to-end version sync, APK sign, GH release & portal deploy
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── pubspec.yaml
+```
+
+---
+
+## Android Distribution (`v1.40.0`)
+
+| Property | Configuration |
 | :--- | :--- |
-| **Package Identifier** | `com.modulix.app` |
-| **Version / Build** | `v1.40.0` (Build 145 / `CKPT-253`) |
-| **Supported ABIs** | `arm64-v8a` (Modern 64-bit ARM), `armeabi-v7a` (32-bit ARM), `x86_64` (Tablets / Emulators) |
-| **Minimum SDK** | Android 7.0 (API Level 24) |
-| **Target SDK** | Android 16 (API Level 36) |
-| **Signing Standard** | APK Signature Scheme v2 & v3 (Upload Keystore RSA 2048-bit, PKCS12) |
-| **Code Shrinker** | ProGuard / R8 with full optimization and desugaring |
+| **Application ID** | `com.modulix.app` |
+| **Latest Release** | `v1.40.0` (Build `145` / `CKPT-253`) |
+| **Supported ABIs** | Universal (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
+| **SDK Range** | Min Android 7.0 (`API 24`) · Target Android 16 (`API 36`) |
+| **Signing & Shrinking** | APK Signature Scheme v2/v3 (RSA 2048 upload keystore) · R8 + desugaring |
 
-Verify the APK signature with `apksigner`:
+Verify any downloaded release binary with `apksigner`:
+
 ```bash
 apksigner verify --verbose --print-certs modulix-v1.40.0.apk
 ```
 
 ---
 
-## 🗺️ Ecosystem Directory & Repository Mapping
+## Developer Quickstart
 
-| Component | Filesystem Path | Repository / Remote | Production Target |
-| :--- | :--- | :--- | :--- |
-| **Flutter Mobile Client** | `/home/safi/Downloads/antigravity/flowmd_flutter` | `https://github.com/RxREAPER/Modulix.git` (`main`) | Android Universal APK (`com.modulix.app`) |
-| **Web Portal & Landing** | `flowmd_flutter/modulix_landing_page` | Monorepo (`modulix_landing_page`) | Cloudflare Pages ([`modulix.pages.dev`](https://modulix.pages.dev)) |
-| **Supabase Migrations** | `flowmd_flutter/supabase/migrations` | Managed via Supabase CLI | `vbvmzjhzznxgofyzxnql.supabase.co` |
-| **Legacy Web App (PWA)** | `/home/safi/SAFI/FlowMD_web` | `https://github.com/RxREAPER/FlowMD.git` | Firebase Hosting (`flowmd-04.web.app`) |
+### Prerequisites
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`3.47.4+`, Dart `3.13+`)
+- Android Studio / Android SDK (`API 36` build tools) & **Java 17**
+- Node.js `20+` (only required for changes inside `modulix_landing_page/`)
 
----
+### Local Setup & Verification
 
-## 🛠️ Unified Release Pipeline (`tool/release.sh`)
+```bash
+git clone https://github.com/RxREAPER/Modulix.git
+cd Modulix
 
-Releases are compiled, verified, tagged, and published via an automated single-command orchestrator:
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter run
+```
+
+### Automated Release Pipeline
+
+Production releases synchronize versions across Flutter (`pubspec.yaml`, `lib/config/app_metadata.dart`) and the web portal (`modulix_landing_page/src/lib/constants.ts`), compile and verify the signed universal APK, publish to GitHub Releases, and deploy Cloudflare Pages:
 
 ```bash
 ./tool/release.sh <version> "<summary>" [--dry-run] [--skip-tests]
 ```
 
-### Automated Pipeline Steps:
-1. **Pre-flight Quality Gate:** Runs `flutter analyze --no-fatal-infos` and `flutter test`.
-2. **Version Synchronization:** Updates `lib/config/app_metadata.dart` and `modulix_landing_page/src/lib/constants.ts`.
-3. **Production Compilation:** Compiles signed universal APK (`flutter build apk --release`).
-4. **Signature Verification:** Verifies binary integrity using `apksigner`.
-5. **GitHub Release Publishing:** Uploads signed APK to `RxREAPER/Modulix` releases with release notes.
-6. **Cloudflare Deployment:** Builds Vite web app and deploys to `https://modulix.pages.dev`.
-7. **Git & Checkpoint Tracking:** Commits `checkpoint(release): ...` and pushes to `origin/main`.
+> **Note:** Local builds tuned for 4 GB RAM hosts use `org.gradle.jvmargs=-Xmx1024m` in [android/gradle.properties](android/gradle.properties); `tool/release.sh` sets `GRADLE_OPTS=-XX:MaxMetaspaceSize=512m` for release R8 compilation.
 
 ---
 
-## 🚀 Getting Started for Developers
+## Documentation Index
 
-### Prerequisites
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>= 3.24.0`, recommended `3.47.4+`)
-- [Dart SDK](https://dart.dev/get-dart) (`>= 3.5.0`, recommended `3.13.0+`)
-- Android Studio with Android SDK API 34+ (for Android builds)
-- Java Development Kit (JDK 17 or JDK 21)
-
-### Setup & Run
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/RxREAPER/Modulix.git
-   cd Modulix
-   ```
-
-2. **Install project dependencies:**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Verify static analysis:**
-   ```bash
-   flutter analyze --no-fatal-infos
-   ```
-
-4. **Run the automated test suite:**
-   ```bash
-   flutter test
-   ```
-
-5. **Launch on connected device or emulator:**
-   ```bash
-   flutter run
-   ```
+| Document | Purpose |
+| :--- | :--- |
+| [AGENTS.md](AGENTS.md) | Scope-based testing workflow, Flutter standards & release invariants |
+| [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) | System topology, SQLite & sync rules, security & keystore policies |
+| [docs/WORKING_CONTEXT.md](docs/WORKING_CONTEXT.md) | Current architecture, route map, persistence stores & active context |
+| [docs/features/README.md](docs/features/README.md) | Authoritative per-feature contract index (`app-shell`, `tasks-and-projects`, `focus-current`, `progress-current`, `library-current`, `account-and-sync`, `data-safety`) |
+| [docs/FEATURE_VERIFICATION.md](docs/FEATURE_VERIFICATION.md) | Evidence ledger for automated suites and physical device checks |
+| [docs/BUILD_CHECKPOINTS.md](docs/BUILD_CHECKPOINTS.md) | Chronological checkpoints and build manifests |
+| [CHANGELOG.md](CHANGELOG.md) | Semantic release history |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, code principles & PR checklist |
 
 ---
 
-## 📂 Project Directory Structure
+## License & Disclaimer
 
-```
-Modulix/
-├── .github/                 # CI/CD Workflows, PR & Issue Templates
-│   ├── workflows/           # GitHub Actions (CI, APK build, Pages deploy)
-│   └── ISSUE_TEMPLATE/      # Bug Report & Feature Request templates
-├── android/                 # Android native configuration & Kotlin MainActivity
-│   ├── app/                 # build.gradle.kts, proguard-rules.pro, upload keystore
-│   └── gradle.properties    # JVM heap tuning (2GB for R8 compilation)
-├── assets/                  # High-resolution audio, icons, illustrations, animations
-├── curriculum_data/         # NEET-PG / MBBS comprehensive syllabus datasets (Editions 6.5 & 8)
-│   ├── scripts/             # Data verification and compilation tools
-│   └── raw/                 # Canonical syllabus JSON definitions
-├── docs/                    # Authoritative technical architecture & specifications
-│   ├── ECOSYSTEM.md         # Master System Bible & Engineering Ledger
-│   ├── ARCHITECTURE.md      # State management, routing, and persistence rules
-│   ├── BUILD_CHECKPOINTS.md # Incremental build and verification checkpoints
-│   └── features/            # Feature design specs (timer, desk, streaks, tasks)
-├── lib/
-│   ├── config/              # AppMetadata (single source of truth), routes, constants
-│   ├── data/                # Compiled syllabus metadata & questions
-│   ├── models/              # Clinical syllabus, task, project, and timer domain models
-│   ├── providers/           # Riverpod state notifiers and providers
-│   ├── screens/             # UI Screens (Curriculum, Desk, Analytics, Timer, Settings, Tasks)
-│   ├── services/            # SQLite DatabaseService, SyncService, UpdateService, AudioService
-│   ├── theme/               # Clinical parchment & dark theme definitions
-│   └── widgets/             # Reusable widgets (ApplePressable, LovableNavBar, NoriBlob)
-├── modulix_landing_page/    # Official Web Portal (React 18 + Vite + Cloudflare Pages)
-├── supabase/                # Supabase PostgreSQL migrations and edge configuration
-├── test/                    # Unit, stress, and widget regression test suites (387+ tests)
-├── tool/                    # Release orchestrator (release.sh)
-├── CHANGELOG.md             # Semantic release history and milestone documentation
-├── CONTRIBUTING.md          # Guidelines for contributing to Modulix
-├── LICENSE                  # MIT License
-└── pubspec.yaml             # Dependencies and Flutter project configuration
-```
+Licensed under the [MIT License](LICENSE).
 
----
-
-## 📖 In-Depth Documentation
-
-For detailed architectural rationale, design decisions, and math algorithms, explore the [`docs/`](docs/) directory:
-
-- 🌐 **[Ecosystem Architecture Bible](docs/ECOSYSTEM.md)**: Topology, database governance, sync protocols, and lifecycle invariants.
-- 🏗️ **[System Architecture](docs/ARCHITECTURE.md)**: Riverpod patterns, partition models, and routing rules.
-- ⏱️ **[Focus Timer Specification](docs/features/focus-timer.md)**: Timer modes, tick engine, and `TimeLog` format.
-- 📝 **[Daily Desk & Rollover](docs/features/daily-desk-tasks.md)**: 5:00 AM rollover mathematics and task mutators.
-- 📚 **[Curriculum & Virtualization](docs/features/curriculum-and-bulk-mark.md)**: Multi-modal syllabus and analytics-safe bulk marking.
-- 📊 **[Analytics & Streaks](docs/features/analytics-and-streaks.md)**: Streak algorithms and distribution calculations.
-- 🏷️ **[Build Checkpoint Manifest](docs/BUILD_CHECKPOINTS.md)**: Incremental checkpoint log and verification status.
-
----
-
-## 📄 License & Medical Disclaimer
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
-
-*Medical Disclaimer: Modulix is an educational study companion designed to aid medical licensure preparation. It does not provide medical advice, diagnosis, or clinical treatment recommendations.*
-
----
-
-<div align="center">
-  <b>Crafted with clinical precision for medical doctors.</b>
-</div>
+*Medical Disclaimer: Modulix is an educational study companion built for medical exam preparation. It does not provide medical advice, diagnosis, or clinical treatment recommendations.*

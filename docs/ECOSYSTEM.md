@@ -43,12 +43,12 @@
 
 ## 2. Directory Layout & Repository Mapping
 
-| Component | Filesystem Path | Git Remote | Deployment Target |
+| Component | Repository Path | Git Remote | Deployment Target |
 | :--- | :--- | :--- | :--- |
-| **Flutter Mobile App** | `/home/safi/Downloads/antigravity/flowmd_flutter` | `https://github.com/RxREAPER/Modulix.git` (branch `main`) | Android Universal APK (`com.modulix.app`) |
-| **Web Portal & Landing** | `flowmd_flutter/modulix_landing_page` | Inside `flowmd_flutter` workspace | Cloudflare Pages (`modulix.pages.dev`) |
-| **Supabase Migrations** | `flowmd_flutter/supabase/migrations` | Managed via Supabase CLI | `vbvmzjhzznxgofyzxnql.supabase.co` |
-| **Legacy Web App (PWA)** | `/home/safi/SAFI/FlowMD_web` | `https://github.com/RxREAPER/FlowMD.git` | Firebase Hosting (`flowmd-04.web.app`) |
+| **Flutter Mobile App** | `./` (repository root) | `https://github.com/RxREAPER/Modulix.git` (branch `main`) | Android Universal APK (`com.modulix.app`) |
+| **Web Portal & Landing** | `modulix_landing_page/` | Monorepo (`modulix_landing_page`) | Cloudflare Pages (`modulix.pages.dev`) |
+| **Supabase Migrations** | `supabase/migrations/` | Managed via Supabase CLI | `vbvmzjhzznxgofyzxnql.supabase.co` |
+| **Legacy Web App (PWA)** | Historical predecessor | `https://github.com/RxREAPER/FlowMD.git` | Firebase Hosting (`flowmd-04.web.app`) |
 
 ---
 
@@ -112,7 +112,7 @@ sequenceDiagram
 Modulix features an automated remote version discovery engine with **zero in-app APK downloads** to preserve user security and comply with app store policies.
 
 ### A. Single Source of Truth (`lib/config/app_metadata.dart`)
-- Defines `currentVersion` (`1.39.0`), `buildNumber` (`144`), `checkpoint` (`CKPT-144`), and official endpoints.
+- Defines `currentVersion` (`1.40.0`), `buildNumber` (`145`), `checkpoint` (`CKPT-253`), and official endpoints.
 - All in-app screens (e.g. `AboutScreen`) consume this class dynamically.
 
 ### B. Remote Version Discovery (`UpdateService`)

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.40.0] - 2026-12-13
+
+### Progress Analytics & Interlinking (`CKPT-253`)
+- **Calm Overview Previews:** Replaced number-heavy `Projects`, `Tasks`, and `Focus` Progress cards with actionable previews and a wrapping `_ProgressCardHeader` safe for `2×` text scaling on narrow viewports.
+- **Dedicated Insight & Detail Screens:** Promoted `ProjectInsightsPage` (`/analytics/project/:projectId`) and added `TaskAnalyticsDetailPage` (`/analytics/task/:taskId`) and project/task-filtered `FocusSessionHistoryPage` (`/analytics/focus-history`), with unified single-count session attribution across UI analytics and SQLite aggregates.
+- **SQLite v8 Task Attribution:** Added nullable `time_logs.task_id` with index and backup serialization while keeping historical logs unguessed.
+- **Leaderboard Redesign:** Updated leaderboard cards and animated top-3 medal podium (`CKPT-234`–`CKPT-235`) with reduced-motion support.
+
+### Home, Projects & Tasks Hub (`CKPT-233`–`CKPT-249`)
+- **Study Desk Clock & Project Panels:** Added an analog/digital study desk clock and grouped Home project panels with inline task creation (`CKPT-233`, `CKPT-241`–`CKPT-246`).
+- **Module Project Scheduling:** Added dedicated curriculum video rows, edition-aware duration/number resolution, study-day rollover scheduling, and failure feedback across Tasks Hub (`CKPT-247`–`CKPT-249`).
+
+### Focus Timer Workflow (`CKPT-250`–`CKPT-252`)
+- **Unified Target Selection & Session Review:** Streamlined unfinished target selection grouped by project/standalone work, added explicit post-session outcome review with automatic break/focus transitions, and added a local timer background gallery preview picker.
+
+### Onboarding & Release Infrastructure (`1.40.0+145`)
+- **Study Desk Onboarding (`CKPT-254`):** Replaced the 5-slide walkthrough with an opening `StudyAtlas` edition setup and direct launch paths into `/tasks/new`, `/timer?setup=true`, `/curriculum`, and Home.
+- **Release Pipeline:** Published signed universal release `v1.40.0` (`modulix-v1.40.0.apk`), deployed Cloudflare Pages (`https://modulix.pages.dev`), and hardened `tool/release.sh` to preserve incremental build numbers.
+
+---
+
 ## [1.39.0] - 2026-11-15
 
 ### ⚡ Performance, Animations & Battery Optimization
