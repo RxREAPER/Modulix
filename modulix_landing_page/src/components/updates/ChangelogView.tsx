@@ -6,9 +6,34 @@ import { SupportSection } from "./SupportSection"
 export function ChangelogView({ navigate }: { navigate: (route: string) => void }) {
   const releases = [
     {
+      version: "v1.40.0",
+      date: "December 2026",
+      tag: "Latest Release",
+      title: "Progress Redesign, Project Insights & Study Workflow",
+      changes: [
+        "Redesigned Progress overview cards: Calm, scannable previews across Projects, Tasks, and Focus with accessible text scaling.",
+        "Dedicated Project Insights & Task Details: Cross-linked analytics pages showing remaining work, deadline status, recent activity, and recorded focus attribution.",
+        "Filtered Focus Session History & SQLite v8: Project- and task-filtered session history with explicit task attribution and single-count focus totals.",
+        "Tasks Hub & Module Pacing: Module-linked video schedules, Home project panels, inline task creation, and study-day rollover accuracy.",
+        "Focus Review & Leaderboard: Grouped target selection, post-session outcome review with automatic break transitions, local background presets, and podium standings.",
+      ],
+    },
+    {
+      version: "v1.39.0",
+      date: "November 2026",
+      tag: "Performance & Storage",
+      title: "180ms Slide Navigation, 1Hz Timer & SQLite Compaction",
+      changes: [
+        "Hardware-accelerated routing: Replaced heavy container transforms with 180ms horizontal slide transitions and isolated RepaintBoundary layers.",
+        "Ultra-low-power 1Hz focus timer: Reduced background timer ticks from 5Hz to 1Hz, cutting idle wakeups across long study sessions.",
+        "Bounded SQLite cache & compaction: Configured 2MB SQLite RAM cache, WAL auto-checkpointing, and startup vacuuming under a 1MB initial footprint.",
+        "Authentic cold starts: Removed synthetic test streaks, sample tasks, and placeholder analytics velocities on fresh installs.",
+      ],
+    },
+    {
       version: "v1.38.0",
       date: "November 2026",
-      tag: "Latest Release",
+      tag: "Signing & Sync",
       title: "Hardened Production Release & Upload Keystore Signing",
       changes: [
         "Official signed release: Compiled and signed with dedicated production upload keystore (v2 scheme) and verified against Android SDK 36 build tools.",
