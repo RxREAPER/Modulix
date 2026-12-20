@@ -3,32 +3,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/timer_theme.dart';
+import '../../models/study_goal.dart';
 import '../../providers/focus_timer_provider.dart';
+import '../../providers/study_goals_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../tasks/project_overview_card.dart';
+import 'study_goal_sheet.dart';
 
 class SelectedTaskInfo {
   final String subjectId;
   final String subjectName;
   final String? topicId;
   final String? boundTaskId;
+  final String? boundGoalId;
   final String topicTitle;
   final String chapterName;
   final String topicType; // 'video' | 'task' | 'standalone'
   final int? presetDurationMins;
+  final TimerMode? preferredMode;
 
   const SelectedTaskInfo({
     required this.subjectId,
     required this.subjectName,
     this.topicId,
     this.boundTaskId,
+    this.boundGoalId,
     required this.topicTitle,
     this.chapterName = '',
     required this.topicType,
     this.presetDurationMins,
+    this.preferredMode,
   });
 }
 
@@ -88,11 +95,11 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('Choose a task',
+                    Text('Choose focus',
                         style: AppTheme.headingStyle(
                             fontSize: 23, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 3),
-                    Text('Choose what to focus on',
+                    Text('Study solo, pick a goal, or bind a task',
                         style:
                             TextStyle(color: AppTheme.mutedText, fontSize: 13)),
                   ])),
@@ -109,6 +116,12 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 child: Text('Could not load tasks',
                     style: TextStyle(color: AppTheme.mutedText))),
             data: (state) {
+              final soloHeader = _SoloAndGoalsSection(
+                onSelect: (info) {
+                  widget.onSelect(info);
+                  Navigator.pop(context);
+                },
+              );
               final tasks = state.tasks.where((task) {
                 if (task.isCompleted) return false;
                 final project = task.projectId == null
@@ -128,21 +141,28 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
                 return (a.projectId ?? '').compareTo(b.projectId ?? '');
               });
               if (tasks.isEmpty) {
-                return Center(
-                    child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('No unfinished tasks',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.mutedText)),
-                ));
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  children: [
+                    soloHeader,
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text('No unfinished tasks',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.mutedText)),
+                    ),
+                  ],
+                );
               }
               final projectAccents =
                   ProjectOverviewCard.accentsFor(state.activeProjects);
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                itemCount: tasks.length,
+                itemCount: tasks.length + 1,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
+                itemBuilder: (context, rawIndex) {
+                  if (rawIndex == 0) return soloHeader;
+                  final index = rawIndex - 1;
                   final task = tasks[index];
                   final project = task.projectId == null
                       ? null
@@ -323,6 +343,207 @@ class _TaskPickerSheetState extends ConsumerState<TaskPickerSheet> {
           )),
         ]),
       ),
+    );
+  }
+}
+
+class _SoloAndGoalsSection extends ConsumerWidget {
+  final ValueChanged<SelectedTaskInfo> onSelect;
+  const _SoloAndGoalsSection({required this.onSelect});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final goals = ref.watch(activeStudyGoalsProvider);
+    final recent = ref.watch(recentSoloPresetsProvider);
+    final accent = AppTheme.accentPrimary;
+    final ink = AppTheme.inkForeground;
+    final muted = AppTheme.mutedText;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Compact 1-tap row: Just Study (Solo) + Temporary Study Goal
+        Row(
+          children: [
+            Expanded(
+              child: Material(
+                color: accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    ref.read(recentSoloPresetsProvider.notifier).record(
+                          const RecentSoloPreset(
+                              mode: 'countUp', presetMins: 25),
+                        );
+                    onSelect(const SelectedTaskInfo(
+                      subjectId: 'general',
+                      subjectName: 'Solo study',
+                      topicTitle: 'Solo study',
+                      topicType: 'standalone',
+                      preferredMode: TimerMode.countUp,
+                    ));
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: accent.withValues(alpha: 0.28)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.play_arrow_rounded,
+                            color: accent, size: 18),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Just study',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: AppTheme.cardWhite,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  if (goals.isNotEmpty) {
+                    final goal = goals.first;
+                    onSelect(SelectedTaskInfo(
+                      subjectId: goal.subjectId ?? 'general',
+                      subjectName: 'Study goal',
+                      boundGoalId: goal.id,
+                      topicTitle: goal.title,
+                      topicType: 'standalone',
+                      preferredMode: TimerMode.countUp,
+                    ));
+                  } else {
+                    StudyGoalSheet.show(context);
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.borderLight),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.flag_outlined, size: 16, color: accent),
+                      const SizedBox(width: 6),
+                      Text(
+                        goals.isEmpty ? 'Set goal' : 'Goal',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final preset in recent) ...[
+                  ActionChip(
+                    avatar: Icon(Icons.history_rounded, size: 14, color: muted),
+                    label: Text(
+                      preset.displayLabel,
+                      style: TextStyle(fontSize: 11.5, color: ink),
+                    ),
+                    onPressed: () {
+                      final isCountUp = preset.mode == 'countUp';
+                      onSelect(SelectedTaskInfo(
+                        subjectId: preset.subjectId ?? 'general',
+                        subjectName: preset.subjectName ?? 'Solo study',
+                        topicTitle: preset.subjectName != null
+                            ? '${preset.subjectName} · Study'
+                            : 'Solo study',
+                        topicType: 'standalone',
+                        presetDurationMins: isCountUp ? null : preset.presetMins,
+                        preferredMode:
+                            isCountUp ? TimerMode.countUp : TimerMode.pomodoro,
+                      ));
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (goals.length > 1) ...[
+          const SizedBox(height: 6),
+          for (final StudyGoal goal in goals.skip(1).take(1))
+            Material(
+              color: AppTheme.cardWhite,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => onSelect(SelectedTaskInfo(
+                  subjectId: goal.subjectId ?? 'general',
+                  subjectName: 'Study goal',
+                  boundGoalId: goal.id,
+                  topicTitle: goal.title,
+                  topicType: 'standalone',
+                  preferredMode: TimerMode.countUp,
+                )),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.borderLight),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.flag_outlined, size: 16, color: accent),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          goal.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

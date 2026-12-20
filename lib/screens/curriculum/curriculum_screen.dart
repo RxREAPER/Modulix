@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/app_state_provider.dart';
+import '../../providers/personalization_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../providers/curriculum_sort_provider.dart';
+import '../../models/app_state.dart';
 import '../../models/syllabus.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/curriculum/curriculum_search_bar.dart';
@@ -43,6 +45,7 @@ class CurriculumScreen extends ConsumerWidget {
     final appState = ref.watch(appStateProvider).value;
     final sortMode = ref.watch(curriculumSortProvider);
     final recentTimestamps = ref.watch(recentSubjectsProvider);
+    final layout = ref.watch(experienceLayoutProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.paperBackground,
@@ -116,6 +119,113 @@ class CurriculumScreen extends ConsumerWidget {
                   children: [
                     // 1. Live Search Bar
                     CurriculumSearchBar(subjects: subjects),
+
+                    // Pinned or selected MBBS year quick-jump shelf
+                    Builder(builder: (context) {
+                      final yearLabel = appState?.mbbsYear?.label;
+                      final featured = layout.pinnedSubjectIds.isNotEmpty
+                          ? subjects
+                              .where((s) => layout.pinnedSubjectIds.contains(s.id))
+                              .toList()
+                          : (yearLabel != null
+                              ? subjects
+                                  .where((s) => kSubjectYearMap[s.id] == yearLabel)
+                                  .toList()
+                              : const <Subject>[]);
+                      if (featured.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              layout.pinnedSubjectIds.isNotEmpty
+                                  ? 'PINNED FOR YOU'
+                                  : 'FOR ${yearLabel!.toUpperCase()}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
+                                color: AppTheme.mutedText,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final s in featured) ...[
+                                    ApplePressable(
+                                      onTap: () => context
+                                          .push('/curriculum/${s.id}'),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.accentPrimary
+                                              .withValues(alpha: 0.08),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: AppTheme.accentPrimary
+                                                .withValues(alpha: 0.2),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          s.name,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.inkForeground,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+
+                    if (appState?.isSelfStudyEdition == true)
+                      Container(
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentPrimary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color:
+                                AppTheme.accentPrimary.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 16,
+                              color: AppTheme.accentPrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                AppState.selfStudyTrackingNote,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: AppTheme.inkForeground
+                                      .withValues(alpha: 0.88),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
                     // In-Situ Feature Hint Box: 19 MBBS Subjects & Editions
                     const InSituHintPill(

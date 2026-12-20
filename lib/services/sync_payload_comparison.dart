@@ -26,6 +26,9 @@ Map<String, dynamic> profileSyncFields(AppState state) => {
       'theme_pref': state.themePref.name,
       'active_edition': state.activeEdition,
       'day_start_hour': state.dayStartHour,
+      'mbbs_year': state.mbbsYear?.id,
+      'target_exam': state.targetExam?.id,
+      'target_exam_date': state.targetExamDate,
     };
 
 bool dailyTasksNeedUpload({

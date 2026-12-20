@@ -6,10 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/timer_theme.dart';
 import '../models/time_log.dart';
 import '../models/daily_desk_task.dart';
+import '../models/study_goal.dart';
 import '../models/task_item.dart';
 import 'time_log_provider.dart';
 import 'app_state_provider.dart';
 import 'daily_tasks_provider.dart';
+import 'study_goals_provider.dart';
 import 'tasks_hub_provider.dart';
 import '../services/notification_service.dart';
 import '../services/database_service.dart';
@@ -80,6 +82,7 @@ class FocusTimerState {
   final bool sessionActive;
   final bool hasTarget;
   final String? boundTaskId;
+  final String? boundGoalId;
   final bool keepScreenAwake;
 
   const FocusTimerState({
@@ -118,6 +121,7 @@ class FocusTimerState {
     this.sessionActive = false,
     this.hasTarget = false,
     this.boundTaskId,
+    this.boundGoalId,
     this.keepScreenAwake = true,
   });
 
@@ -131,8 +135,10 @@ class FocusTimerState {
   int get focusDurationMinutes =>
       mode == TimerMode.moduleLinked ? modulePresetMins : pomodoroPresetMins;
   bool get isTaskBound => boundTaskId != null && boundTaskId!.isNotEmpty;
+  bool get isGoalBound => boundGoalId != null && boundGoalId!.isNotEmpty;
   bool get hasReviewableTarget =>
       isTaskBound ||
+      isGoalBound ||
       (topicId != null && topicId!.isNotEmpty) ||
       (subjectId.isNotEmpty && subjectId != 'general');
 
@@ -192,6 +198,8 @@ class FocusTimerState {
     bool? hasTarget,
     String? boundTaskId,
     bool clearBoundTask = false,
+    String? boundGoalId,
+    bool clearBoundGoal = false,
     bool? keepScreenAwake,
   }) {
     return FocusTimerState(
@@ -236,6 +244,7 @@ class FocusTimerState {
       sessionActive: sessionActive ?? this.sessionActive,
       hasTarget: hasTarget ?? this.hasTarget,
       boundTaskId: clearBoundTask ? null : (boundTaskId ?? this.boundTaskId),
+      boundGoalId: clearBoundGoal ? null : (boundGoalId ?? this.boundGoalId),
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
     );
   }
@@ -285,6 +294,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         subjectId: draft.subjectId,
         topicId: draft.topicId,
         taskId: resolvedTaskId,
+        goalId: draft.goalId,
         projectId: projectId,
         topicType: draft.topicType,
         topicTitle: draft.topicTitle,
@@ -372,6 +382,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       'breakSecondsElapsed': state.breakSecondsElapsed,
       'hasTarget': state.hasTarget,
       'boundTaskId': state.boundTaskId,
+      'boundGoalId': state.boundGoalId,
       'activeSoundId': state.activeSoundId,
       'savedAtMs': DateTime.now().millisecondsSinceEpoch,
     };
@@ -538,6 +549,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         remainingSeconds: remaining,
         hasTarget: decoded['hasTarget'] == true,
         boundTaskId: decoded['boundTaskId']?.toString(),
+        boundGoalId: decoded['boundGoalId']?.toString(),
         activeSoundId: decoded['activeSoundId']?.toString() ?? 'none',
       );
       _advanceTo(now, notify: false);
@@ -589,6 +601,7 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
       boundTaskId: boundTaskId ?? (topicType == 'task' ? topicId : null),
       clearBoundTask:
           boundTaskId == null && (topicType != 'task' || topicId == null),
+      clearBoundGoal: true,
       subjectId: subjectId,
       subjectName: subjectName,
       topicId: topicId,
@@ -675,10 +688,124 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     if (startImmediately) startOrPause();
   }
 
-  /// Unbinds current task from the timer, reverting to general session
+  /// Prepares a temporary Study Goal target without immediately starting ticks.
+  void selectGoalTarget({
+    required String goalId,
+    required String title,
+    String? subjectId,
+    TimerMode mode = TimerMode.countUp,
+    int? presetMins,
+  }) {
+    if (state.sessionActive || _finishInFlight != null) return;
+    final mins = (presetMins != null && presetMins > 0)
+        ? presetMins
+        : state.pomodoroPresetMins;
+    state = state.copyWith(
+      clearBoundTask: true,
+      boundGoalId: goalId,
+      hasTarget: true,
+      subjectId: (subjectId != null && subjectId.trim().isNotEmpty)
+          ? subjectId.trim()
+          : 'general',
+      subjectName: 'Study goal',
+      topicId: null,
+      topicTitle: title,
+      chapterName: '',
+      topicType: 'standalone',
+      mode: mode,
+      pomodoroPresetMins: mins,
+      remainingSeconds: mode == TimerMode.countUp ? 0 : mins * 60,
+    );
+  }
+
+  /// Starts focus on a temporary Study Goal (no end date, no activity split).
+  void startGoalFocus(
+    StudyGoal goal, {
+    bool startImmediately = true,
+    TimerMode mode = TimerMode.countUp,
+    int? presetMins,
+  }) {
+    if (state.sessionActive || _finishInFlight != null) return;
+    final mins = (presetMins != null && presetMins > 0)
+        ? presetMins
+        : state.pomodoroPresetMins;
+    _ticker?.cancel();
+    state = state.copyWith(
+      clearBoundTask: true,
+      boundGoalId: goal.id,
+      hasTarget: true,
+      subjectId: (goal.subjectId != null && goal.subjectId!.isNotEmpty)
+          ? goal.subjectId!
+          : 'general',
+      subjectName: 'Study goal',
+      topicId: null,
+      topicTitle: goal.title,
+      chapterName: '',
+      topicType: 'standalone',
+      mode: mode,
+      pomodoroPresetMins: mins,
+      remainingSeconds: mode == TimerMode.countUp ? 0 : mins * 60,
+      focusSecondsElapsed: 0,
+      breakSecondsElapsed: 0,
+      phase: TimerPhase.focusing,
+      sessionActive: startImmediately,
+      isRunning: false,
+      isAutoBreak: false,
+    );
+    if (startImmediately) startOrPause();
+  }
+
+  /// Starts zero-friction Solo Study without forcing a task or project.
+  void startSoloStudy({
+    String? subjectId,
+    String? subjectName,
+    String? note,
+    TimerMode mode = TimerMode.countUp,
+    int? presetMins,
+    bool startImmediately = true,
+  }) {
+    if (state.sessionActive || _finishInFlight != null) return;
+    final cleanSubjId = (subjectId != null && subjectId.trim().isNotEmpty)
+        ? subjectId.trim()
+        : 'general';
+    final cleanSubjName = (subjectName != null && subjectName.trim().isNotEmpty)
+        ? subjectName.trim()
+        : 'Solo study';
+    final cleanNote = (note != null && note.trim().isNotEmpty)
+        ? note.trim()
+        : (cleanSubjId == 'general' ? 'Solo study' : '$cleanSubjName · Study');
+    final mins = (presetMins != null && presetMins > 0)
+        ? presetMins
+        : state.pomodoroPresetMins;
+    _ticker?.cancel();
+    state = state.copyWith(
+      clearBoundTask: true,
+      clearBoundGoal: true,
+      hasTarget: true,
+      subjectId: cleanSubjId,
+      subjectName: cleanSubjName,
+      topicId: null,
+      topicTitle: cleanNote,
+      chapterName: '',
+      topicType: 'standalone',
+      mode: mode,
+      pomodoroPresetMins: mins,
+      remainingSeconds: mode == TimerMode.countUp ? 0 : mins * 60,
+      focusSecondsElapsed: 0,
+      breakSecondsElapsed: 0,
+      phase: TimerPhase.focusing,
+      sessionActive: startImmediately,
+      isRunning: false,
+      isAutoBreak: false,
+    );
+    if (startImmediately) startOrPause();
+  }
+
+  /// Unbinds current task or goal from the timer, reverting to general session
   void unbindTask() {
     state = state.copyWith(
       clearBoundTask: true,
+      clearBoundGoal: true,
       hasTarget: false,
       subjectId: 'general',
       subjectName: 'General Focus',
@@ -969,18 +1096,23 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
 
   Future<TimeLog?>? _finishInFlight;
 
-  Future<TimeLog?> finishSession(
-      {SessionOutcome outcome = SessionOutcome.inProgress}) {
+  Future<TimeLog?> finishSession({
+    SessionOutcome outcome = SessionOutcome.inProgress,
+    String? noteOverride,
+  }) {
     final pending = _finishInFlight;
     if (pending != null) return pending;
-    final future = _finishSessionOnce(outcome);
+    final future = _finishSessionOnce(outcome, noteOverride: noteOverride);
     _finishInFlight = future;
     return future.whenComplete(() {
       if (identical(_finishInFlight, future)) _finishInFlight = null;
     });
   }
 
-  Future<TimeLog?> _finishSessionOnce(SessionOutcome outcome) async {
+  Future<TimeLog?> _finishSessionOnce(
+    SessionOutcome outcome, {
+    String? noteOverride,
+  }) async {
     await prepareReview();
     if (state.focusSecondsElapsed == 0) return null;
     outcome = state.pendingOutcome ?? outcome;
@@ -992,13 +1124,16 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
         snapshot.subjectId != 'general';
     final effectiveSubjectId =
         hasExplicitSubject ? snapshot.subjectId : 'general';
-    final effectiveTopicTitle = differentWork
-        ? 'General Focus'
-        : snapshot.hasReviewableTarget && snapshot.topicTitle.isNotEmpty
-            ? snapshot.topicTitle
-            : (hasExplicitSubject
-                ? '${snapshot.subjectName} Focus'
-                : 'General Focus');
+    final cleanNote = noteOverride?.trim();
+    final effectiveTopicTitle = (cleanNote != null && cleanNote.isNotEmpty)
+        ? cleanNote
+        : differentWork
+            ? 'General Focus'
+            : snapshot.hasReviewableTarget && snapshot.topicTitle.isNotEmpty
+                ? snapshot.topicTitle
+                : (hasExplicitSubject
+                    ? '${snapshot.subjectName} Focus'
+                    : 'General Focus');
     _sessionLogId ??= 'focus_${DateTime.now().microsecondsSinceEpoch}';
     // Persist the stable ID and frozen duration before writing to SQLite, so a
     // retry after interruption replaces the same record instead of adding one.
@@ -1014,11 +1149,13 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     for (var index = 0; index < _focusSegments.length; index++) {
       final segment = _focusSegments[index];
       final boundTask = differentWork ? null : snapshot.boundTaskId;
+      final boundGoal = differentWork ? null : snapshot.boundGoalId;
       final draft = TimeLog(
         id: '${_sessionLogId}_$index',
         subjectId: effectiveSubjectId,
         topicId: differentWork ? null : snapshot.topicId,
         taskId: boundTask,
+        goalId: boundGoal,
         topicType: differentWork ? 'general' : snapshot.topicType,
         topicTitle: effectiveTopicTitle,
         chapterName: differentWork ? '' : snapshot.chapterName,
@@ -1029,8 +1166,11 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState>
     }
     var targetMissing = false;
     if (outcome == SessionOutcome.completed) {
+      final goalId = snapshot.boundGoalId;
       final taskId = snapshot.boundTaskId;
-      if (taskId != null && taskId.isNotEmpty) {
+      if (goalId != null && goalId.isNotEmpty) {
+        await _ref.read(studyGoalsProvider.notifier).clearGoal(goalId);
+      } else if (taskId != null && taskId.isNotEmpty) {
         final hub = await _ref.read(tasksHubProvider.future);
         final desk = _ref.read(dailyTasksProvider.notifier);
         await desk.loadFuture;

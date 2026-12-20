@@ -198,11 +198,62 @@ class EditionState {
   static const empty = EditionState();
 }
 
+/// MBBS academic stage / year options (strictly medical tracks).
+enum MbbsYear {
+  firstYear('first_year', '1st Year', '1st Yr'),
+  secondYear('second_year', '2nd Year', '2nd Yr'),
+  thirdYear('third_year', '3rd Year', '3rd Yr'),
+  finalYear('final_year', 'Final Year', 'Final Yr'),
+  intern('intern', 'Intern', 'Intern'),
+  postIntern('post_intern', 'Post-Intern', 'Post-Int');
+
+  final String id;
+  final String label;
+  final String tagLabel;
+  const MbbsYear(this.id, this.label, this.tagLabel);
+
+  static MbbsYear? tryParse(Object? raw) {
+    final s = raw?.toString().trim();
+    if (s == null || s.isEmpty) return null;
+    for (final y in values) {
+      if (y.id == s) return y;
+    }
+    return null;
+  }
+}
+
+/// Primary medical exam target options.
+enum TargetExam {
+  universityProfs('university_profs', 'University Profs'),
+  neetPg('neet_pg', 'NEET PG'),
+  iniCet('ini_cet', 'INI-CET'),
+  fmge('fmge', 'FMGE');
+
+  final String id;
+  final String label;
+  const TargetExam(this.id, this.label);
+
+  static TargetExam? tryParse(Object? raw) {
+    final s = raw?.toString().trim();
+    if (s == null || s.isEmpty) return null;
+    for (final e in values) {
+      if (e.id == s) return e;
+    }
+    return null;
+  }
+}
+
+/// Sentinel for clearing nullable fields in copyWith.
+const Object _unset = Object();
+
 /// Root app state
 class AppState {
   final bool onboardingDone;
   final String doctorName;
-  final String activeEdition;   // 'marrow_8' | 'marrow_6_5'
+  final String activeEdition;   // 'marrow_8' | 'marrow_6_5' | 'self_study'
+  final MbbsYear? mbbsYear;
+  final TargetExam? targetExam;
+  final String? targetExamDate; // optional ISO YYYY-MM-DD (exam countdown only)
   final ThemePref themePref;
   final String palettePresetId; // 'paper' | 'obsidian' | 'slate' | 'sepia'
   final String accentColorId;   // 'cobalt' | 'emerald' | 'amethyst' | 'amber' | 'coral'
@@ -226,6 +277,9 @@ class AppState {
     this.onboardingDone = false,
     this.doctorName = 'Dr',
     this.activeEdition = 'marrow_8',
+    this.mbbsYear,
+    this.targetExam,
+    this.targetExamDate,
     this.themePref = ThemePref.system,
     this.palettePresetId = 'paper',
     this.accentColorId = 'cobalt',
@@ -246,6 +300,13 @@ class AppState {
     this.editions = const {},
   });
 
+  /// Exact note displayed when Self-Study edition is chosen.
+  static const String selfStudyTrackingNote =
+      'Right now, Modulix only supports standard platform-based tracking. '
+      'Textbook & university QBank (HAQ) tracking will be available in future updates.';
+
+  bool get isSelfStudyEdition => activeEdition == 'self_study';
+
   String get publicDisplayName {
     final clean = doctorName.trim();
     if (clean.isEmpty || clean.toLowerCase() == 'doctor') {
@@ -262,6 +323,9 @@ class AppState {
     bool? onboardingDone,
     String? doctorName,
     String? activeEdition,
+    Object? mbbsYear = _unset,
+    Object? targetExam = _unset,
+    Object? targetExamDate = _unset,
     ThemePref? themePref,
     String? palettePresetId,
     String? accentColorId,
@@ -285,6 +349,15 @@ class AppState {
       onboardingDone: onboardingDone ?? this.onboardingDone,
       doctorName: doctorName ?? this.doctorName,
       activeEdition: activeEdition ?? this.activeEdition,
+      mbbsYear: identical(mbbsYear, _unset)
+          ? this.mbbsYear
+          : mbbsYear as MbbsYear?,
+      targetExam: identical(targetExam, _unset)
+          ? this.targetExam
+          : targetExam as TargetExam?,
+      targetExamDate: identical(targetExamDate, _unset)
+          ? this.targetExamDate
+          : targetExamDate as String?,
       themePref: themePref ?? this.themePref,
       palettePresetId: palettePresetId ?? this.palettePresetId,
       accentColorId: accentColorId ?? this.accentColorId,
@@ -328,6 +401,10 @@ class AppState {
         'onboardingDone': onboardingDone,
         'doctorName': doctorName,
         'activeEdition': activeEdition,
+        if (mbbsYear != null) 'mbbsYear': mbbsYear!.id,
+        if (targetExam != null) 'targetExam': targetExam!.id,
+        if (targetExamDate != null && targetExamDate!.isNotEmpty)
+          'targetExamDate': targetExamDate,
         'themePref': themePref.name,
         'palettePresetId': palettePresetId,
         'accentColorId': accentColorId,
@@ -352,6 +429,9 @@ class AppState {
         onboardingDone: _parseBool(json['onboardingDone'], false),
         doctorName: json['doctorName']?.toString() ?? 'Dr',
         activeEdition: json['activeEdition']?.toString() ?? 'marrow_8',
+        mbbsYear: MbbsYear.tryParse(json['mbbsYear']),
+        targetExam: TargetExam.tryParse(json['targetExam']),
+        targetExamDate: _parseNullableIsoDate(json['targetExamDate']),
         themePref: ThemePref.values.firstWhere(
           (e) => e.name == json['themePref']?.toString(),
           orElse: () => ThemePref.system,
@@ -388,6 +468,17 @@ class AppState {
             ) ??
             {},
       );
+
+  static String? _parseNullableIsoDate(Object? raw) {
+    final s = raw?.toString().trim();
+    if (s == null || s.isEmpty) return null;
+    final parsed = DateTime.tryParse(s);
+    if (parsed == null) return null;
+    final y = parsed.year.toString().padLeft(4, '0');
+    final m = parsed.month.toString().padLeft(2, '0');
+    final d = parsed.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
 
   static const empty = AppState();
 }

@@ -28,6 +28,7 @@ import 'screens/settings/settings_screen.dart';
 import 'screens/settings/profile_edit_screen.dart';
 import 'screens/settings/account_settings_screen.dart';
 import 'screens/settings/theme_studio_screen.dart';
+import 'screens/settings/study_style_studio_screen.dart';
 import 'screens/settings/about_screen.dart';
 import 'screens/settings/app_guide_screen.dart';
 import 'screens/settings/data_privacy_screen.dart';
@@ -302,6 +303,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
                       state: state,
                       child: const ThemeStudioScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: 'study-style',
+                    pageBuilder: (context, state) => _buildSlideHorizontalTransitionPage(
+                      state: state,
+                      child: const StudyStyleStudioScreen(),
                     ),
                   ),
                   GoRoute(

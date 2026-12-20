@@ -11,7 +11,7 @@ import '../../widgets/analytics/community_names_strip.dart';
 import '../../widgets/analytics/personal_standing_dock.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/profile/profile_customization.dart';
-import '../../widgets/rank_badge.dart';
+import '../../widgets/year_tag.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../services/sync_service.dart';
@@ -19,8 +19,8 @@ import '../../services/study_presence_service.dart';
 import '../auth/auth_screen.dart';
 
 /// Modulix Focus Leaderboard Screen.
-/// Displays Top 20 standings across Daily, Weekly, Monthly, and Yearly scales,
-/// 10-tier career level progress, and personal standings with zero tags.
+/// Displays Top 20 standings across Daily, Weekly, Monthly, and All-time scales,
+/// with each member's selected MBBS year tag and personal standing dock.
 class LeaderboardScreen extends ConsumerStatefulWidget {
   const LeaderboardScreen({super.key});
 
@@ -474,7 +474,7 @@ class _ResetReminderBanner extends StatelessWidget {
         icon = Icons.calendar_month_rounded;
         break;
       case LeaderboardScale.yearly:
-        countdownText = 'Global career standings use all-time study totals';
+        countdownText = 'All-time standings use cumulative verified focus totals';
         icon = Icons.timer_outlined;
         break;
     }
@@ -611,9 +611,11 @@ class _LeaderboardRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
 
-          // Level Micro-Badge
-          RankBadge(level: entry.level, showTitle: false, fontSize: 10),
-          const SizedBox(width: 10),
+          // Selected MBBS Year Tag
+          if (entry.mbbsYear != null) ...[
+            YearTag(year: entry.mbbsYear, fontSize: 10),
+            const SizedBox(width: 8),
+          ],
 
           // Verified Duration Capsule
           Container(

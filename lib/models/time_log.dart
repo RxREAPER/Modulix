@@ -3,6 +3,7 @@ class TimeLog {
   final String subjectId;
   final String? topicId;
   final String? taskId;
+  final String? goalId;
   final String? projectId;
   final String topicType; // 'video' | 'qbank' | 'notes' | 'standalone'
   final String topicTitle;
@@ -15,6 +16,7 @@ class TimeLog {
     required this.subjectId,
     this.topicId,
     this.taskId,
+    this.goalId,
     this.projectId,
     required this.topicType,
     required this.topicTitle,
@@ -28,6 +30,7 @@ class TimeLog {
         'subjectId': subjectId,
         'topicId': topicId,
         if (taskId != null && taskId!.isNotEmpty) 'taskId': taskId,
+        if (goalId != null && goalId!.isNotEmpty) 'goalId': goalId,
         'projectId': projectId,
         'topicType': topicType,
         'topicTitle': topicTitle,
@@ -41,6 +44,7 @@ class TimeLog {
         subjectId: json['subjectId']?.toString() ?? '',
         topicId: json['topicId']?.toString(),
         taskId: _nonEmptyString(json['taskId']),
+        goalId: _nonEmptyString(json['goalId']),
         projectId: json['projectId']?.toString(),
         topicType: json['topicType']?.toString() ?? 'standalone',
         topicTitle: json['topicTitle']?.toString() ?? '',

@@ -375,7 +375,7 @@ void main() {
 
       final updatedState = container.read(leaderboardProvider);
       expect(updatedState.userDailyStanding.totalSeconds, equals(3600));
-      expect(updatedState.userDailyStanding.level, equals(UserLevel.intern));
+      expect(updatedState.userDailyStanding.mbbsYear, isNull);
     });
 
     test('LeaderboardEntry formats duration correctly and tracks current user', () {
@@ -385,7 +385,6 @@ void main() {
         totalSeconds: 7200,
         rank: 1,
         isCurrentUser: true,
-        level: UserLevel.juniorResident,
       );
 
       expect(entry.isCurrentUser, isTrue);

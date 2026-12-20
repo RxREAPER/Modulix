@@ -974,7 +974,7 @@ The following original works are protected under copyright and owned exclusively
 
 (b) USER INTERFACE DESIGN — All original screen layouts, component designs, navigation architectures, visual hierarchies, animation sequences, interaction patterns, icon artwork, and colour systems designed for and unique to Modulix
 
-(c) ALGORITHMS & SYSTEMS — The focus session engine, Pomodoro-variant timer logic, medical career progression tier algorithm, leaderboard ranking and rollover system, streak computation engine, offline-first synchronisation protocol with dead-letter queue, and all other proprietary computational methods
+(c) ALGORITHMS & SYSTEMS — The focus session engine, Pomodoro-variant timer logic, leaderboard ranking and rollover system, streak computation engine, offline-first synchronisation protocol with dead-letter queue, and all other proprietary computational methods
 
 (d) WRITTEN CONTENT — All in-app copy, instructional text, tooltip content, error messages, onboarding flow language, and documentation authored for Modulix
 

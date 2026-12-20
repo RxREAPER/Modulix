@@ -142,15 +142,45 @@ class AppStateNotifier extends AsyncNotifier<AppState> {
     required String doctorName,
     required String avatarColorId,
     required String avatarIconId,
+    bool updateAcademicProfile = false,
+    MbbsYear? mbbsYear,
+    TargetExam? targetExam,
+    String? targetExamDate,
   }) async {
     final cleanName = doctorName.trim().isEmpty ? 'Doctor' : doctorName.trim();
-    await _update((s) => s.copyWith(
-          doctorName: cleanName,
-          avatarColorId: avatarColorId,
-          avatarIconId: avatarIconId,
-        ));
+    final cleanDate = (targetExamDate != null && targetExamDate.trim().isNotEmpty)
+        ? targetExamDate.trim()
+        : null;
+    await _update((s) => updateAcademicProfile
+        ? s.copyWith(
+            doctorName: cleanName,
+            avatarColorId: avatarColorId,
+            avatarIconId: avatarIconId,
+            mbbsYear: mbbsYear,
+            targetExam: targetExam,
+            targetExamDate: cleanDate,
+          )
+        : s.copyWith(
+            doctorName: cleanName,
+            avatarColorId: avatarColorId,
+            avatarIconId: avatarIconId,
+          ));
     CrashReportingService.instance.setDoctorName(cleanName);
   }
+
+  Future<void> setMbbsProfile({
+    required MbbsYear? mbbsYear,
+    required TargetExam? targetExam,
+    String? targetExamDate,
+  }) =>
+      _update((s) => s.copyWith(
+            mbbsYear: mbbsYear,
+            targetExam: targetExam,
+            targetExamDate:
+                (targetExamDate != null && targetExamDate.trim().isNotEmpty)
+                    ? targetExamDate.trim()
+                    : null,
+          ));
 
   // Day start hour
   Future<void> setDayStartHour(int hour) =>

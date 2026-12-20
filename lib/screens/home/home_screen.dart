@@ -3,13 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/personalization_profile.dart';
 import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
+import '../../providers/personalization_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/focus_timer_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/study_desk_clock.dart';
+import '../../widgets/home/home_adaptive_suggestion_banner.dart';
+import '../../widgets/home/home_focus_stage_module.dart';
+import '../../widgets/home/home_study_goal_module.dart';
+import '../../widgets/home/home_syllabus_pulse_module.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
 import '../../widgets/animations/apple_pressable.dart';
@@ -63,6 +69,46 @@ class HomeScreen extends ConsumerWidget {
       data: (state) {
         final doctorName =
             state.doctorName.isNotEmpty ? state.doctorName : 'Doctor';
+        final layout = ref.watch(experienceLayoutProvider);
+
+        Widget buildModule(HomeModuleId id) => switch (id) {
+              HomeModuleId.deskClock => Padding(
+                  key: const ValueKey('home_desk_clock'),
+                  padding: const EdgeInsets.only(top: 18),
+                  child: RepaintBoundary(
+                    child: StudyDeskClock(doctorName: doctorName),
+                  ),
+                ),
+              HomeModuleId.focusStage => Padding(
+                  key: const ValueKey('home_focus_stage'),
+                  padding: const EdgeInsets.only(top: 18),
+                  child: RepaintBoundary(
+                    child: HomeFocusStageModule(
+                      compact: layout.style != StudyStyle.focusGoal,
+                    ),
+                  ),
+                ),
+              HomeModuleId.studyGoal => const Padding(
+                  key: ValueKey('home_study_goal'),
+                  padding: EdgeInsets.only(top: 16),
+                  child: RepaintBoundary(child: HomeStudyGoalModule()),
+                ),
+              HomeModuleId.todayAgenda => const Padding(
+                  key: ValueKey('home_today_agenda'),
+                  padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
+                  child: RepaintBoundary(child: HomeTasksCard()),
+                ),
+              HomeModuleId.projects => const Padding(
+                  key: ValueKey('home_projects'),
+                  padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
+                  child: RepaintBoundary(child: HomeProjectsCard()),
+                ),
+              HomeModuleId.syllabusPulse => const Padding(
+                  key: ValueKey('home_syllabus_pulse'),
+                  padding: EdgeInsets.only(top: 16),
+                  child: RepaintBoundary(child: HomeSyllabusPulseModule()),
+                ),
+            };
 
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -161,24 +207,16 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      // ② Standout Unified Hero Clock Card (with generous breathing room for the gradient)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 18),
-                        child: RepaintBoundary(
-                            child: StudyDeskClock(doctorName: doctorName)),
-                      ),
+                      // ② Adaptive suggestion banner (only shown when high-confidence)
+                      if (layout.showAdaptiveSuggestion)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 16),
+                          child: HomeAdaptiveSuggestionBanner(),
+                        ),
 
-                      // ③ Today Section
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
-                        child: RepaintBoundary(child: HomeTasksCard()),
-                      ),
-
-                      // ④ Study Projects Section
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
-                        child: RepaintBoundary(child: HomeProjectsCard()),
-                      ),
+                      // ③ Style-curated Home modules (order & emphasis adapt smoothly)
+                      for (final moduleId in layout.moduleOrder)
+                        buildModule(moduleId),
                     ],
                   ),
                 ),

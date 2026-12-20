@@ -10,10 +10,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/time_log.dart';
+import '../models/study_goal.dart';
 
 const String _kDbName = 'modulix.db';
 const String _kLegacyDbName = 'flowmd.db';
-const int _kDbVersion = 8;
+const int _kDbVersion = 10;
 const String _kLegacyTimeLogsKey = 'flowmd_time_logs_v1';
 const String _kMetaLegacyMigrated = 'migrated_legacy_time_logs';
 
@@ -26,6 +27,8 @@ class DatabaseService {
   Future<Database> Function()? _testInitializer;
   Database? _taskIdCheckedDb;
   bool _hasTaskIdCol = true;
+  Database? _goalIdCheckedDb;
+  bool _hasGoalIdCol = true;
 
   DatabaseService._();
 
@@ -53,6 +56,8 @@ class DatabaseService {
     _db = testDb;
     _taskIdCheckedDb = null;
     _hasTaskIdCol = true;
+    _goalIdCheckedDb = null;
+    _hasGoalIdCol = true;
   }
 
   @visibleForTesting
@@ -60,6 +65,8 @@ class DatabaseService {
     _testInitializer = initializer;
     _taskIdCheckedDb = null;
     _hasTaskIdCol = true;
+    _goalIdCheckedDb = null;
+    _hasGoalIdCol = true;
   }
 
   Future<Database> _initDb([String? overridePath]) async {
@@ -122,6 +129,7 @@ class DatabaseService {
             subject_id TEXT NOT NULL,
             topic_id TEXT,
             task_id TEXT,
+            goal_id TEXT,
             project_id TEXT,
             topic_type TEXT NOT NULL,
             topic_title TEXT NOT NULL,
@@ -147,10 +155,14 @@ class DatabaseService {
         await _createTasksTables(db);
         await _createOutboxTable(db);
         await _createTaskSyncTracking(db);
+        await _createStudyGoalsTableAndTriggers(db);
+        await _createPersonalizationTables(db);
         await db.execute(
             'CREATE INDEX idx_time_logs_project_timestamp ON time_logs(project_id, timestamp)');
         await db.execute(
             'CREATE INDEX IF NOT EXISTS idx_time_logs_task_timestamp ON time_logs(task_id, timestamp)');
+        await db.execute(
+            'CREATE INDEX IF NOT EXISTS idx_time_logs_goal_timestamp ON time_logs(goal_id, timestamp)');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 6) {
@@ -212,6 +224,19 @@ class DatabaseService {
                 'CREATE INDEX IF NOT EXISTS idx_time_logs_task_timestamp ON time_logs(task_id, timestamp)');
           } catch (_) {}
         }
+        if (oldVersion < 9) {
+          await _createStudyGoalsTableAndTriggers(db);
+          try {
+            await db.execute('ALTER TABLE time_logs ADD COLUMN goal_id TEXT');
+          } catch (_) {}
+          try {
+            await db.execute(
+                'CREATE INDEX IF NOT EXISTS idx_time_logs_goal_timestamp ON time_logs(goal_id, timestamp)');
+          } catch (_) {}
+        }
+        if (oldVersion < 10) {
+          await _createPersonalizationTables(db);
+        }
       },
     );
 
@@ -223,6 +248,126 @@ class DatabaseService {
         "UPDATE sync_outbox SET status = 'pending' WHERE status = 'in_flight'");
 
     return db;
+  }
+
+  static Future<void> _createPersonalizationTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS personalization_state (
+        id TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        dirty INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS personalization_snapshot (
+        id TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        computed_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<({Map<String, dynamic> payload, bool dirty, DateTime updatedAt})?>
+      loadPersonalizationState() async {
+    final db = await database;
+    final rows = await db.query(
+      'personalization_state',
+      where: 'id = ?',
+      whereArgs: ['local'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(rows.first['payload_json']?.toString() ?? '{}');
+      if (decoded is! Map) return null;
+      return (
+        payload: Map<String, dynamic>.from(decoded),
+        dirty: rows.first['dirty'] == 1,
+        updatedAt: DateTime.tryParse(rows.first['updated_at']?.toString() ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> savePersonalizationState({
+    required Map<String, dynamic> payload,
+    required DateTime updatedAt,
+    required bool dirty,
+  }) async {
+    final db = await database;
+    await db.insert(
+      'personalization_state',
+      {
+        'id': 'local',
+        'payload_json': jsonEncode(payload),
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'dirty': dirty ? 1 : 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, dynamic>?> loadPersonalizationSnapshot() async {
+    final db = await database;
+    final rows = await db.query(
+      'personalization_snapshot',
+      where: 'id = ?',
+      whereArgs: ['local'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(rows.first['payload_json']?.toString() ?? '{}');
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> savePersonalizationSnapshot({
+    required Map<String, dynamic> payload,
+    required DateTime computedAt,
+  }) async {
+    final db = await database;
+    await db.insert(
+      'personalization_snapshot',
+      {
+        'id': 'local',
+        'payload_json': jsonEncode(payload),
+        'computed_at': computedAt.toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  static Future<void> _createStudyGoalsTableAndTriggers(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS study_goals (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        subject_id TEXT,
+        target_minutes INTEGER,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_study_goals_active ON study_goals(is_active, updated_at DESC)');
+    for (final operation in ['INSERT', 'UPDATE', 'DELETE']) {
+      final row = operation == 'DELETE' ? 'OLD' : 'NEW';
+      final deleted = operation == 'DELETE' ? 1 : 0;
+      await db.execute('''CREATE TRIGGER IF NOT EXISTS track_study_goals_${operation.toLowerCase()}
+        AFTER $operation ON study_goals
+        WHEN NOT EXISTS (SELECT 1 FROM metadata WHERE key = 'task_sync_applying' AND value = '1')
+        BEGIN
+          INSERT INTO task_sync_dirty(kind,id,deleted,revision) VALUES('goal', $row.id, $deleted, 1)
+          ON CONFLICT(kind,id) DO UPDATE SET deleted=$deleted, revision=revision+1;
+        END''');
+    }
   }
 
   /// Creates the Tasks Hub tables (task_items + task_projects).
@@ -373,12 +518,29 @@ class DatabaseService {
     return _hasTaskIdCol;
   }
 
-  Map<String, dynamic> _logToMap(TimeLog log, {bool includeTaskId = true}) {
+  Future<bool> _supportsGoalId(Database db) async {
+    if (identical(_goalIdCheckedDb, db)) return _hasGoalIdCol;
+    try {
+      final info = await db.rawQuery('PRAGMA table_info(time_logs)');
+      _hasGoalIdCol = info.any((col) => col['name']?.toString() == 'goal_id');
+    } catch (_) {
+      _hasGoalIdCol = false;
+    }
+    _goalIdCheckedDb = db;
+    return _hasGoalIdCol;
+  }
+
+  Map<String, dynamic> _logToMap(
+    TimeLog log, {
+    bool includeTaskId = true,
+    bool includeGoalId = true,
+  }) {
     return {
       'id': log.id,
       'subject_id': log.subjectId,
       'topic_id': log.topicId,
       if (includeTaskId) 'task_id': log.taskId,
+      if (includeGoalId) 'goal_id': log.goalId,
       'project_id': log.projectId,
       'topic_type': log.topicType,
       'topic_title': log.topicTitle,
@@ -390,11 +552,13 @@ class DatabaseService {
 
   TimeLog _mapToLog(Map<String, dynamic> map) {
     final rawTaskId = map['task_id']?.toString().trim();
+    final rawGoalId = map['goal_id']?.toString().trim();
     return TimeLog(
       id: map['id']?.toString() ?? '',
       subjectId: map['subject_id']?.toString() ?? '',
       topicId: map['topic_id']?.toString(),
       taskId: (rawTaskId == null || rawTaskId.isEmpty) ? null : rawTaskId,
+      goalId: (rawGoalId == null || rawGoalId.isEmpty) ? null : rawGoalId,
       projectId: map['project_id']?.toString(),
       topicType: map['topic_type']?.toString() ?? 'standalone',
       topicTitle: map['topic_title']?.toString() ?? '',
@@ -410,9 +574,10 @@ class DatabaseService {
   Future<void> insertTimeLog(TimeLog log) async {
     final db = await database;
     final hasTaskId = await _supportsTaskId(db);
+    final hasGoalId = await _supportsGoalId(db);
     await db.insert(
       'time_logs',
-      _logToMap(log, includeTaskId: hasTaskId),
+      _logToMap(log, includeTaskId: hasTaskId, includeGoalId: hasGoalId),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
@@ -423,18 +588,29 @@ class DatabaseService {
   Future<void> insertLocalTimeLog(TimeLog log) async {
     final db = await database;
     final hasTaskId = await _supportsTaskId(db);
-    await db.transaction(
-        (txn) => _writeLocalTimeLog(txn, log, includeTaskId: hasTaskId));
+    final hasGoalId = await _supportsGoalId(db);
+    await db.transaction((txn) => _writeLocalTimeLog(
+          txn,
+          log,
+          includeTaskId: hasTaskId,
+          includeGoalId: hasGoalId,
+        ));
   }
 
-  Future<void> _writeLocalTimeLog(DatabaseExecutor txn, TimeLog log,
-      {bool includeTaskId = true}) async {
+  Future<void> _writeLocalTimeLog(
+    DatabaseExecutor txn,
+    TimeLog log, {
+    bool includeTaskId = true,
+    bool includeGoalId = true,
+  }) async {
     final now = DateTime.now();
     final mutationId = 'focus_log_${log.id}';
     final payload = <String, dynamic>{
       'id': log.id,
       'subject_id': log.subjectId,
       'topic_id': log.topicId,
+      if (log.taskId != null && log.taskId!.isNotEmpty) 'task_id': log.taskId,
+      if (log.goalId != null && log.goalId!.isNotEmpty) 'goal_id': log.goalId,
       if (const bool.fromEnvironment('PROJECT_FOCUS_CLOUD_ENABLED'))
         'project_id': log.projectId,
       'topic_type': log.topicType,
@@ -443,7 +619,9 @@ class DatabaseService {
       'duration_secs': log.durationSecs,
       'timestamp': log.timestamp.millisecondsSinceEpoch,
     };
-    await txn.insert('time_logs', _logToMap(log, includeTaskId: includeTaskId),
+    await txn.insert(
+        'time_logs',
+        _logToMap(log, includeTaskId: includeTaskId, includeGoalId: includeGoalId),
         conflictAlgorithm: ConflictAlgorithm.replace);
     await txn.insert(
         'sync_outbox',
@@ -467,13 +645,19 @@ class DatabaseService {
   Future<void> replaceLocalTimeLogsFromBackup(List<TimeLog> logs) async {
     final db = await database;
     final hasTaskId = await _supportsTaskId(db);
+    final hasGoalId = await _supportsGoalId(db);
     await db.transaction((txn) async {
       await txn.delete('time_logs');
       await txn.delete('sync_outbox',
           where: 'table_name = ? AND operation = ?',
           whereArgs: ['time_logs', 'UPSERT']);
       for (final log in logs) {
-        await _writeLocalTimeLog(txn, log, includeTaskId: hasTaskId);
+        await _writeLocalTimeLog(
+          txn,
+          log,
+          includeTaskId: hasTaskId,
+          includeGoalId: hasGoalId,
+        );
       }
     });
   }
@@ -483,15 +667,61 @@ class DatabaseService {
     if (logs.isEmpty) return;
     final db = await database;
     final hasTaskId = await _supportsTaskId(db);
+    final hasGoalId = await _supportsGoalId(db);
     final batch = db.batch();
     for (final log in logs) {
       batch.insert(
         'time_logs',
-        _logToMap(log, includeTaskId: hasTaskId),
+        _logToMap(log, includeTaskId: hasTaskId, includeGoalId: hasGoalId),
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
     await batch.commit(noResult: true);
+  }
+
+  // ── Temporary Study Goals CRUD ──────────────────────────────────────────────
+
+  Future<List<StudyGoal>> getStudyGoals({bool activeOnly = false}) async {
+    final db = await database;
+    final rows = await db.query(
+      'study_goals',
+      where: activeOnly ? 'is_active = 1' : null,
+      orderBy: 'is_active DESC, updated_at DESC',
+    );
+    return rows.map(StudyGoal.fromDbMap).toList();
+  }
+
+  Future<void> upsertStudyGoal(StudyGoal goal) async {
+    final db = await database;
+    await db.insert(
+      'study_goals',
+      goal.toDbMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteStudyGoal(String id) async {
+    final db = await database;
+    await db.delete('study_goals', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Map<String, int>> getGoalFocusSeconds(DateTime now) async {
+    final db = await database;
+    if (!await _supportsGoalId(db)) return const {};
+    final rows = await db.rawQuery('''
+      SELECT goal_id, SUM(duration_secs) AS seconds
+      FROM time_logs
+      WHERE goal_id IS NOT NULL
+        AND goal_id != ''
+        AND duration_secs > 0
+        AND timestamp <= ?
+      GROUP BY goal_id
+    ''', [now.millisecondsSinceEpoch]);
+    return {
+      for (final row in rows)
+        if ((row['goal_id']?.toString() ?? '').isNotEmpty)
+          row['goal_id'].toString(): (row['seconds'] as num?)?.toInt() ?? 0,
+    };
   }
 
   /// Single SQL aggregate of recorded focus seconds & session counts per project.

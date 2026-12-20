@@ -1322,7 +1322,9 @@ class _FocusLeaderboardSpecialBox extends StatelessWidget {
                         style: AppTypography.sectionHeading()),
                     const SizedBox(height: 4),
                     Text(
-                        '${dailyStanding.formattedDuration} today · ${dailyStanding.level.shortCode}',
+                        dailyStanding.mbbsYear != null
+                            ? '${dailyStanding.formattedDuration} today · ${dailyStanding.mbbsYear!.tagLabel}'
+                            : '${dailyStanding.formattedDuration} today',
                         style: TextStyle(color: AppTheme.mutedText)),
                   ])),
             ]),

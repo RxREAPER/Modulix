@@ -23,6 +23,26 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
   do not rely on old session IDs or assume an agent is still running.
 - Do not put credentials, personal data, or private backup contents in this file.
 
+## Current personalization & leaderboard work — 2026-12-20
+
+CKPT-255..257 shipped MBBS academic context (`MbbsYear`, `TargetExam`, optional
+`targetExamDate`), `Self-Study` edition notice, complete removal of leaderboard
+level tags (`RankBadge`/`UserLevel`) replaced by `YearTag`, temporary no-end-date
+`StudyGoal`s + zero-friction Solo Study (`Just study`, SQLite v9, no activity
+microanalytics), and the backend-backed Adaptive Study Style Engine (`StudyStyleStudioScreen`,
+dynamic `HomeScreen` composition, SQLite v10, Supabase migrations
+`20261220090511`, `20261220090858`, and `20261220091257`).
+
+- **Left untouched:** Uncommitted onboarding WIP files (`lib/screens/onboarding/*`,
+  `docs/WORKING_CONTEXT.md`, `docs/features/app-shell.md`, `test/widget_test.dart`,
+  `assets/images/catalogue-*.webp`). `lib/screens/timer/focus_timer_screen.dart`
+  is left unstaged because it contains both the onboarding `preview` WIP diff and
+  the two Phase 2 hooks (`noteOverride` + `selectGoalTarget`).
+- **Open / Pending:** Physical Oppo debug APK build & verification (`v8 → v9 → v10`
+  upgrade, `YearTag` on Leaderboard, `StudyStyleStudioScreen`, and `Just study`
+  flow) once device is connected; light-theme Progress inspection; next phase is
+  the architecture/data-model spec and new onboarding setup flow.
+
 ## Current onboarding work — 2026-12-14
 
 CKPT-254 replaces the five-slide flow with a study desk, an opening atlas

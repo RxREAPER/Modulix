@@ -1,50 +1,64 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:modulix/models/app_state.dart';
 import 'package:modulix/models/user_rank.dart';
 import 'package:modulix/services/metrics_service.dart';
+import 'package:modulix/widgets/year_tag.dart';
 
 void main() {
-  group('UserLevel Progression Hierarchy', () {
-    test('Correct level mapped from cumulative hours', () {
-      expect(UserLevel.fromSeconds(0), UserLevel.intern);
-      expect(UserLevel.fromSeconds(24 * 3600), UserLevel.intern);
-      expect(UserLevel.fromSeconds(25 * 3600), UserLevel.houseOfficer);
-      expect(UserLevel.fromSeconds(75 * 3600), UserLevel.juniorResident);
-      expect(UserLevel.fromSeconds(150 * 3600), UserLevel.seniorResident);
-      expect(UserLevel.fromSeconds(300 * 3600), UserLevel.registrar);
-      expect(UserLevel.fromSeconds(500 * 3600), UserLevel.fellow);
-      expect(UserLevel.fromSeconds(750 * 3600), UserLevel.specialist);
-      expect(UserLevel.fromSeconds(1000 * 3600), UserLevel.consultant);
-      expect(UserLevel.fromSeconds(1500 * 3600), UserLevel.assocProfessor);
-      expect(UserLevel.fromSeconds(2500 * 3600), UserLevel.professor);
-      expect(UserLevel.fromSeconds(4000 * 3600), UserLevel.professor);
+  group('MBBS Year & Target Exam enums', () {
+    test('MbbsYear has 6 stages without 3rd year split and parses defensively', () {
+      expect(MbbsYear.values.map((y) => y.label).toList(), [
+        '1st Year',
+        '2nd Year',
+        '3rd Year',
+        'Final Year',
+        'Intern',
+        'Post-Intern',
+      ]);
+      expect(MbbsYear.tryParse('third_year'), MbbsYear.thirdYear);
+      expect(MbbsYear.tryParse('third_year_p1'), isNull);
+      expect(MbbsYear.tryParse(''), isNull);
+      expect(MbbsYear.tryParse(null), isNull);
+      expect(MbbsYear.tryParse(42), isNull);
     });
 
-    test('Progress to next level calculated accurately', () {
-      // Junior Resident is 75h to 150h (span of 75h).
-      // At 75h, progress is 0.0.
-      expect(UserLevel.juniorResident.progressToNext(75 * 3600), 0.0);
-      // At 112.5h (halfway), progress is 0.5.
-      expect(
-        UserLevel.juniorResident.progressToNext((75 + 37.5).toInt() * 3600),
-        closeTo(0.5, 0.01),
+    test('TargetExam omits NExT and parses defensively', () {
+      expect(TargetExam.values.map((e) => e.label).toList(), [
+        'University Profs',
+        'NEET PG',
+        'INI-CET',
+        'FMGE',
+      ]);
+      expect(TargetExam.tryParse('neet_pg'), TargetExam.neetPg);
+      expect(TargetExam.tryParse('next'), isNull);
+      expect(TargetExam.tryParse(null), isNull);
+    });
+
+    test('AppState serializes and clears nullable MBBS profile fields', () {
+      final initial = AppState.empty.copyWith(
+        mbbsYear: MbbsYear.finalYear,
+        targetExam: TargetExam.neetPg,
+        targetExamDate: '2027-05-15',
       );
-      // At 150h, progress is 1.0.
-      expect(UserLevel.juniorResident.progressToNext(150 * 3600), 1.0);
-    });
+      final roundTrip = AppState.fromJson(initial.toJson());
+      expect(roundTrip.mbbsYear, MbbsYear.finalYear);
+      expect(roundTrip.targetExam, TargetExam.neetPg);
+      expect(roundTrip.targetExamDate, '2027-05-15');
 
-    test('Professor is terminal level with progress 1.0', () {
-      expect(UserLevel.professor.nextLevel, isNull);
-      expect(UserLevel.professor.progressToNext(3000 * 3600), 1.0);
-      expect(UserLevel.professor.secondsRemainingToNext(3000 * 3600), 0);
+      final cleared = roundTrip.copyWith(
+        mbbsYear: null,
+        targetExam: null,
+        targetExamDate: null,
+      );
+      expect(cleared.mbbsYear, isNull);
+      expect(cleared.targetExam, isNull);
+      expect(cleared.targetExamDate, isNull);
     });
+  });
 
-    test('Level shortCode formatted as Level X', () {
-      expect(UserLevel.intern.shortCode, 'Level 1');
-      expect(UserLevel.houseOfficer.shortCode, 'Level 2');
-      expect(UserLevel.professor.shortCode, 'Level 10');
-    });
-
-    test('LeaderboardScale contains Daily, Weekly, Monthly, and Yearly', () {
+  group('LeaderboardEntry & Scale deserialization', () {
+    test('LeaderboardScale contains Daily, Weekly, Monthly, and All time', () {
       expect(LeaderboardScale.values, [
         LeaderboardScale.daily,
         LeaderboardScale.weekly,
@@ -56,10 +70,8 @@ void main() {
       expect(LeaderboardScale.monthly.label, 'Monthly');
       expect(LeaderboardScale.yearly.label, 'All time');
     });
-  });
 
-  group('LeaderboardEntry deserialization', () {
-    test('Defensive json parsing handles fallback fields', () {
+    test('Defensive json parsing handles fallback fields and mbbs_year', () {
       final json = {
         'id': 'user-123',
         'display_name': 'Dr. Alistair',
@@ -67,6 +79,7 @@ void main() {
         'rank': 4,
         'avatar_color_id': 'amber',
         'avatar_icon_id': 'stethoscope',
+        'mbbs_year': 'third_year',
       };
 
       final entry = LeaderboardEntry.fromJson(json, currentUserId: 'user-123');
@@ -76,40 +89,71 @@ void main() {
       expect(entry.rank, 4);
       expect(entry.isCurrentUser, isTrue);
       expect(entry.formattedDuration, '5h 0m');
-      expect(entry.level, UserLevel.intern);
+      expect(entry.mbbsYear, MbbsYear.thirdYear);
+    });
+
+    test('fromTuple supports legacy 6-element and new 7-element tuples with year at index 6', () {
+      final legacy = LeaderboardEntry.fromTuple(
+        const ['u1', 'Dr. Legacy', 3600, 'indigo', 'letter', 90000],
+        rank: 1,
+      );
+      expect(legacy.mbbsYear, isNull);
+      expect(legacy.totalSeconds, 3600);
+
+      final withYear = LeaderboardEntry.fromTuple(
+        const ['u2', 'Dr. Final', 7200, 'emerald', 'letter', 120000, 'final_year'],
+        currentUserId: 'u2',
+        rank: 2,
+      );
+      expect(withYear.mbbsYear, MbbsYear.finalYear);
+      expect(withYear.isCurrentUser, isTrue);
+      expect(withYear.formattedDuration, '2h 0m');
+    });
+  });
+
+  group('YearTag widget', () {
+    testWidgets('renders tag label when year is set and nothing when null', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                YearTag(year: MbbsYear.thirdYear),
+                YearTag(year: null),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('3rd Yr'), findsOneWidget);
+      expect(find.text('Unset'), findsNothing);
     });
   });
 
   group('MetricsService 5 AM Study Period Rollovers', () {
     test('Day boundary: 03:00 AM belongs to previous day, 05:01 AM belongs to today', () {
-      // 2026-10-26 is Monday
-      final earlyMorning = DateTime(2026, 10, 26, 3, 0); // 3:00 AM Monday
-      final pastCutoff = DateTime(2026, 10, 26, 5, 1); // 5:01 AM Monday
+      final earlyMorning = DateTime(2026, 10, 26, 3, 0);
+      final pastCutoff = DateTime(2026, 10, 26, 5, 1);
 
       expect(MetricsService.todayKey(5, earlyMorning), '2026-10-25');
       expect(MetricsService.todayKey(5, pastCutoff), '2026-10-26');
-
       expect(MetricsService.studyDayStart(5, earlyMorning), DateTime(2026, 10, 25, 5, 0));
       expect(MetricsService.studyDayStart(5, pastCutoff), DateTime(2026, 10, 26, 5, 0));
     });
 
     test('Week boundary: Monday 03:00 AM belongs to previous week, 05:01 AM starts new week', () {
-      final earlyMonday = DateTime(2026, 10, 26, 3, 0); // 3:00 AM Monday
-      final newWeekMonday = DateTime(2026, 10, 26, 5, 1); // 5:01 AM Monday
+      final earlyMonday = DateTime(2026, 10, 26, 3, 0);
+      final newWeekMonday = DateTime(2026, 10, 26, 5, 1);
 
-      // At 3 AM Monday, the week start is Monday of the PREVIOUS week (Oct 19) at 5 AM
       expect(MetricsService.studyWeekStart(5, earlyMonday), DateTime(2026, 10, 19, 5, 0));
-      // At 5:01 AM Monday, the week start is TODAY Monday (Oct 26) at 5 AM
       expect(MetricsService.studyWeekStart(5, newWeekMonday), DateTime(2026, 10, 26, 5, 0));
     });
 
     test('Month boundary: 1st of month 03:00 AM belongs to previous month, 05:01 AM starts new month', () {
-      final earlyFirstOfMonth = DateTime(2026, 11, 1, 3, 0); // 3:00 AM Nov 1
-      final newMonthPastCutoff = DateTime(2026, 11, 1, 5, 1); // 5:01 AM Nov 1
+      final earlyFirstOfMonth = DateTime(2026, 11, 1, 3, 0);
+      final newMonthPastCutoff = DateTime(2026, 11, 1, 5, 1);
 
-      // At 3 AM on Nov 1, the study month start is Oct 1 at 5 AM
       expect(MetricsService.studyMonthStart(5, earlyFirstOfMonth), DateTime(2026, 10, 1, 5, 0));
-      // At 5:01 AM on Nov 1, the study month start is Nov 1 at 5 AM
       expect(MetricsService.studyMonthStart(5, newMonthPastCutoff), DateTime(2026, 11, 1, 5, 0));
     });
   });

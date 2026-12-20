@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../models/app_state.dart';
 import '../../providers/app_state_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
@@ -223,25 +224,38 @@ class PreferencesSheet extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          Expanded(
-                            child: _pillChoice(
-                              label: 'Marrow Edition 8',
-                              selected: appState.activeEdition == 'marrow_8',
-                              onTap: () => notifier.switchEdition('marrow_8'),
-                            ),
+                          _pillChoice(
+                            label: 'Marrow Edition 8',
+                            selected: appState.activeEdition == 'marrow_8',
+                            onTap: () => notifier.switchEdition('marrow_8'),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _pillChoice(
-                              label: 'Marrow Edition 6.5',
-                              selected: appState.activeEdition == 'marrow_6_5',
-                              onTap: () => notifier.switchEdition('marrow_6_5'),
-                            ),
+                          _pillChoice(
+                            label: 'Marrow Edition 6.5',
+                            selected: appState.activeEdition == 'marrow_6_5',
+                            onTap: () => notifier.switchEdition('marrow_6_5'),
+                          ),
+                          _pillChoice(
+                            label: 'Self-Study',
+                            selected: appState.activeEdition == 'self_study',
+                            onTap: () => notifier.switchEdition('self_study'),
                           ),
                         ],
                       ),
+                      if (appState.isSelfStudyEdition) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          AppState.selfStudyTrackingNote,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.35,
+                            color: AppTheme.mutedText,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

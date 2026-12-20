@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_rank.dart';
 import '../../theme/app_theme.dart';
 import '../animations/apple_pressable.dart';
-import '../rank_badge.dart';
+import '../year_tag.dart';
 
 /// Minimalist, unboxed sticky dock displaying personal rank, study hours,
 /// and gap to enter Top 20 when user is ranked > 20.
@@ -67,12 +67,10 @@ class PersonalStandingDock extends StatelessWidget {
                         color: AppTheme.accentPrimary,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    RankBadge(
-                      level: standing.level,
-                      showTitle: false,
-                      fontSize: 10.5,
-                    ),
+                    if (standing.mbbsYear != null) ...[
+                      const SizedBox(width: 6),
+                      YearTag(year: standing.mbbsYear, fontSize: 10.0),
+                    ],
                   ],
                 ),
               ],

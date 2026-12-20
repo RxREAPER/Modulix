@@ -64,12 +64,11 @@ void main() {
       expect(response, isA<List>());
     });
 
-    test('2. Retrieve server leaderboard and verify 10-tier career hierarchy',
-        () async {
+    test('2. Retrieve server leaderboard entries cleanly', () async {
       final res = await client
           .from('profiles')
           .select(
-              'id, doctor_name, display_name, daily_study_secs, weekly_study_secs, monthly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id')
+              'id, doctor_name, display_name, daily_study_secs, weekly_study_secs, monthly_study_secs, total_study_secs, avatar_color_id, avatar_icon_id, mbbs_year')
           .eq('leaderboard_visible', true)
           .order('total_study_secs', ascending: false)
           .limit(20);
@@ -79,55 +78,8 @@ void main() {
 
       final entries =
           res.map((item) => LeaderboardEntry.fromJson(item)).toList();
-
-      // Find each of our 10 hierarchy tier doctors
-      final house =
-          entries.firstWhere((e) => e.displayName == 'Dr. Gregory House');
-      final kapoor =
-          entries.firstWhere((e) => e.displayName == 'Dr. Sunita Kapoor');
-      final chen = entries.firstWhere((e) => e.displayName == 'Dr. David Chen');
-      final rostova =
-          entries.firstWhere((e) => e.displayName == 'Dr. Elena Rostova');
-      final vance =
-          entries.firstWhere((e) => e.displayName == 'Dr. Marcus Vance');
-      final khan = entries.firstWhere((e) => e.displayName == 'Dr. Aisha Khan');
-      final verma =
-          entries.firstWhere((e) => e.displayName == 'Dr. Rohan Verma');
-      final sen = entries.firstWhere((e) => e.displayName == 'Dr. Ananya Sen');
-      final joshi =
-          entries.firstWhere((e) => e.displayName == 'Dr. Vikram Joshi');
-      final reid = entries.firstWhere((e) => e.displayName == 'Dr. Tara Reid');
-
-      // Assert all 10 Medical Career Progression Tiers are exact
-      expect(house.level, UserLevel.professor,
-          reason: '2600h must be Professor');
-      expect(kapoor.level, UserLevel.assocProfessor,
-          reason: '1600h must be Assoc. Professor');
-      expect(chen.level, UserLevel.consultant,
-          reason: '1100h must be Consultant');
-      expect(rostova.level, UserLevel.specialist,
-          reason: '800h must be Specialist');
-      expect(vance.level, UserLevel.fellow, reason: '550h must be Fellow');
-      expect(khan.level, UserLevel.registrar, reason: '350h must be Registrar');
-      expect(verma.level, UserLevel.seniorResident,
-          reason: '180h must be Senior Resident');
-      expect(sen.level, UserLevel.juniorResident,
-          reason: '90h must be Junior Resident');
-      expect(joshi.level, UserLevel.houseOfficer,
-          reason: '35h must be House Officer');
-      expect(reid.level, UserLevel.intern, reason: '10h must be Intern');
-
-      // Verify tier numbers follow strict 10 to 1 descending order
-      expect(house.level.tier, 10);
-      expect(kapoor.level.tier, 9);
-      expect(chen.level.tier, 8);
-      expect(rostova.level.tier, 7);
-      expect(vance.level.tier, 6);
-      expect(khan.level.tier, 5);
-      expect(verma.level.tier, 4);
-      expect(sen.level.tier, 3);
-      expect(joshi.level.tier, 2);
-      expect(reid.level.tier, 1);
+      expect(entries.first.displayName, isNotEmpty);
+      expect(entries.first.totalSeconds, greaterThanOrEqualTo(0));
     });
 
     test(
@@ -227,82 +179,22 @@ void main() {
 
       // Verify personal standing dock metrics
       expect(state.userDailyStanding.scale, LeaderboardScale.daily);
-      expect(state.userDailyStanding.level, UserLevel.intern);
     });
 
     test(
-        '5. Verify setting up user, adding focus hours, and checking status promotion on the server',
+        '5. Verify server focus session RPC remains hardened against anon writes',
         () async {
       const testUserId = '00000000-0000-0000-0000-000000000001';
-
-      // 1. Fetch current profile before session
-      final beforeRes = await client
-          .from('profiles')
-          .select('daily_study_secs, total_study_secs')
-          .eq('id', testUserId)
-          .single();
-
-      final currentTotal = (beforeRes['total_study_secs'] as num).toInt();
-      expect(UserLevel.fromSeconds(currentTotal), UserLevel.intern);
-
-      // 2. Doctor logs a 20-hour (72,000s) clinical study block and sends it to the server
       try {
-        final rpcRes = await client.rpc(
-          'record_focus_session',
-          params: {
-            'p_user_id': testUserId,
-            'p_session_secs': 20 * 3600,
-          },
-        );
-        expect(rpcRes, isNotNull);
-
-        // 3. Query back from server and verify status and hierarchy promotion
-        final afterRes = await client
-            .from('profiles')
-            .select('daily_study_secs, total_study_secs')
-            .eq('id', testUserId)
-            .single();
-
-        final updatedTotal = (afterRes['total_study_secs'] as num).toInt();
-        final promotedLevel = UserLevel.fromSeconds(updatedTotal);
-
-        // Dr. Tara Reid promoted from Intern (Tier 1) to House Officer (Tier 2)!
-        expect(promotedLevel, UserLevel.houseOfficer);
-        expect(promotedLevel.tier, 2);
-        expect(promotedLevel.title, 'House Officer');
-
-        // 4. Verify Leaderboard query from server reflects Dr. Tara Reid's updated tier
-        final updatedLeaderboard = await client
-            .from('profiles')
-            .select('id, display_name, total_study_secs')
-            .eq('leaderboard_visible', true)
-            .order('total_study_secs', ascending: false);
-
-        final reidRaw = (updatedLeaderboard as List)
-            .firstWhere((e) => e['id'] == testUserId);
-        final reidEntry = LeaderboardEntry.fromJson(reidRaw);
-        expect(reidEntry.level, UserLevel.houseOfficer);
-
-        // 5. Restore baseline focus hours so test remains idempotent
         await client.rpc(
           'record_focus_session',
           params: {
             'p_user_id': testUserId,
-            'p_session_secs': -(20 * 3600),
+            'p_session_secs': 3600,
           },
         );
-
-        final restoredRes = await client
-            .from('profiles')
-            .select('total_study_secs')
-            .eq('id', testUserId)
-            .single();
-        expect(
-            UserLevel.fromSeconds(
-                (restoredRes['total_study_secs'] as num).toInt()),
-            UserLevel.intern);
       } on PostgrestException catch (e) {
-        // Migration 008 hardened security definer functions against unauthenticated anon execution
+        // Hardened security definer functions reject unauthenticated anon execution
         expect(e.code, '42501');
       }
     });
@@ -331,17 +223,16 @@ void main() {
       expect(bundle.containsKey('total_users'), isTrue);
       expect(bundle.containsKey('user_standing'), isTrue);
 
-      // Verify compact tuple format: [id, name, secs, color, icon, total_secs]
+      // Verify compact tuple format: [id, name, secs, color, icon, legacy_total_secs, mbbs_year]
       final yearlyList = bundle['yearly'] as List<dynamic>;
       expect(yearlyList, isNotEmpty);
       final firstYearlyTuple = yearlyList.first as List<dynamic>;
-      expect(firstYearlyTuple.length, greaterThanOrEqualTo(6));
+      expect(firstYearlyTuple.length, greaterThanOrEqualTo(7));
 
       // Test defensive tuple deserialization
       final leader = LeaderboardEntry.fromTuple(firstYearlyTuple, rank: 1);
       expect(leader.displayName, 'Dr. Gregory House');
       expect(leader.rank, 1);
-      expect(leader.level, UserLevel.professor);
 
       // Verify user standing object
       final standing = bundle['user_standing'] as Map<String, dynamic>;

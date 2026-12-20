@@ -70,7 +70,7 @@ export function CopyrightView({ navigate }: { navigate: (route: string) => void 
             </li>
             <li className="flex items-start gap-2.5">
               <span className="text-[var(--accent)] font-bold mt-0.5">•</span>
-              <span><strong>Algorithms:</strong> Habit streak calculations, Pomodoro session state machine, and the 10-tier medical progression career ladder.</span>
+              <span><strong>Algorithms:</strong> Habit streak calculations, Pomodoro session state machine, and verified leaderboard ranking.</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span className="text-[var(--accent)] font-bold mt-0.5">•</span>

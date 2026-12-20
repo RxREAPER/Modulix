@@ -2,6 +2,23 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-257] Adaptive Study Style Engine & Studio (`Pending APK Build`)
+- Added backend-backed adaptive personalization across Supabase (`20261220091257_personalization_engine.sql`: `user_personalization` + Realtime, `personalization_snapshots`, `user_style_events`, `get_personalization_bundle`, debounced `recompute_personalization_snapshot`), SQLite v10 (`personalization_state`, `personalization_snapshot`), and offline-first `PersonalizationEngine` parity.
+- Added `StudyStyleStudioScreen` (`/settings/study-style`) with responsive style preview cards (`Balanced`, `Focus & Goal First`, `Planner First`, `Syllabus First`), optional global daily focus target, study days/rest days, chronotype presets, drag-to-reorder Home modules (`onReorderItem`), pinned subjects (cap 6), and coarse solo/task/syllabus insights (zero activity microanalytics).
+- Composed `HomeScreen` dynamically from `experienceLayoutProvider` (`HomeFocusStageModule`, `HomeStudyGoalModule`, `HomeSyllabusPulseModule`, `HomeAdaptiveSuggestionBanner`) and added a pinned/MBBS-year quick-jump shelf to `CurriculumScreen`. Updated web portal `exportAllUserData`/`deleteUserAccount` parity (`modulix_landing_page/src/lib/supabase.ts`).
+- Verification: `flutter analyze` clean (0 issues across all production files + test); `personalization_engine_test.dart` (incl. `360px` `2×` text-scale wrap fix), sync/backup/DB tests, and `modulix_landing_page` `npm run build` (`30.90s`) passed. Live Supabase RLS & RPC privilege SQL checks verified. Device check pending (Oppo disconnected).
+
+### [CKPT-256] Temporary Study Goals & Zero-Friction Solo Studying (`Pending APK Build`)
+- Added `StudyGoal` model (`lib/models/study_goal.dart` — strictly temporary, no end date, no activity breakdown), `TimeLog.goalId`, SQLite v9 (`study_goals` table + dirty triggers + `time_logs.goal_id` + index), `TaskSyncService` `kind = 'goal'` support, `BackupService` export/restore, and live Supabase migration `20261220090858_study_goals_and_log_attribution.sql` (also adding pending `time_logs.task_id`).
+- Added `StudyGoalsNotifier`, `RecentSoloPresetsNotifier`, `GoalTimerLauncher`, `StudyGoalSheet`, `FocusTimerNotifier.startGoalFocus`/`startSoloStudy`/`selectGoalTarget`/`boundGoalId`, goal-aware & optional-note `SessionReviewSheet`, and compact `Just study` + `Goal` strip in `TaskPickerSheet`.
+- Verification: `flutter analyze` clean; `study_goals_test.dart`, `focus_task_picker_test.dart`, `focus_timer_review_transitions_test.dart`, `focus_project_consistency_test.dart`, `focus_timer_project_attribution_test.dart`, and `progress_redesign_test.dart` passed. Device check pending (Oppo disconnected).
+
+### [CKPT-255] MBBS Profile Context, Self-Study Edition & Leaderboard Level Purge (`Pending APK Build`)
+- Added strict MBBS-only `MbbsYear` (`1st Year`, `2nd Year`, `3rd Year`, `Final Year`, `Intern`, `Post-Intern` — no 3rd-year split) and `TargetExam` (`University Profs`, `NEET PG`, `INI-CET`, `FMGE` — no NExT) plus optional `targetExamDate` in `AppState`, `AppStateNotifier`, `ProfileEditScreen`, `SettingsScreen`, `SyncService`, and live Supabase migration `20261220090511_mbbs_year_and_leaderboard_tag.sql` (`get_leaderboard_bundle` tuple index `6` = `mbbs_year`, preserving legacy indices `0..5`).
+- Added `Self-Study` syllabus edition option in `SyllabusEditionScreen`, `PreferencesSheet`, `SettingsScreen`, and `CurriculumScreen` displaying the standard platform-based tracking notice.
+- Completely removed the 10-tier leaderboard level system (`RankBadge` deleted, `UserLevel` & helpers purged across `user_rank.dart`, `leaderboard_provider.dart`, `leaderboard_screen.dart`, `personal_standing_dock.dart`, `analytics_screen.dart`, `data_privacy_screen.dart`, `CopyrightView.tsx`, and tests) and replaced with `YearTag` beside every user when selected (no filter chips, hidden when unset).
+- Verification: `grep` audit confirmed zero remaining level references across `lib/`, `test/`, `supabase/migrations/`, and `modulix_landing_page/src/`; `flutter analyze` clean; `leaderboard_test.dart`, `editorial_podium_layout_test.dart`, `progress_analytics_backend_rules_test.dart`, `backend_sync_auth_security_test.dart`, and live SQL tuple check (`tuple_len: 7`) passed.
+
 ## Build Manifest — v1.40.0+145 (Debug Oppo + Production Release Prep)
 
 - **Collated Checkpoints:** `CKPT-233`–`CKPT-253`

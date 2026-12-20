@@ -6,11 +6,13 @@ import '../../models/app_state.dart';
 
 import '../../providers/app_state_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/personalization_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/brand/modulix_logo.dart';
 import '../../widgets/profile/profile_customization.dart';
+import '../../widgets/year_tag.dart';
 import '../../widgets/timer/battery_optimization_sheet.dart';
 
 
@@ -91,9 +93,11 @@ class SettingsScreen extends ConsumerWidget {
           _AccountCard(),
           SizedBox(height: 24),
 
-          // 3. Study & Atmosphere (Theme Preview & Syllabus Edition)
+          // 3. Study & Atmosphere (Theme Preview, Study Style & Syllabus Edition)
           _SettingsGroupHeader(title: 'STUDY & ATMOSPHERE'),
           _ThemeStudioPreviewCard(),
+          SizedBox(height: 12),
+          _StudyStyleCard(),
           SizedBox(height: 12),
           _SyllabusEditionCard(),
           SizedBox(height: 24),
@@ -290,16 +294,26 @@ class _DoctorProfileHero extends ConsumerWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 18.0,
-                  fontWeight: FontWeight.w700,
-                  color: activeTheme.inkForeground,
-                  letterSpacing: -0.3,
-                ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18.0,
+                        fontWeight: FontWeight.w700,
+                        color: activeTheme.inkForeground,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  if (appState.mbbsYear != null) ...[
+                    const SizedBox(width: 8),
+                    YearTag(year: appState.mbbsYear, fontSize: 10.5),
+                  ],
+                ],
               ),
             ),
             Icon(
@@ -545,6 +559,88 @@ class _ThemeStudioPreviewCard extends ConsumerWidget {
   }
 }
 
+class _StudyStyleCard extends ConsumerWidget {
+  const _StudyStyleCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeTheme = context.modulixTheme;
+    final layout = ref.watch(experienceLayoutProvider);
+
+    return ApplePressable(
+      onTap: () => context.push('/settings/study-style'),
+      pressedScale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        decoration: BoxDecoration(
+          color: activeTheme.cardBackground,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: activeTheme.borderSubtle,
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppTheme.accentPrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.dashboard_customize_outlined,
+                color: AppTheme.accentPrimary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'Study Style',
+                style: TextStyle(
+                  fontSize: 15.0,
+                  fontWeight: FontWeight.w600,
+                  color: activeTheme.inkForeground,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: AppTheme.accentPrimary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                layout.style.label,
+                style: TextStyle(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.accentPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: activeTheme.mutedText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ── 4. Syllabus Edition Card (Solid Name, NO "Marrow") ────────────────────────
 class _SyllabusEditionCard extends ConsumerWidget {
   const _SyllabusEditionCard();
@@ -553,7 +649,11 @@ class _SyllabusEditionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTheme = context.modulixTheme;
     final appState = ref.watch(appStateProvider).valueOrNull ?? AppState.empty;
-    final isEdition8 = appState.activeEdition == 'marrow_8';
+    final editionLabel = switch (appState.activeEdition) {
+      'marrow_6_5' => 'Edition 6.5',
+      'self_study' => 'Self-Study',
+      _ => 'Edition 8',
+    };
 
     return ApplePressable(
       onTap: () => context.push('/settings/syllabus-edition'),
@@ -608,7 +708,7 @@ class _SyllabusEditionCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                isEdition8 ? 'Edition 8' : 'Edition 6.5',
+                editionLabel,
                 style: TextStyle(
                   fontSize: 11.0,
                   fontWeight: FontWeight.w700,

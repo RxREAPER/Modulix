@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:modulix/models/app_state.dart';
 import 'package:modulix/models/user_rank.dart';
 import 'package:modulix/widgets/analytics/editorial_podium.dart';
 
@@ -11,7 +12,7 @@ void main() {
       displayName: 'Doctor',
       totalSeconds: 3600,
       rank: 1,
-      level: UserLevel.intern,
+      mbbsYear: MbbsYear.finalYear,
     );
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -21,6 +22,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
     }
+    expect(find.text('Final Yr'), findsNWidgets(3));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

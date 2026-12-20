@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_rank.dart';
 import '../../theme/app_theme.dart';
 import '../profile/profile_customization.dart';
+import '../year_tag.dart';
 
 class EditorialPodium extends StatefulWidget {
   final LeaderboardEntry? first;
@@ -137,6 +138,11 @@ class _Medalist extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w700)),
+                  if (entry.mbbsYear != null) ...[
+                    const SizedBox(height: 4),
+                    YearTag(year: entry.mbbsYear, fontSize: 9.5, onDark: true),
+                  ],
+                  const SizedBox(height: 2),
                   Text(entry.formattedDuration,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: metal, fontSize: 13)),

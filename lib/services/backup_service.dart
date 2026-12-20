@@ -45,10 +45,12 @@ class BackupService {
 
     List<Map<String, dynamic>> taskItems = [];
     List<Map<String, dynamic>> taskProjects = [];
+    List<Map<String, dynamic>> studyGoals = [];
     try {
       final db = await DatabaseService.instance.database;
       taskItems = await db.query('task_items');
       taskProjects = await db.query('task_projects');
+      studyGoals = await db.query('study_goals');
     } catch (_) {}
 
     final payload = {
@@ -68,6 +70,7 @@ class BackupService {
         'projects': taskProjects,
         'items': taskItems,
       },
+      'study_goals': studyGoals,
     };
 
     if (formatted) {
@@ -207,27 +210,41 @@ class BackupService {
 
       // Restore tasks hub projects and items atomically
       final tasksHubMap = decoded['tasks_hub'] as Map<String, dynamic>?;
-      if (tasksHubMap != null) {
+      final studyGoalsList = decoded['study_goals'];
+      if (tasksHubMap != null || studyGoalsList is List) {
         final db = await DatabaseService.instance.database;
-        final projectsList = tasksHubMap['projects'] as List<dynamic>? ?? [];
-        final itemsList = tasksHubMap['items'] as List<dynamic>? ?? [];
+        final projectsList = tasksHubMap?['projects'] as List<dynamic>? ?? [];
+        final itemsList = tasksHubMap?['items'] as List<dynamic>? ?? [];
         await db.transaction((txn) async {
-          await txn.delete('task_items');
-          await txn.delete('task_projects');
-          final batch = txn.batch();
-          for (final p in projectsList) {
-            if (p is Map<String, dynamic>) {
-              batch.insert('task_projects', p,
-                  conflictAlgorithm: ConflictAlgorithm.replace);
+          if (tasksHubMap != null) {
+            await txn.delete('task_items');
+            await txn.delete('task_projects');
+            final batch = txn.batch();
+            for (final p in projectsList) {
+              if (p is Map<String, dynamic>) {
+                batch.insert('task_projects', p,
+                    conflictAlgorithm: ConflictAlgorithm.replace);
+              }
             }
-          }
-          for (final i in itemsList) {
-            if (i is Map<String, dynamic>) {
-              batch.insert('task_items', i,
-                  conflictAlgorithm: ConflictAlgorithm.replace);
+            for (final i in itemsList) {
+              if (i is Map<String, dynamic>) {
+                batch.insert('task_items', i,
+                    conflictAlgorithm: ConflictAlgorithm.replace);
+              }
             }
+            await batch.commit(noResult: true);
           }
-          await batch.commit(noResult: true);
+          if (studyGoalsList is List) {
+            await txn.delete('study_goals');
+            final batch = txn.batch();
+            for (final g in studyGoalsList) {
+              if (g is Map<String, dynamic>) {
+                batch.insert('study_goals', g,
+                    conflictAlgorithm: ConflictAlgorithm.replace);
+              }
+            }
+            await batch.commit(noResult: true);
+          }
           await txn.rawUpdate(
               'UPDATE task_sync_dirty SET allow_restore = 1 WHERE deleted = 0');
         });

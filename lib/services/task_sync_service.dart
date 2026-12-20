@@ -5,13 +5,19 @@ import 'backend_metrics.dart';
 
 /// Called only after the existing sync service verifies the active-device lease.
 class TaskSyncService {
+  static String _tableForKind(String kind) => switch (kind) {
+        'project' => 'task_projects',
+        'goal' => 'study_goals',
+        _ => 'task_items',
+      };
+
   static Future<void> synchronize(SupabaseClient client, String userId) async {
     final db = await DatabaseService.instance.database;
     final dirty = await db.query('task_sync_dirty', orderBy: 'kind, id');
     for (final mutation in dirty) {
       final kind = mutation['kind'] as String;
       final id = mutation['id'] as String;
-      final table = kind == 'project' ? 'task_projects' : 'task_items';
+      final table = _tableForKind(kind);
       final rows = await db.query(table, where: 'id = ?', whereArgs: [id]);
       final deleted = mutation['deleted'] == 1 || rows.isEmpty;
       if (!deleted) BackendMetrics.add('task_sync_requests');
@@ -43,7 +49,7 @@ class TaskSyncService {
     }
     // Page by the stable primary key; pull parents before tasks.
     final records = <Map<String, dynamic>>[];
-    for (final kind in ['project', 'task']) {
+    for (final kind in ['project', 'task', 'goal']) {
       String? lastId;
       while (true) {
         var query = client
@@ -71,7 +77,7 @@ class TaskSyncService {
             .isNotEmpty) {
           continue;
         }
-        final table = kind == 'project' ? 'task_projects' : 'task_items';
+        final table = _tableForKind(kind);
         if (record['deleted'] == true) {
           await txn.delete(table, where: 'id = ?', whereArgs: [id]);
         } else {

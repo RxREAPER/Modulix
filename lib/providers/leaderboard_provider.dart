@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/app_state.dart';
 import '../models/user_rank.dart';
 import '../models/time_log.dart';
 import '../models/focus_analytics.dart';
@@ -109,25 +110,21 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
             rank: 0,
             totalSeconds: 0,
             scale: LeaderboardScale.daily,
-            level: UserLevel.intern,
           ),
           userWeeklyStanding: UserStanding(
             rank: 0,
             totalSeconds: 0,
             scale: LeaderboardScale.weekly,
-            level: UserLevel.intern,
           ),
           userMonthlyStanding: UserStanding(
             rank: 0,
             totalSeconds: 0,
             scale: LeaderboardScale.monthly,
-            level: UserLevel.intern,
           ),
           userYearlyStanding: UserStanding(
             rank: 0,
             totalSeconds: 0,
             scale: LeaderboardScale.yearly,
-            level: UserLevel.intern,
           ),
         )) {
     _ref.listen<List<TimeLog>>(timeLogsProvider, (previous, next) {
@@ -137,6 +134,11 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     });
     _ref.listen<int?>(
         appStateProvider.select((value) => value.valueOrNull?.dayStartHour),
+        (previous, next) {
+      if (previous != next) refreshStandings();
+    });
+    _ref.listen<MbbsYear?>(
+        appStateProvider.select((value) => value.valueOrNull?.mbbsYear),
         (previous, next) {
       if (previous != next) refreshStandings();
     });
@@ -155,8 +157,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     }
   }
 
-  /// Refreshes all 4 scales: reads verified SQLite time_logs, queries Supabase if online,
-  /// and displays server standings without inventing peers or ranks.
+  /// Refreshes all 4 scales from verified SQLite time_logs and Supabase RPC.
   Future<void> refreshStandings() {
     _refreshRequested = true;
     return _refreshInFlight ??= _drainRefreshes();
@@ -186,7 +187,6 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     final weekStart = periods.week;
     final monthStart = periods.month;
 
-    // ── 1. Calculate Authenticated / Local User Genuine Study Times ─────────
     int userTodaySecs = 0;
     int userWeekSecs = 0;
     int userMonthSecs = 0;
@@ -208,7 +208,6 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     final authUser = AuthService.instance.currentUser;
     final currentUserId = authUser?.id ?? 'local_user';
 
-    // ── 2. Query Supabase Remote Leaderboard if available ───────────────────
     List<LeaderboardEntry>? remoteDaily;
     List<LeaderboardEntry>? remoteWeekly;
     List<LeaderboardEntry>? remoteMonthly;
@@ -260,27 +259,24 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
           remoteYearly = parseList(bundleRes['yearly']);
         }
       } catch (e) {
-        // Legacy profile aggregates are not authoritative leaderboard scores.
         debugPrint('[LeaderboardNotifier] Leaderboard unavailable: $e');
       }
     }
     if (!mounted) return;
-    final userLevel = UserLevel.fromSeconds(
-        (serverUserStanding?['total_secs'] as num?)?.toInt() ??
-            userAllTimeSecs);
 
-    // A missing response is unavailable, not a fabricated leaderboard.
+    final MbbsYear? userYear =
+        appState?.mbbsYear ?? MbbsYear.tryParse(serverUserStanding?['mbbs_year']);
+
     final dailyList = remoteDaily ?? <LeaderboardEntry>[];
     final weeklyList = remoteWeekly ?? <LeaderboardEntry>[];
     final monthlyList = remoteMonthly ?? <LeaderboardEntry>[];
     final yearlyList = remoteYearly ?? <LeaderboardEntry>[];
 
-    // Compute user standings per scale
     final dailyStanding = _calculateUserStanding(
       scale: LeaderboardScale.daily,
       userSecs:
           (serverUserStanding?['daily_secs'] as num?)?.toInt() ?? userTodaySecs,
-      level: userLevel,
+      mbbsYear: userYear,
       entries: dailyList,
       userId: currentUserId,
       totalUsers: serverTotalUsers,
@@ -290,7 +286,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
       scale: LeaderboardScale.weekly,
       userSecs:
           (serverUserStanding?['weekly_secs'] as num?)?.toInt() ?? userWeekSecs,
-      level: userLevel,
+      mbbsYear: userYear,
       entries: weeklyList,
       userId: currentUserId,
       totalUsers: serverTotalUsers,
@@ -300,7 +296,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
       scale: LeaderboardScale.monthly,
       userSecs: (serverUserStanding?['monthly_secs'] as num?)?.toInt() ??
           userMonthSecs,
-      level: userLevel,
+      mbbsYear: userYear,
       entries: monthlyList,
       userId: currentUserId,
       totalUsers: serverTotalUsers,
@@ -310,7 +306,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
       scale: LeaderboardScale.yearly,
       userSecs: (serverUserStanding?['total_secs'] as num?)?.toInt() ??
           userAllTimeSecs,
-      level: userLevel,
+      mbbsYear: userYear,
       entries: yearlyList,
       userId: currentUserId,
       totalUsers: serverTotalUsers,
@@ -336,15 +332,13 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
   static UserStanding _calculateUserStanding({
     required LeaderboardScale scale,
     required int userSecs,
-    required UserLevel level,
+    required MbbsYear? mbbsYear,
     required List<LeaderboardEntry> entries,
     required String userId,
     int? totalUsers,
   }) {
     final existingIndex =
         entries.indexWhere((e) => e.isCurrentUser || e.id == userId);
-    // The bundle does not report whether the user is visible. Only a row in
-    // the visible top 20 establishes a public rank.
     final rank = existingIndex >= 0 ? entries[existingIndex].rank : 0;
 
     final percentile = rank > 0 && totalUsers != null && totalUsers > 0
@@ -355,9 +349,8 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
       rank: rank,
       totalSeconds: userSecs,
       scale: scale,
-      level: level,
+      mbbsYear: mbbsYear,
       percentile: percentile,
-      secondsToTop20: 0,
     );
   }
 }

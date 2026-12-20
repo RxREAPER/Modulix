@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../models/app_state.dart';
 import '../../providers/app_state_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
@@ -106,11 +107,166 @@ class SyllabusEditionScreen extends ConsumerWidget {
               }
             },
           ),
+
+          const SizedBox(height: 16),
+
+          // Self-Study Option Card
+          _SelfStudyCard(
+            isActive: activeEdition == 'self_study',
+            onSelect: () {
+              if (activeEdition != 'self_study') {
+                notifier.switchEdition('self_study');
+                ModulixToast.showInfo(
+                  context,
+                  message: 'Switched to Self-Study mode',
+                );
+              }
+            },
+          ),
         ],
       ),
     ),
   );
 }
+}
+
+class _SelfStudyCard extends StatelessWidget {
+  final bool isActive;
+  final VoidCallback onSelect;
+
+  const _SelfStudyCard({
+    required this.isActive,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppTheme.accentPrimary;
+    return ApplePressable(
+      pressedScale: 0.98,
+      onPressed: onSelect,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.cardWhite,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isActive ? accent : AppTheme.borderLight,
+            width: isActive ? 2.0 : 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isActive
+                  ? accent.withValues(alpha: 0.12)
+                  : Colors.black.withValues(alpha: 0.03),
+              blurRadius: isActive ? 10 : 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'TEXTBOOKS & NOTES',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (isActive)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_rounded,
+                            color: Colors.white, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          'ACTIVE',
+                          style: AppTypography.microBadge(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Text(
+                    'Tap to activate',
+                    style: AppTypography.compactAction(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.mutedText,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Self-Study',
+              style: AppTypography.cardTitle(
+                fontSize: 17.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.inkForeground,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: accent.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 16, color: accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      AppState.selfStudyTrackingNote,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: AppTheme.inkForeground.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _EditionCard extends StatelessWidget {

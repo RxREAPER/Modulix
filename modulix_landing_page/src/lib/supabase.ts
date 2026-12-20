@@ -46,6 +46,9 @@ export interface ProfileRecord {
   accent_color_id: string
   theme_pref: string
   active_edition: string
+  mbbs_year?: string | null
+  target_exam?: string | null
+  target_exam_date?: string | null
   day_start_hour: number
   leaderboard_visible: boolean
   daily_study_secs: number
@@ -108,13 +111,26 @@ export async function updateUserProfile(
 }
 
 export async function exportAllUserData(userId: string) {
-  const [profileRes, editionsRes, tasksRes, timeLogsRes, focusRes, taskRecordsRes] = await Promise.all([
+  const [
+    profileRes,
+    editionsRes,
+    tasksRes,
+    timeLogsRes,
+    focusRes,
+    taskRecordsRes,
+    personalizationRes,
+    snapshotRes,
+    styleEventsRes,
+  ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId),
     supabase.from("study_editions").select("*").eq("user_id", userId),
     supabase.from("daily_tasks").select("*").eq("user_id", userId),
     supabase.from("time_logs").select("*").eq("user_id", userId),
     supabase.from("recorded_focus_sessions").select("*").eq("user_id", userId),
     supabase.from("task_records").select("*").eq("user_id", userId),
+    supabase.from("user_personalization").select("*").eq("user_id", userId),
+    supabase.from("personalization_snapshots").select("*").eq("user_id", userId),
+    supabase.from("user_style_events").select("*").eq("user_id", userId),
   ])
 
   return {
@@ -126,12 +142,18 @@ export async function exportAllUserData(userId: string) {
     timeLogs: timeLogsRes.data || [],
     recordedFocusSessions: focusRes.data || [],
     taskRecords: taskRecordsRes.data || [],
+    userPersonalization: personalizationRes.data?.[0] || null,
+    personalizationSnapshot: snapshotRes.data?.[0] || null,
+    userStyleEvents: styleEventsRes.data || [],
   }
 }
 
 export async function deleteUserAccount(userId: string) {
   // Resilient cascaded deletes: attempt each table independently
   await Promise.allSettled([
+    supabase.from("user_style_events").delete().eq("user_id", userId),
+    supabase.from("personalization_snapshots").delete().eq("user_id", userId),
+    supabase.from("user_personalization").delete().eq("user_id", userId),
     supabase.from("task_records").delete().eq("user_id", userId),
     supabase.from("daily_tasks").delete().eq("user_id", userId),
     supabase.from("study_editions").delete().eq("user_id", userId),

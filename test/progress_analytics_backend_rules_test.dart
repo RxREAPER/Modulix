@@ -179,32 +179,7 @@ void main() {
   // ──────────────────────────────────────────────────────────────────────────
   // PILLAR 2: Focus Leaderboard Arena Box (Category 2)
   // ──────────────────────────────────────────────────────────────────────────
-  group('Pillar 2: Focus Leaderboard Arena & Career Hierarchy', () {
-    test('10-tier UserLevel fromSeconds boundary progression', () {
-      expect(UserLevel.fromSeconds(0), UserLevel.intern);
-      expect(UserLevel.fromSeconds(24 * 3600), UserLevel.intern);
-      expect(UserLevel.fromSeconds(25 * 3600), UserLevel.houseOfficer);
-      expect(UserLevel.fromSeconds(75 * 3600), UserLevel.juniorResident);
-      expect(UserLevel.fromSeconds(150 * 3600), UserLevel.seniorResident);
-      expect(UserLevel.fromSeconds(300 * 3600), UserLevel.registrar);
-      expect(UserLevel.fromSeconds(500 * 3600), UserLevel.fellow);
-      expect(UserLevel.fromSeconds(750 * 3600), UserLevel.specialist);
-      expect(UserLevel.fromSeconds(1000 * 3600), UserLevel.consultant);
-      expect(UserLevel.fromSeconds(1500 * 3600), UserLevel.assocProfessor);
-      expect(UserLevel.fromSeconds(2500 * 3600), UserLevel.professor);
-    });
-
-    test('UserLevel progress to next tier and seconds remaining calculations', () {
-      final level = UserLevel.fromSeconds(50 * 3600);
-      expect(level, UserLevel.houseOfficer);
-      expect(level.progressToNext(50 * 3600), 0.5);
-      expect(level.secondsRemainingToNext(50 * 3600), 25 * 3600);
-
-      const prof = UserLevel.professor;
-      expect(prof.progressToNext(3000 * 3600), 1.0);
-      expect(prof.secondsRemainingToNext(3000 * 3600), 0);
-    });
-
+  group('Pillar 2: Focus Leaderboard Arena & Year Tag', () {
     test('Leaderboard scales and entry duration formatting', () {
       expect(LeaderboardScale.values.length, 4);
       expect(LeaderboardScale.daily.label, 'Daily');
@@ -217,7 +192,6 @@ void main() {
         displayName: 'Dr. John',
         totalSeconds: 3720,
         rank: 1,
-        level: UserLevel.intern,
       );
       expect(entry1.formattedDuration, '1h 2m');
 
@@ -226,7 +200,6 @@ void main() {
         displayName: 'Dr. Jane',
         totalSeconds: 45,
         rank: 2,
-        level: UserLevel.intern,
       );
       expect(entry2.formattedDuration, '0m');
     });

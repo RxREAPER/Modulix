@@ -12,11 +12,15 @@ import '../models/daily_desk_task.dart';
 import '../models/time_log.dart';
 import '../providers/app_state_provider.dart';
 import '../providers/daily_tasks_provider.dart';
+import '../providers/personalization_provider.dart';
+import '../providers/study_goals_provider.dart';
 import '../providers/time_log_provider.dart';
+import '../models/personalization_profile.dart';
 import 'auth_service.dart';
 import 'database_service.dart';
 import 'metrics_service.dart';
 import 'network_resilience_service.dart';
+import 'personalization_sync_service.dart';
 import 'storage_service.dart';
 import 'task_sync_service.dart';
 import 'backend_metrics.dart';
@@ -274,6 +278,9 @@ class SyncService {
         'theme_pref': updated.themePref.name,
         'active_edition': updated.activeEdition,
         'day_start_hour': updated.dayStartHour,
+        'mbbs_year': updated.mbbsYear?.id,
+        'target_exam': updated.targetExam?.id,
+        'target_exam_date': updated.targetExamDate,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
       unawaited(DatabaseService.instance.enqueueOutboxMutation(
@@ -441,6 +448,22 @@ class SyncService {
       if (const bool.fromEnvironment('TASKS_CLOUD_SYNC_ENABLED')) {
         await TaskSyncService.synchronize(client, userId);
         ref.invalidate(tasksHubProvider);
+        ref.invalidate(studyGoalsProvider);
+      }
+
+      // Sync adaptive personalization profile & debounced behavioral snapshot
+      try {
+        final persResult =
+            await PersonalizationSyncService.synchronize(client, userId);
+        if (persResult.remoteProfile != null) {
+          try {
+            ref
+                .read(personalizationProvider.notifier)
+                .applySyncedProfile(persResult.remoteProfile!);
+          } catch (_) {}
+        }
+      } catch (e) {
+        debugPrint('[SyncService] Personalization sync skipped: $e');
       }
 
       AppState workingState;
@@ -481,6 +504,9 @@ class SyncService {
             'theme_pref': workingState.themePref.name,
             'active_edition': workingState.activeEdition,
             'day_start_hour': workingState.dayStartHour,
+            'mbbs_year': workingState.mbbsYear?.id,
+            'target_exam': workingState.targetExam?.id,
+            'target_exam_date': workingState.targetExamDate,
             'updated_at': DateTime.now().toUtc().toIso8601String(),
           }).eq('id', userId);
           await prefs.setInt('modulix_local_profile_updated_at',
@@ -505,6 +531,9 @@ class SyncService {
               profileRes['active_edition']?.toString() ?? 'marrow_8';
           final startHour =
               (profileRes['day_start_hour'] as num?)?.toInt() ?? 5;
+          final remoteYear = MbbsYear.tryParse(profileRes['mbbs_year']);
+          final remoteExam = TargetExam.tryParse(profileRes['target_exam']);
+          final remoteExamDate = profileRes['target_exam_date']?.toString();
 
           ThemePref pref = ThemePref.system;
           if (themeStr == 'light') pref = ThemePref.light;
@@ -522,6 +551,12 @@ class SyncService {
             themePref: pref,
             activeEdition: activeEd,
             dayStartHour: startHour,
+            mbbsYear: remoteYear,
+            targetExam: remoteExam,
+            targetExamDate:
+                (remoteExamDate != null && remoteExamDate.trim().isNotEmpty)
+                    ? remoteExamDate.trim()
+                    : null,
           );
           await StorageService.instance.save(workingState);
           try {
@@ -544,6 +579,9 @@ class SyncService {
           'theme_pref': workingState.themePref.name,
           'active_edition': workingState.activeEdition,
           'day_start_hour': workingState.dayStartHour,
+          'mbbs_year': workingState.mbbsYear?.id,
+          'target_exam': workingState.targetExam?.id,
+          'target_exam_date': workingState.targetExamDate,
           'active_device_id': localDeviceId,
           'active_device_name': localDeviceName,
           'device_registered_at': DateTime.now().toUtc().toIso8601String(),
@@ -777,6 +815,8 @@ class SyncService {
           id: id,
           subjectId: row['subject_id']?.toString() ?? '',
           topicId: row['topic_id']?.toString(),
+          taskId: row['task_id']?.toString(),
+          goalId: row['goal_id']?.toString(),
           projectId: row['project_id']?.toString(),
           topicType: row['topic_type']?.toString() ?? 'standalone',
           topicTitle: row['topic_title']?.toString() ?? '',
@@ -808,6 +848,10 @@ class SyncService {
                   'user_id': userId,
                   'subject_id': l.subjectId,
                   'topic_id': l.topicId,
+                  if (l.taskId != null && l.taskId!.isNotEmpty)
+                    'task_id': l.taskId,
+                  if (l.goalId != null && l.goalId!.isNotEmpty)
+                    'goal_id': l.goalId,
                   if (const bool.fromEnvironment('PROJECT_FOCUS_CLOUD_ENABLED'))
                     'project_id': l.projectId,
                   'topic_type': l.topicType,
@@ -1244,6 +1288,37 @@ class SyncService {
         },
       );
 
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'user_personalization',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: userId,
+        ),
+        callback: (payload) {
+          try {
+            final rec = payload.newRecord;
+            if (rec.isNotEmpty) {
+              final remote = PersonalizationProfile.fromJson(
+                Map<String, dynamic>.from(rec),
+              );
+              ref
+                  .read(personalizationProvider.notifier)
+                  .applySyncedProfile(remote);
+              unawaited(DatabaseService.instance.savePersonalizationState(
+                payload: remote.toDbPayload(),
+                updatedAt: remote.updatedAt,
+                dirty: false,
+              ));
+            }
+          } catch (e) {
+            debugPrint('[SyncService] Realtime personalization ignored: $e');
+          }
+        },
+      );
+
       channel.subscribe((status, [error]) {
         debugPrint(
             '[SyncService] Realtime channel status: $status ${error ?? ""}');
@@ -1313,6 +1388,15 @@ class SyncService {
       final themeStr = row['theme_pref']?.toString();
       final activeEd = row['active_edition']?.toString();
       final startHour = (row['day_start_hour'] as num?)?.toInt();
+      final hasYear = row.containsKey('mbbs_year');
+      final hasExam = row.containsKey('target_exam');
+      final hasExamDate = row.containsKey('target_exam_date');
+      final remoteYear = hasYear ? MbbsYear.tryParse(row['mbbs_year']) : null;
+      final remoteExam = hasExam ? TargetExam.tryParse(row['target_exam']) : null;
+      final rawExamDate =
+          hasExamDate ? row['target_exam_date']?.toString().trim() : null;
+      final remoteExamDate =
+          (rawExamDate != null && rawExamDate.isNotEmpty) ? rawExamDate : null;
 
       ThemePref? pref;
       if (themeStr != null) {
@@ -1338,6 +1422,9 @@ class SyncService {
         themePref: pref,
         activeEdition: activeEd,
         dayStartHour: startHour,
+        mbbsYear: hasYear ? remoteYear : current.mbbsYear,
+        targetExam: hasExam ? remoteExam : current.targetExam,
+        targetExamDate: hasExamDate ? remoteExamDate : current.targetExamDate,
       );
 
       if (syncFieldsDiffer(
