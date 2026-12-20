@@ -111,8 +111,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 280));
 
-      expect(find.text('Daily Study Goal'), findsOneWidget);
-      expect(find.text('TARGET TIME DIAL'), findsOneWidget);
+      expect(find.text('Set in your daily study target!'), findsOneWidget);
+      expect(find.text('TARGET TIME DIAL'), findsNothing);
+      expect(find.text('BLOCKS'), findsNothing);
+      expect(find.text('EST. FINISH'), findsNothing);
       expect(find.text('SUBJECT FOCUS'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -203,9 +205,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 280));
 
       expect(find.text('Old Session'), findsNothing);
-      expect(find.text('DAILY STUDY GOAL'), findsOneWidget);
+      expect(find.text('Daily Study Goal'), findsOneWidget);
       expect(find.text('Subjects'), findsOneWidget);
       expect(find.text('MBBS SNAPSHOT'), findsNothing);
+      expect(find.text('Just study'), findsNothing);
+      expect(find.text('Open'), findsNothing);
+      expect(find.textContaining('Peak'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

@@ -1,206 +1,35 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/subjects_metadata.dart';
 import '../../models/focus_analytics.dart';
+import '../../models/personalization_profile.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/focus_timer_provider.dart';
+import '../../providers/personalization_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/modulix_theme.dart';
 import '../animations/apple_pressable.dart';
-import '../timer/goal_timer_launcher.dart';
+import '../animations/rolling_digit_text.dart';
 
-/// Non-permanent top-of-Home reactive session ribbon.
-/// Renders ONLY when a timer session is currently active OR the user's very
-/// latest completed session occurred within the past 24 hours.
-/// Styled as an open, unboxed atmospheric top strip — not an inline card.
-class HomeFocusStageModule extends ConsumerWidget {
+/// Minimal, heavily animated Focus card for the top of Home.
+/// Renders during Focus orientation, an active timer, or within 24h of the
+/// very latest session. Intentionally omits "solo study", "Open" button,
+/// "Peak" mentions, and all unnecessary copy.
+class HomeFocusStageModule extends ConsumerStatefulWidget {
   final bool compact;
 
   const HomeFocusStageModule({super.key, this.compact = false});
 
-  static const Duration _recentWindow = Duration(hours: 24);
-
-  String _relativeLabel(DateTime timestamp) {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.inMinutes < 1) return 'JUST NOW';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}M AGO';
-    return '${diff.inHours}H AGO';
-  }
-
-  String _fmtDuration(int secs) {
-    final h = secs ~/ 3600;
-    final m = (secs % 3600) ~/ 60;
-    if (h > 0 && m > 0) return '${h}h ${m}m';
-    if (h > 0) return '${h}h';
-    if (m > 0) return '${m}m';
-    return '${secs}s';
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = context.modulixTheme;
-    final timer = ref.watch(focusTimerProvider);
-    final logs = ref.watch(timeLogsProvider);
-    final dayStartHour =
-        ref.watch(appStateProvider.select((v) => v.valueOrNull?.dayStartHour)) ??
-            5;
-
-    final isLive = timer.sessionActive;
-    final latest = FocusAnalytics.fromLogs(logs, dayStartHour).logs.firstOrNull;
-    final hasRecent = latest != null &&
-        DateTime.now().difference(latest.timestamp) <= _recentWindow;
-
-    if (!isLive && !hasRecent) {
-      return const SizedBox.shrink();
-    }
-
-    final subjectId = isLive ? timer.subjectId : latest!.subjectId;
-    final accent = (subjectId.isNotEmpty && subjectId != 'general')
-        ? subjectMeta(subjectId).accent
-        : AppTheme.accentPrimary;
-
-    final eyebrow = isLive
-        ? (timer.isRunning ? 'FOCUSING NOW' : 'SESSION PAUSED')
-        : 'JUST STUDIED · ${_relativeLabel(latest!.timestamp)}';
-    final title = isLive
-        ? (timer.topicTitle.trim().isNotEmpty
-            ? timer.topicTitle
-            : (timer.subjectName.trim().isNotEmpty
-                ? timer.subjectName
-                : 'Focus session'))
-        : (latest!.topicTitle.trim().isNotEmpty
-            ? latest.topicTitle
-            : subjectMeta(latest.subjectId).displayName);
-    final durationLabel = isLive
-        ? _fmtDuration(timer.focusSecondsElapsed)
-        : _fmtDuration(latest!.durationSecs);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            accent.withValues(alpha: theme.isDark ? 0.22 : 0.12),
-            accent.withValues(alpha: theme.isDark ? 0.05 : 0.02),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.65, 1.0],
-        ),
-        border: Border(
-          top: BorderSide(color: accent.withValues(alpha: 0.18), width: 0.8),
-          bottom: BorderSide(color: accent.withValues(alpha: 0.14), width: 0.8),
-        ),
-      ),
-      child: ApplePressable(
-        pressedScale: 0.985,
-        onTap: () {
-          if (isLive) {
-            context.go('/timer');
-          } else {
-            GoalTimerLauncher.launchSolo(
-              context,
-              ref,
-              subjectId: latest!.subjectId == 'general'
-                  ? null
-                  : latest.subjectId,
-              subjectName: latest.subjectId == 'general'
-                  ? null
-                  : subjectMeta(latest.subjectId).displayName,
-            );
-          }
-        },
-        child: Row(
-          children: [
-            // Pulsing live accent dot
-            _LiveAccentOrb(accent: accent, isLive: isLive && timer.isRunning),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$eyebrow · $durationLabel',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.05,
-                      color: accent,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: theme.inkForeground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.28),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isLive ? Icons.open_in_full_rounded : Icons.play_arrow_rounded,
-                    size: 14,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    isLive ? 'Open' : 'Resume',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  ConsumerState<HomeFocusStageModule> createState() =>
+      _HomeFocusStageModuleState();
 }
 
-class _LiveAccentOrb extends StatefulWidget {
-  final Color accent;
-  final bool isLive;
-  const _LiveAccentOrb({required this.accent, required this.isLive});
-
-  @override
-  State<_LiveAccentOrb> createState() => _LiveAccentOrbState();
-}
-
-class _LiveAccentOrbState extends State<_LiveAccentOrb>
+class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
     with SingleTickerProviderStateMixin {
+  static const Duration _recentWindow = Duration(hours: 24);
   late final AnimationController _controller;
 
   @override
@@ -208,20 +37,8 @@ class _LiveAccentOrbState extends State<_LiveAccentOrb>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
-    if (widget.isLive) _controller.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(covariant _LiveAccentOrb oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isLive && !_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    } else if (!widget.isLive && _controller.isAnimating) {
-      _controller.stop();
-      _controller.value = 0;
-    }
+      duration: const Duration(milliseconds: 3600),
+    )..repeat();
   }
 
   @override
@@ -230,34 +47,354 @@ class _LiveAccentOrbState extends State<_LiveAccentOrb>
     super.dispose();
   }
 
+  String _fmtDuration(int secs) {
+    final h = secs ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
+    if (h > 0 && m > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
+    if (h > 0) return '${h}h';
+    if (m > 0) return '${m}m';
+    return '0m';
+  }
+
+  String _fmtLive(int secs) {
+    final h = secs ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
+    final s = secs % 60;
+    if (h > 0) {
+      return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (_, __) => Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: widget.accent
-              .withValues(alpha: 0.14 + _controller.value * 0.16),
-        ),
-        alignment: Alignment.center,
+    final layout = ref.watch(experienceLayoutProvider);
+    final timer = ref.watch(focusTimerProvider);
+    final logs = ref.watch(timeLogsProvider);
+    final dayStartHour =
+        ref.watch(appStateProvider.select((v) => v.valueOrNull?.dayStartHour)) ??
+            5;
+
+    final analytics = FocusAnalytics.fromLogs(logs, dayStartHour);
+    final latest = analytics.logs.firstOrNull;
+    final isLive = timer.sessionActive;
+    final hasRecent = latest != null &&
+        DateTime.now().difference(latest.timestamp) <= _recentWindow;
+    final isFocusMode = layout.style == StudyStyle.focusGoal;
+
+    if (!isLive && !hasRecent && !isFocusMode) {
+      return const SizedBox.shrink();
+    }
+
+    final subjectId = isLive
+        ? timer.subjectId
+        : (hasRecent ? latest.subjectId : '');
+    final accent = (subjectId.isNotEmpty && subjectId != 'general')
+        ? subjectMeta(subjectId).accent
+        : const Color(0xFFF97316);
+    final secondary = Color.lerp(accent, const Color(0xFFF43F5E), 0.35)!;
+
+    final readout = isLive
+        ? _fmtLive(timer.focusSecondsElapsed)
+        : (hasRecent
+            ? _fmtDuration(latest.durationSecs)
+            : _fmtDuration(analytics.todaySeconds));
+    final title = isLive
+        ? (timer.topicTitle.trim().isNotEmpty ? timer.topicTitle : 'Focus')
+        : (hasRecent && latest.topicTitle.trim().isNotEmpty
+            ? latest.topicTitle
+            : 'Focus');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: ApplePressable(
+        onTap: () => context.go('/timer'),
+        pressedScale: 0.975,
         child: Container(
-          width: 9,
-          height: 9,
+          constraints: const BoxConstraints(minHeight: 112),
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: widget.accent,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(const Color(0xFF0F172A), accent, 0.24)!,
+                const Color(0xFF090D16),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: accent.withValues(alpha: isLive ? 0.65 : 0.34),
+              width: isLive ? 1.5 : 1.1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: widget.accent.withValues(alpha: 0.5),
-                blurRadius: 6 + _controller.value * 4,
+                color: accent.withValues(alpha: isLive ? 0.30 : 0.16),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(27),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                final t = _controller.value;
+                final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+
+                return Stack(
+                  children: [
+                    // Breathing ambient nebula glow
+                    Positioned(
+                      left: -34,
+                      top: -40,
+                      child: Container(
+                        width: 180 + pulse * 18,
+                        height: 180 + pulse * 18,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              accent.withValues(alpha: 0.28 + pulse * 0.10),
+                              secondary.withValues(alpha: 0.08),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Subtle animated harmonic wave along the bottom edge
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 36,
+                      child: CustomPaint(
+                        painter: _FocusWavePainter(
+                          t: t,
+                          accent: accent,
+                          secondary: secondary,
+                          amplitude: isLive && timer.isRunning ? 8.0 : 4.2,
+                        ),
+                      ),
+                    ),
+
+                    // Minimal content row — zero fluff text, zero "Open" button
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 18,
+                      ),
+                      child: Row(
+                        children: [
+                          // Kinetic Orbital Radar Core
+                          SizedBox(
+                            width: 58,
+                            height: 58,
+                            child: CustomPaint(
+                              painter: _FocusRadarPainter(
+                                t: t,
+                                accent: accent,
+                                secondary: secondary,
+                                active: isLive && timer.isRunning,
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: [accent, secondary],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: accent.withValues(alpha: 0.55),
+                                        blurRadius: 10 + pulse * 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    isLive && timer.isRunning
+                                        ? Icons.graphic_eq_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withValues(alpha: 0.72),
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: RollingDigitText(
+                                    text: readout,
+                                    style: AppTheme.headingStyle(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      letterSpacing: -0.5,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          // Animated circular arrow orb (no text button)
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _FocusRadarPainter extends CustomPainter {
+  final double t;
+  final Color accent;
+  final Color secondary;
+  final bool active;
+
+  const _FocusRadarPainter({
+    required this.t,
+    required this.accent,
+    required this.secondary,
+    required this.active,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r1 = size.width / 2 - 2;
+    final r2 = r1 - 8;
+
+    canvas.drawCircle(
+      c,
+      r1,
+      Paint()
+        ..color = accent.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawCircle(
+      c,
+      r2,
+      Paint()
+        ..color = secondary.withValues(alpha: 0.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    final start = t * 2 * math.pi;
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r1),
+      start,
+      active ? math.pi * 0.9 : math.pi * 0.55,
+      false,
+      Paint()
+        ..shader = SweepGradient(
+          colors: [secondary.withValues(alpha: 0.0), accent],
+          transform: GradientRotation(start),
+        ).createShader(Rect.fromCircle(center: c, radius: r1))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusRadarPainter oldDelegate) =>
+      oldDelegate.t != t || oldDelegate.active != active;
+}
+
+class _FocusWavePainter extends CustomPainter {
+  final double t;
+  final Color accent;
+  final Color secondary;
+  final double amplitude;
+
+  const _FocusWavePainter({
+    required this.t,
+    required this.accent,
+    required this.secondary,
+    required this.amplitude,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final phase = t * 2 * math.pi;
+    final path = Path();
+    final midY = size.height * 0.62;
+    path.moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 6) {
+      final norm = x / size.width;
+      final y = midY +
+          math.sin(norm * math.pi * 4 + phase) * amplitude * 0.6 +
+          math.cos(norm * math.pi * 2 - phase) * amplitude * 0.4;
+      path.lineTo(x, y);
+    }
+    path.lineTo(size.width, size.height);
+    path.close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            accent.withValues(alpha: 0.20),
+            secondary.withValues(alpha: 0.14),
+            accent.withValues(alpha: 0.04),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusWavePainter oldDelegate) =>
+      oldDelegate.t != t || oldDelegate.amplitude != amplitude;
 }

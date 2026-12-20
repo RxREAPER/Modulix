@@ -2,6 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-261] Heavy Animated Home Mode Cards, Pure Radial Target Dial & Kinetic Study Style Swipe (`Pending Release Build`)
+- Simplified `GoalTargetDial` and `StudyGoalSheet` to a pure, tagless, full-visible popup containing only `"Set in your daily study target!"`, an integrated full-circle draggable radial dial (thumb slides directly inside the ring track), and one `Save` button (removed separate slider, presets, blocks, est. finish, steppers, and tags).
+- Rebuilt all three Home mode cards as solid, heavily animated flagship components: `HomeSyllabusPulseModule` (deep obsidian-indigo Subjects Atlas card with rotating orbital rings, floating fanned `SubjectSketchIcon` tiles, and diagonal glass sheen linking to `/curriculum`), `HomeFocusStageModule` (minimal obsidian kinetic Focus card with breathing nebula, harmonic wave, orbital radar, and `RollingDigitText` — zero `"solo study"`, `"Open"` button, or `"Peak"` text), and `HomeStudyGoalModule` (heavy glowing tick ring with `RollingDigitText` tapping straight into the tagless dial popup). Used `minHeight` constraints for `2×` text-scale safety.
+- Upgraded `StudyStyleStudioScreen` with continuous finger-tracking `Color.lerp` atmosphere & CTA gradient, 3D depth-banked parallax cards with counter-sliding Home mockups, staggered horizontal kinetic text choreography, live-morphing emphasis bars, midpoint haptic detents, and `AnimatedCrossFade` button label (zero duplicate-key switchers).
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues across all 8 files); `10/10` tests passed (`redesign_components_test.dart`, `personalization_engine_test.dart`).
+
 ### [CKPT-260] Fix GoalTargetDial Duplicate-Key Crash on Rapid Scrub (`Pending Release Build`)
 - Replaced all 3 `AnimatedSwitcher` sites in `lib/widgets/timer/goal_target_dial.dart` (`NO LIMIT`/`DRAG ARC` badge, dial center readout, and `_ProjectionTile` value) with `AnimatedContainer`, `AnimatedCrossFade`, and direct `Text` updates to eliminate the `Duplicate keys found` exception (and cascading layout/NaN assertions) triggered when scrubbing the radial dial back to a value within `180ms`.
 - Added rapid-scrubbing regression test (`375 → 345 → 375 → null → 15 → null → 375` at `30ms` intervals) in `test/redesign_components_test.dart`.

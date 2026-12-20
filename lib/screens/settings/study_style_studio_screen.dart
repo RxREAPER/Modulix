@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +11,9 @@ import '../../theme/modulix_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 
-/// Pure Study Orientation showcase — focused exclusively on selecting how
-/// Modulix orients your Home workspace with living animated previews and
-/// ambient-reactive depth. No extra configuration clutter.
+/// Pure Study Orientation showcase with continuous finger-tracking 3D parallax
+/// cards, staggered kinetic text choreography, live Color.lerp atmosphere,
+/// and continuously morphing layout emphasis meters.
 class StudyStyleStudioScreen extends ConsumerStatefulWidget {
   const StudyStyleStudioScreen({super.key});
 
@@ -56,14 +57,16 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
 
   void _onScroll() {
     if (!_pageController.hasClients) return;
-    final page = _pageController.page ?? _focusedIndex.toDouble();
-    if ((page - _currentPage).abs() > 0.002) {
+    final page = (_pageController.page ?? _focusedIndex.toDouble())
+        .clamp(0.0, (_styles.length - 1).toDouble());
+    if ((page - _currentPage).abs() > 0.0005) {
       setState(() {
         _currentPage = page;
         final rounded = page.round().clamp(0, _styles.length - 1);
         if (rounded != _focusedIndex) {
           _focusedIndex = rounded;
           _justApplied = false;
+          HapticFeedback.selectionClick();
         }
       });
     }
@@ -81,8 +84,8 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
     HapticFeedback.selectionClick();
     _pageController.animateToPage(
       index,
-      duration: const Duration(milliseconds: 420),
-      curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+      duration: const Duration(milliseconds: 520),
+      curve: const Cubic(0.19, 1.0, 0.22, 1.0),
     );
   }
 
@@ -110,13 +113,13 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
           ),
         StudyStyle.focusGoal => const _OrientationVisual(
             shortLabel: 'Focus',
-            tagline: 'Zero friction, pure momentum',
+            tagline: 'Pure momentum, zero friction',
             accent: Color(0xFFF97316),
             secondary: Color(0xFFEF4444),
             icon: Icons.bolt_rounded,
             focusWeight: 0.96,
-            plannerWeight: 0.38,
-            syllabusWeight: 0.34,
+            plannerWeight: 0.36,
+            syllabusWeight: 0.32,
           ),
         StudyStyle.planner => const _OrientationVisual(
             shortLabel: 'Planner',
@@ -124,9 +127,9 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
             accent: Color(0xFF0D9488),
             secondary: Color(0xFF10B981),
             icon: Icons.checklist_rounded,
-            focusWeight: 0.44,
+            focusWeight: 0.42,
             plannerWeight: 0.96,
-            syllabusWeight: 0.48,
+            syllabusWeight: 0.46,
           ),
         StudyStyle.syllabus => const _OrientationVisual(
             shortLabel: 'Atlas',
@@ -134,8 +137,8 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
             accent: Color(0xFF6366F1),
             secondary: Color(0xFF8B5CF6),
             icon: Icons.auto_stories_rounded,
-            focusWeight: 0.46,
-            plannerWeight: 0.42,
+            focusWeight: 0.44,
+            plannerWeight: 0.40,
             syllabusWeight: 0.96,
           ),
       };
@@ -146,11 +149,10 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
     final profile = ref.watch(personalizationProvider).valueOrNull ??
         PersonalizationProfile.defaults();
 
-    // Sync initial page once provider resolves asynchronously on first frame.
-    if (!_seededFromProfile &&
-        ref.watch(personalizationProvider).hasValue) {
+    if (!_seededFromProfile && ref.watch(personalizationProvider).hasValue) {
       _seededFromProfile = true;
-      final targetIdx = _styles.indexOf(profile.studyStyle).clamp(0, _styles.length - 1);
+      final targetIdx =
+          _styles.indexOf(profile.studyStyle).clamp(0, _styles.length - 1);
       if (targetIdx != _focusedIndex) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _pageController.hasClients) {
@@ -160,40 +162,56 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
       }
     }
 
+    // Continuous color & emphasis interpolation tracking finger position
+    final floorIdx = _currentPage.floor().clamp(0, _styles.length - 1);
+    final ceilIdx = _currentPage.ceil().clamp(0, _styles.length - 1);
+    final tPage = _currentPage - floorIdx;
+    final vA = _visualFor(_styles[floorIdx]);
+    final vB = _visualFor(_styles[ceilIdx]);
+    final liveAccent = Color.lerp(vA.accent, vB.accent, tPage)!;
+    final liveSecondary = Color.lerp(vA.secondary, vB.secondary, tPage)!;
+    final liveFocusW = lerpDouble(vA.focusWeight, vB.focusWeight, tPage)!;
+    final livePlannerW = lerpDouble(vA.plannerWeight, vB.plannerWeight, tPage)!;
+    final liveSyllabusW =
+        lerpDouble(vA.syllabusWeight, vB.syllabusWeight, tPage)!;
+
     final focusedStyle = _styles[_focusedIndex];
-    final visual = _visualFor(focusedStyle);
     final isCurrentActive = profile.studyStyle == focusedStyle;
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final heroHeight = textScale > 1.35
-        ? 290.0
-        : (screenHeight * 0.36).clamp(250.0, 325.0);
+    final heroHeight =
+        textScale > 1.35 ? 290.0 : (screenHeight * 0.37).clamp(256.0, 336.0);
 
     return Scaffold(
       backgroundColor: activeTheme.scaffoldBackground,
       body: Stack(
         children: [
-          // Dynamic Ambient Reactive Aura Backdrop
+          // Continuous Finger-Linked Ambient Mesh Backdrop
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _ambientController,
               builder: (context, _) {
                 final drift = math.sin(_ambientController.value * 2 * math.pi);
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 520),
-                  curve: Curves.easeOutCubic,
+                final swipeShift =
+                    (_currentPage / (_styles.length - 1) - 0.5) * 0.7;
+                return DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      center: Alignment(0.18 * drift, -0.58 + 0.06 * drift),
-                      radius: 1.15,
+                      center: Alignment(
+                        swipeShift + 0.14 * drift,
+                        -0.60 + 0.05 * drift,
+                      ),
+                      radius: 1.25,
                       colors: [
-                        visual.accent
-                            .withValues(alpha: activeTheme.isDark ? 0.24 : 0.14),
-                        visual.secondary
-                            .withValues(alpha: activeTheme.isDark ? 0.10 : 0.06),
+                        liveAccent.withValues(
+                          alpha: activeTheme.isDark ? 0.28 : 0.17,
+                        ),
+                        liveSecondary.withValues(
+                          alpha: activeTheme.isDark ? 0.12 : 0.07,
+                        ),
                         activeTheme.scaffoldBackground,
                       ],
-                      stops: const [0.0, 0.42, 1.0],
+                      stops: const [0.0, 0.44, 1.0],
                     ),
                   ),
                 );
@@ -201,7 +219,6 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
             ),
           ),
 
-          // Main Content
           SafeArea(
             bottom: false,
             child: Column(
@@ -225,41 +242,26 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                         },
                       ),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Study Style',
-                              style: AppTheme.headingStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: activeTheme.inkForeground,
-                              ),
-                            ),
-                            Text(
-                              'Choose how your workspace orients itself',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: activeTheme.mutedText,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'Study Style',
+                          style: AppTheme.headingStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                            color: activeTheme.inkForeground,
+                          ),
                         ),
                       ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 280),
+                      // Scroll-reactive progress counter pill
+                      Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: visual.accent.withValues(alpha: 0.14),
+                          color: liveAccent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: visual.accent.withValues(alpha: 0.32),
+                            color: liveAccent.withValues(alpha: 0.34),
                           ),
                         ),
                         child: Text(
@@ -267,7 +269,7 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: visual.accent,
+                            color: liveAccent,
                           ),
                         ),
                       ),
@@ -275,16 +277,16 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                   ),
                 ),
 
-                // Scrollable Body for small phones & 2x text scale safety
+                // Scrollable Body (overflow-safe at 360px 2x text scale)
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.only(bottom: 18),
                     child: Column(
                       children: [
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
 
-                        // Kinetic 3D Parallax Showcase Carousel
+                        // Cinema-Grade 3D Banked Parallax Showcase Carousel
                         SizedBox(
                           height: heroHeight,
                           child: PageView.builder(
@@ -296,17 +298,26 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                               final itemVisual = _visualFor(style);
                               final delta = _currentPage - index;
                               final absDelta = delta.abs().clamp(0.0, 1.0);
-                              final scale = 1.0 - (absDelta * 0.10);
-                              final tiltY = (delta * 0.22).clamp(-0.28, 0.28);
-                              final lift = absDelta * 14.0;
-                              final opacity = (1.0 - (absDelta * 0.32)).clamp(0.55, 1.0);
+                              final scale = 1.0 - (absDelta * 0.13);
+                              final tiltY = (delta * 0.32).clamp(-0.38, 0.38);
+                              final bankZ = (delta * -0.045).clamp(-0.06, 0.06);
+                              final parabolicLift =
+                                  absDelta * absDelta * 26.0;
+                              final opacity =
+                                  (1.0 - (absDelta * 0.38)).clamp(0.50, 1.0);
 
                               return Transform(
                                 alignment: Alignment.center,
                                 transform: Matrix4.identity()
-                                  ..setEntry(3, 2, 0.0012)
+                                  ..setEntry(3, 2, 0.0014)
                                   ..rotateY(tiltY)
-                                  ..translateByDouble(0.0, lift, 0.0, 1.0)
+                                  ..rotateZ(bankZ)
+                                  ..translateByDouble(
+                                    0.0,
+                                    parabolicLift,
+                                    0.0,
+                                    1.0,
+                                  )
                                   ..scaleByDouble(scale, scale, 1.0, 1.0),
                                 child: Opacity(
                                   opacity: opacity,
@@ -324,6 +335,7 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                                       child: _OrientationHeroCard(
                                         style: style,
                                         visual: itemVisual,
+                                        delta: delta,
                                         isActive: profile.studyStyle == style,
                                         isCentered: index == _focusedIndex,
                                         ambient: _ambientController,
@@ -336,29 +348,34 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                           ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
 
-                        // Precision Animated Dock Rail
+                        // Precision Expanding Dock Rail
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: _OrientationDockRail(
                             styles: _styles,
+                            currentPage: _currentPage,
                             focusedIndex: _focusedIndex,
-                            activeStyle: profile.studyStyle,
                             visualOf: _visualFor,
                             onTap: _jumpToStyle,
                           ),
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
 
-                        // Bold Kinetic Orientation Spec Panel
+                        // Finger-Tracking Kinetic Text + Morphing Emphasis Panel
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: _OrientationSpecPanel(
-                            style: focusedStyle,
-                            visual: visual,
-                            isCurrentActive: isCurrentActive,
+                          child: _KineticOrientationSpecPanel(
+                            styles: _styles,
+                            currentPage: _currentPage,
+                            liveAccent: liveAccent,
+                            liveFocusW: liveFocusW,
+                            livePlannerW: livePlannerW,
+                            liveSyllabusW: liveSyllabusW,
+                            focusedStyle: focusedStyle,
+                            visualOf: _visualFor,
                           ),
                         ),
                       ],
@@ -385,9 +402,7 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
           child: ApplePressable(
             onTap: isCurrentActive ? null : () => _applyFocused(focusedStyle),
             pressedScale: 0.97,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
+            child: Container(
               height: 56,
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -396,15 +411,15 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                     : LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [visual.accent, visual.secondary],
+                        colors: [liveAccent, liveSecondary],
                       ),
                 color: isCurrentActive
-                    ? visual.accent.withValues(alpha: 0.12)
+                    ? liveAccent.withValues(alpha: 0.12)
                     : null,
                 borderRadius: BorderRadius.circular(18),
                 border: isCurrentActive
                     ? Border.all(
-                        color: visual.accent.withValues(alpha: 0.40),
+                        color: liveAccent.withValues(alpha: 0.40),
                         width: 1.4,
                       )
                     : null,
@@ -412,63 +427,63 @@ class _StudyStyleStudioScreenState extends ConsumerState<StudyStyleStudioScreen>
                     ? null
                     : [
                         BoxShadow(
-                          color: visual.accent.withValues(alpha: 0.34),
+                          color: liveAccent.withValues(alpha: 0.34),
                           blurRadius: 18,
                           offset: const Offset(0, 7),
                         ),
                       ],
               ),
-              child: AnimatedSwitcher(
+              child: AnimatedCrossFade(
                 duration: const Duration(milliseconds: 220),
-                child: isCurrentActive || _justApplied
-                    ? Row(
-                        key: const ValueKey('active_btn'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 19,
-                            color: visual.accent,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Active Orientation',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: visual.accent,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        key: ValueKey('apply_${focusedStyle.id}'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Apply ${focusedStyle.label}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 19,
-                            color: Colors.white,
-                          ),
-                        ],
+                crossFadeState: (isCurrentActive || _justApplied)
+                    ? CrossFadeState.showFirst
+                    : CrossFadeState.showSecond,
+                firstChild: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.verified_rounded,
+                      size: 19,
+                      color: liveAccent,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Active Orientation',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: liveAccent,
+                        ),
                       ),
+                    ),
+                  ],
+                ),
+                secondChild: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Apply ${focusedStyle.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -503,6 +518,7 @@ class _OrientationVisual {
 class _OrientationHeroCard extends StatelessWidget {
   final StudyStyle style;
   final _OrientationVisual visual;
+  final double delta;
   final bool isActive;
   final bool isCentered;
   final Animation<double> ambient;
@@ -510,6 +526,7 @@ class _OrientationHeroCard extends StatelessWidget {
   const _OrientationHeroCard({
     required this.style,
     required this.visual,
+    required this.delta,
     required this.isActive,
     required this.isCentered,
     required this.ambient,
@@ -518,54 +535,53 @@ class _OrientationHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.modulixTheme;
+    final absDelta = delta.abs().clamp(0.0, 1.0);
+    final innerParallaxX = (delta * 26.0).clamp(-30.0, 30.0);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
+    return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: theme.isDark
               ? [
-                  Color.lerp(const Color(0xFF0F172A), visual.accent, 0.22)!,
+                  Color.lerp(const Color(0xFF0F172A), visual.accent, 0.25)!,
                   const Color(0xFF0B1120),
                 ]
               : [
                   Colors.white,
-                  Color.lerp(Colors.white, visual.accent, 0.08)!,
+                  Color.lerp(Colors.white, visual.accent, 0.10)!,
                 ],
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: isCentered
-              ? visual.accent.withValues(alpha: 0.65)
-              : theme.borderSubtle,
-          width: isCentered ? 2.0 : 1.0,
+          color: visual.accent.withValues(alpha: 0.65 - absDelta * 0.42),
+          width: 2.0 - absDelta * 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: visual.accent.withValues(alpha: isCentered ? 0.24 : 0.06),
-            blurRadius: isCentered ? 28 : 14,
-            offset: Offset(0, isCentered ? 14 : 6),
+            color: visual.accent.withValues(alpha: 0.28 - absDelta * 0.20),
+            blurRadius: 30 - absDelta * 14,
+            offset: Offset(0, 15 - absDelta * 8),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(27),
+        borderRadius: BorderRadius.circular(29),
         child: Stack(
           children: [
-            // Soft corner glowing orb
+            // Parallax floating glow orb reacting to swipe delta
             Positioned(
               top: -40,
-              right: -30,
+              right: -30 - innerParallaxX * 0.6,
               child: Container(
-                width: 140,
-                height: 140,
+                width: 150,
+                height: 150,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      visual.accent.withValues(alpha: 0.24),
+                      visual.accent.withValues(alpha: 0.30 - absDelta * 0.12),
                       visual.accent.withValues(alpha: 0.0),
                     ],
                   ),
@@ -578,102 +594,108 @@ class _OrientationHeroCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top pill row
-                  Row(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [visual.accent, visual.secondary],
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          visual.icon,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          style.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: theme.inkForeground,
-                          ),
-                        ),
-                      ),
-                      if (isActive)
+                  // Header row with subtle counter-slide
+                  Transform.translate(
+                    offset: Offset(innerParallaxX * 0.35, 0),
+                    child: Row(
+                      children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
+                          width: 32,
+                          height: 32,
                           decoration: BoxDecoration(
-                            color: visual.accent.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
+                            gradient: LinearGradient(
+                              colors: [visual.accent, visual.secondary],
+                            ),
+                            borderRadius: BorderRadius.circular(11),
                           ),
+                          child: Icon(
+                            visual.icon,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
                           child: Text(
-                            'ACTIVE',
+                            style.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 8.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: 0.7,
-                              color: visual.accent,
+                              color: theme.inkForeground,
                             ),
                           ),
                         ),
-                    ],
+                        if (isActive)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: visual.accent.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'ACTIVE',
+                              style: TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                                color: visual.accent,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 12),
 
-                  // Living Animated Mini Home Blueprint
+                  // Deep Parallax Living Home Mockup
                   Expanded(
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: theme.isDark
-                            ? Colors.black.withValues(alpha: 0.28)
-                            : theme.scaffoldBackground.withValues(alpha: 0.86),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: visual.accent.withValues(alpha: 0.16),
+                    child: Transform.translate(
+                      offset: Offset(innerParallaxX, 0),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: theme.isDark
+                              ? Colors.black.withValues(alpha: 0.30)
+                              : theme.scaffoldBackground.withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: visual.accent.withValues(alpha: 0.18),
+                          ),
                         ),
-                      ),
-                      child: AnimatedBuilder(
-                        animation: ambient,
-                        builder: (context, _) {
-                          final t = ambient.value;
-                          return switch (style) {
-                            StudyStyle.balanced => _BalancedLivingMock(
-                                t: t,
-                                accent: visual.accent,
-                                secondary: visual.secondary,
-                              ),
-                            StudyStyle.focusGoal => _FocusGoalLivingMock(
-                                t: t,
-                                accent: visual.accent,
-                                secondary: visual.secondary,
-                              ),
-                            StudyStyle.planner => _PlannerLivingMock(
-                                t: t,
-                                accent: visual.accent,
-                                secondary: visual.secondary,
-                              ),
-                            StudyStyle.syllabus => _SyllabusLivingMock(
-                                t: t,
-                                accent: visual.accent,
-                                secondary: visual.secondary,
-                              ),
-                          };
-                        },
+                        child: AnimatedBuilder(
+                          animation: ambient,
+                          builder: (context, _) {
+                            final t = ambient.value;
+                            return switch (style) {
+                              StudyStyle.balanced => _BalancedLivingMock(
+                                  t: t,
+                                  accent: visual.accent,
+                                  secondary: visual.secondary,
+                                ),
+                              StudyStyle.focusGoal => _FocusGoalLivingMock(
+                                  t: t,
+                                  accent: visual.accent,
+                                  secondary: visual.secondary,
+                                ),
+                              StudyStyle.planner => _PlannerLivingMock(
+                                  t: t,
+                                  accent: visual.accent,
+                                  secondary: visual.secondary,
+                                ),
+                              StudyStyle.syllabus => _SyllabusLivingMock(
+                                  t: t,
+                                  accent: visual.accent,
+                                  secondary: visual.secondary,
+                                ),
+                            };
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -682,6 +704,377 @@ class _OrientationHeroCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _KineticOrientationSpecPanel extends StatelessWidget {
+  final List<StudyStyle> styles;
+  final double currentPage;
+  final Color liveAccent;
+  final double liveFocusW;
+  final double livePlannerW;
+  final double liveSyllabusW;
+  final StudyStyle focusedStyle;
+  final _OrientationVisual Function(StudyStyle) visualOf;
+
+  const _KineticOrientationSpecPanel({
+    required this.styles,
+    required this.currentPage,
+    required this.liveAccent,
+    required this.liveFocusW,
+    required this.livePlannerW,
+    required this.liveSyllabusW,
+    required this.focusedStyle,
+    required this.visualOf,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+    final topThree = focusedStyle.defaultOrder.take(3).toList();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardBackground.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: liveAccent.withValues(alpha: 0.28),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: liveAccent.withValues(alpha: 0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Staggered Finger-Tracking Text Stack (tagline, title, description)
+          ClipRect(
+            child: Stack(
+              children: [
+                for (var i = 0; i < styles.length; i++)
+                  _KineticTextLayer(
+                    style: styles[i],
+                    visual: visualOf(styles[i]),
+                    delta: currentPage - i,
+                    isDominant: i == currentPage.round(),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Live Continuously Morphing Layout Emphasis Bars
+          _LiveMorphMeter(
+            label: 'Focus & Goal',
+            weight: liveFocusW,
+            color: const Color(0xFFF97316),
+          ),
+          const SizedBox(height: 8),
+          _LiveMorphMeter(
+            label: 'Tasks & Projects',
+            weight: livePlannerW,
+            color: const Color(0xFF0D9488),
+          ),
+          const SizedBox(height: 8),
+          _LiveMorphMeter(
+            label: 'MBBS Syllabus',
+            weight: liveSyllabusW,
+            color: const Color(0xFF6366F1),
+          ),
+          const SizedBox(height: 16),
+
+          // Top 3 Opening Home Stack
+          Text(
+            'OPENING HOME STACK',
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+              color: theme.mutedText,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < topThree.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: i == 0
+                        ? liveAccent.withValues(alpha: 0.14)
+                        : theme.scaffoldBackground,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: i == 0
+                          ? liveAccent.withValues(alpha: 0.42)
+                          : theme.borderSubtle,
+                    ),
+                  ),
+                  child: Text(
+                    '0${i + 1} · ${topThree[i].label}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: i == 0 ? liveAccent : theme.inkForeground,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KineticTextLayer extends StatelessWidget {
+  final StudyStyle style;
+  final _OrientationVisual visual;
+  final double delta;
+  final bool isDominant;
+
+  const _KineticTextLayer({
+    required this.style,
+    required this.visual,
+    required this.delta,
+    required this.isDominant,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+    final absDelta = delta.abs();
+    final visibility = (1.0 - absDelta * 1.65).clamp(0.0, 1.0);
+    // Keep non-dominant layers offstage when completely faded so stack sizes cleanly
+    if (!isDominant && visibility <= 0.005) {
+      return const SizedBox.shrink();
+    }
+
+    final ease = Curves.easeOutCubic.transform(visibility);
+    final scale = 0.94 + ease * 0.06;
+    final shiftTagline = -delta * 42.0;
+    final shiftTitle = -delta * 74.0;
+    final shiftDesc = -delta * 108.0;
+    final titleTracking = -0.3 + absDelta * 1.8;
+
+    return IgnorePointer(
+      ignoring: !isDominant,
+      child: Opacity(
+        opacity: ease,
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Transform.translate(
+                offset: Offset(shiftTagline, 0),
+                child: Text(
+                  visual.tagline.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.15 + absDelta * 0.8,
+                    color: visual.accent,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Transform.translate(
+                offset: Offset(shiftTitle, 0),
+                child: Text(
+                  style.label,
+                  style: AppTheme.headingStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: titleTracking,
+                    color: theme.inkForeground,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Transform.translate(
+                offset: Offset(shiftDesc, 0),
+                child: Text(
+                  style.description,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: theme.mutedText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveMorphMeter extends StatelessWidget {
+  final String label;
+  final double weight;
+  final Color color;
+
+  const _LiveMorphMeter({
+    required this.label,
+    required this.weight,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+    return Row(
+      children: [
+        SizedBox(
+          width: 116,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: theme.inkForeground,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: Container(
+              height: 7.5,
+              color: color.withValues(alpha: 0.12),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: weight.clamp(0.0, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OrientationDockRail extends StatelessWidget {
+  final List<StudyStyle> styles;
+  final double currentPage;
+  final int focusedIndex;
+  final _OrientationVisual Function(StudyStyle) visualOf;
+  final ValueChanged<int> onTap;
+
+  const _OrientationDockRail({
+    required this.styles,
+    required this.currentPage,
+    required this.focusedIndex,
+    required this.visualOf,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: theme.cardBackground.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < styles.length; i++)
+            Builder(
+              builder: (_) {
+                final s = styles[i];
+                final v = visualOf(s);
+                final proximity =
+                    (1.0 - (currentPage - i).abs()).clamp(0.0, 1.0);
+                final focused = i == focusedIndex;
+                return Expanded(
+                  flex: 10 + (proximity * 6).round(),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(i),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: v.accent.withValues(alpha: proximity * 0.16),
+                        borderRadius: BorderRadius.circular(13),
+                        border: proximity > 0.25
+                            ? Border.all(
+                                color:
+                                    v.accent.withValues(alpha: proximity * 0.48),
+                              )
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            v.icon,
+                            size: 16,
+                            color: Color.lerp(
+                              theme.mutedText,
+                              v.accent,
+                              proximity,
+                            ),
+                          ),
+                          if (focused) ...[
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Opacity(
+                                opacity: proximity.clamp(0.0, 1.0),
+                                child: Text(
+                                  v.shortLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: v.accent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }
@@ -703,7 +1096,6 @@ class _BalancedLivingMock extends StatelessWidget {
     final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
     return Column(
       children: [
-        // Mini Clock Card
         Expanded(
           flex: 5,
           child: Container(
@@ -742,7 +1134,6 @@ class _BalancedLivingMock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        // Mini Goal Pill
         Container(
           height: 24,
           padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -755,7 +1146,7 @@ class _BalancedLivingMock extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.flag_rounded, size: 11, color: accent),
+              Icon(Icons.track_changes_rounded, size: 11, color: accent),
               const SizedBox(width: 5),
               Expanded(
                 child: _mockBar(double.infinity, 5, accent.withValues(alpha: 0.35)),
@@ -764,7 +1155,6 @@ class _BalancedLivingMock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        // Mini Agenda + Project Row
         Expanded(
           flex: 4,
           child: Row(
@@ -842,7 +1232,6 @@ class _FocusGoalLivingMock extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // Pulsing Hero Focus Stage
         Expanded(
           child: Center(
             child: Stack(
@@ -885,9 +1274,9 @@ class _FocusGoalLivingMock extends StatelessWidget {
                     ],
                   ),
                   child: const Icon(
-                    Icons.play_arrow_rounded,
+                    Icons.graphic_eq_rounded,
                     color: Colors.white,
-                    size: 28,
+                    size: 26,
                   ),
                 ),
               ],
@@ -895,7 +1284,6 @@ class _FocusGoalLivingMock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        // Active Study Goal Strip
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
@@ -903,29 +1291,14 @@ class _FocusGoalLivingMock extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: accent.withValues(alpha: 0.35)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.flag_rounded, size: 12, color: accent),
-                  const SizedBox(width: 5),
-                  _mockBar(66, 6, theme.inkForeground.withValues(alpha: 0.78)),
-                  const Spacer(),
-                  _mockBar(24, 5, accent.withValues(alpha: 0.65)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: 0.35 + 0.55 * t,
-                  minHeight: 4.5,
-                  backgroundColor: theme.borderSubtle,
-                  valueColor: AlwaysStoppedAnimation<Color>(accent),
-                ),
-              ),
-            ],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: 0.35 + 0.55 * t,
+              minHeight: 5,
+              backgroundColor: theme.borderSubtle,
+              valueColor: AlwaysStoppedAnimation<Color>(accent),
+            ),
           ),
         ),
       ],
@@ -951,7 +1324,6 @@ class _PlannerLivingMock extends StatelessWidget {
 
     return Column(
       children: [
-        // Command Header
         Row(
           children: [
             _mockBar(58, 9, theme.inkForeground.withValues(alpha: 0.80)),
@@ -967,7 +1339,6 @@ class _PlannerLivingMock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // Animated Checklist Tasks
         for (var i = 0; i < 3; i++)
           Container(
             margin: const EdgeInsets.only(bottom: 6),
@@ -1010,7 +1381,6 @@ class _PlannerLivingMock extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        // Dual Project Bars
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -1064,7 +1434,6 @@ class _SyllabusLivingMock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // MBBS Year Spotlight Ribbon
         Row(
           children: [
             Container(
@@ -1074,7 +1443,7 @@ class _SyllabusLivingMock extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'MBBS ATLAS',
+                'SUBJECTS',
                 style: TextStyle(
                   fontSize: 8.5,
                   fontWeight: FontWeight.w800,
@@ -1088,7 +1457,6 @@ class _SyllabusLivingMock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // Floating Subject Deck Stack
         Expanded(
           child: Row(
             children: [
@@ -1097,7 +1465,7 @@ class _SyllabusLivingMock extends StatelessWidget {
                   child: Transform.translate(
                     offset: Offset(
                       0,
-                      math.sin((t + i * 0.25) * 2 * math.pi) * 4.0,
+                      math.sin((t + i * 0.25) * 2 * math.pi) * 4.5,
                     ),
                     child: Container(
                       margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
@@ -1140,7 +1508,6 @@ class _SyllabusLivingMock extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 9),
-        // Module Queue Pill
         Container(
           height: 22,
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1192,7 +1559,10 @@ class _MiniClockPainter extends CustomPainter {
         ..strokeWidth = 2.0,
     );
     final angle = (t * 2 * math.pi) - math.pi / 2;
-    final tip = Offset(c.dx + math.cos(angle) * (r - 5), c.dy + math.sin(angle) * (r - 5));
+    final tip = Offset(
+      c.dx + math.cos(angle) * (r - 5),
+      c.dy + math.sin(angle) * (r - 5),
+    );
     canvas.drawLine(
       c,
       tip,
@@ -1252,308 +1622,4 @@ class _OrbitalSweepPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _OrbitalSweepPainter old) =>
       old.t != t || old.accent != accent;
-}
-
-class _OrientationDockRail extends StatelessWidget {
-  final List<StudyStyle> styles;
-  final int focusedIndex;
-  final StudyStyle activeStyle;
-  final _OrientationVisual Function(StudyStyle) visualOf;
-  final ValueChanged<int> onTap;
-
-  const _OrientationDockRail({
-    required this.styles,
-    required this.focusedIndex,
-    required this.activeStyle,
-    required this.visualOf,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: theme.cardBackground.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.borderSubtle),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < styles.length; i++) ...[
-            Builder(
-              builder: (_) {
-                final s = styles[i];
-                final v = visualOf(s);
-                final focused = i == focusedIndex;
-                return Expanded(
-                  flex: focused ? 14 : 10,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onTap(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
-                      curve: const Cubic(0.22, 1.0, 0.36, 1.0),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: focused
-                            ? v.accent.withValues(alpha: 0.14)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(13),
-                        border: focused
-                            ? Border.all(
-                                color: v.accent.withValues(alpha: 0.42),
-                              )
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            v.icon,
-                            size: 16,
-                            color: focused ? v.accent : theme.mutedText,
-                          ),
-                          if (focused) ...[
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                v.shortLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: v.accent,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OrientationSpecPanel extends StatelessWidget {
-  final StudyStyle style;
-  final _OrientationVisual visual;
-  final bool isCurrentActive;
-
-  const _OrientationSpecPanel({
-    required this.style,
-    required this.visual,
-    required this.isCurrentActive,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    final topThree = style.defaultOrder.take(3).toList();
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.cardBackground.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: visual.accent.withValues(alpha: 0.24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: visual.accent.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        switchInCurve: Curves.easeOutCubic,
-        transitionBuilder: (child, anim) => FadeTransition(
-          opacity: anim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.06),
-              end: Offset.zero,
-            ).animate(anim),
-            child: child,
-          ),
-        ),
-        child: Column(
-          key: ValueKey(style.id),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              visual.tagline.toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.15,
-                color: visual.accent,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              style.label,
-              style: AppTheme.headingStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: theme.inkForeground,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              style.description,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: theme.mutedText,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Orientation Layout Emphasis Meters (preset weighting, not tracking)
-            _EmphasisMeter(
-              label: 'Focus & Goal',
-              weight: visual.focusWeight,
-              color: const Color(0xFFF97316),
-            ),
-            const SizedBox(height: 8),
-            _EmphasisMeter(
-              label: 'Tasks & Projects',
-              weight: visual.plannerWeight,
-              color: const Color(0xFF0D9488),
-            ),
-            const SizedBox(height: 8),
-            _EmphasisMeter(
-              label: 'MBBS Syllabus',
-              weight: visual.syllabusWeight,
-              color: const Color(0xFF6366F1),
-            ),
-            const SizedBox(height: 16),
-
-            // Top 3 Home Priority Stack
-            Text(
-              'OPENING HOME STACK',
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
-                color: theme.mutedText,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < topThree.length; i++)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: i == 0
-                          ? visual.accent.withValues(alpha: 0.14)
-                          : theme.scaffoldBackground,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: i == 0
-                            ? visual.accent.withValues(alpha: 0.42)
-                            : theme.borderSubtle,
-                      ),
-                    ),
-                    child: Text(
-                      '0${i + 1} · ${topThree[i].label}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: i == 0 ? visual.accent : theme.inkForeground,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmphasisMeter extends StatelessWidget {
-  final String label;
-  final double weight;
-  final Color color;
-
-  const _EmphasisMeter({
-    required this.label,
-    required this.weight,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    return Row(
-      children: [
-        SizedBox(
-          width: 116,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: theme.inkForeground,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: Container(
-              height: 7,
-              color: color.withValues(alpha: 0.12),
-              alignment: Alignment.centerLeft,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0, end: weight.clamp(0.0, 1.0)),
-                duration: const Duration(milliseconds: 420),
-                curve: const Cubic(0.22, 1.0, 0.36, 1.0),
-                builder: (context, value, _) => FractionallySizedBox(
-                  widthFactor: value,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

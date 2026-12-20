@@ -1,30 +1,28 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
-import '../animations/apple_pressable.dart';
 import '../animations/rolling_digit_text.dart';
 
-/// Precision tactile target-time instrument for Study Goals.
-/// Supports dragging/tapping along a 270° radial arc dial, fine +/- 15m steppers,
-/// quick-snap presets, and live session/finish-time projections.
-/// Intentionally has no end date / deadline semantics.
+/// Pure, tagless, full-circle draggable radial dial for setting the user's
+/// overall daily study target. No separate slider, no presets, no blocks,
+/// no finish estimates, no steppers, and no extra tags.
 class GoalTargetDial extends StatefulWidget {
   final int? targetMinutes;
   final Color accent;
   final ValueChanged<int?> onChanged;
+  final double size;
 
   const GoalTargetDial({
     super.key,
     required this.targetMinutes,
     required this.accent,
     required this.onChanged,
+    this.size = 248,
   });
 
   static const int maxMinutes = 480; // 8h
   static const int stepMinutes = 15;
-  static const List<int?> presets = [null, 30, 60, 120, 180, 240];
 
   @override
   State<GoalTargetDial> createState() => _GoalTargetDialState();
@@ -32,24 +30,24 @@ class GoalTargetDial extends StatefulWidget {
 
 class _GoalTargetDialState extends State<GoalTargetDial>
     with SingleTickerProviderStateMixin {
-  static const double _startAngle = 135 * math.pi / 180;
-  static const double _sweepTotal = 270 * math.pi / 180;
+  static const double _startAngle = -math.pi / 2; // 12 o'clock
+  static const double _fullTurn = 2 * math.pi;
 
-  late final AnimationController _pulseController;
+  late final AnimationController _ambientController;
   bool _dragging = false;
 
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
+    _ambientController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
+      duration: const Duration(milliseconds: 2800),
     )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
+    _ambientController.dispose();
     super.dispose();
   }
 
@@ -59,598 +57,143 @@ class _GoalTargetDialState extends State<GoalTargetDial>
     return (mins / GoalTargetDial.maxMinutes).clamp(0.0, 1.0);
   }
 
-  void _updateFromLocalPosition(Offset local, Size size) {
+  void _updateFromLocal(Offset local, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final vec = local - center;
-    if (vec.distance < 26) return;
+    if (vec.distance < 24) return;
 
-    // Angle normalized clockwise from _startAngle (135°).
-    var angle = math.atan2(vec.dy, vec.dx);
-    var delta = angle - _startAngle;
+    var delta = math.atan2(vec.dy, vec.dx) - _startAngle;
     while (delta < 0) {
-      delta += 2 * math.pi;
+      delta += _fullTurn;
     }
-    // Clamp the dead zone (bottom 90°) to either Open-ended (0) or Max (8h).
-    double rawFraction;
-    if (delta > _sweepTotal) {
-      final pastEnd = delta - _sweepTotal;
-      const remaining = (2 * math.pi) - _sweepTotal;
-      rawFraction = pastEnd < remaining / 2 ? 1.0 : 0.0;
-    } else {
-      rawFraction = (delta / _sweepTotal).clamp(0.0, 1.0);
+    final rawFrac = (delta / _fullTurn).clamp(0.0, 1.0);
+    // Snap cleanly across 0..8h in 15-minute detents; crossing 12 o'clock wraps smartly.
+    final currentFrac = _fraction;
+    double resolvedFrac = rawFrac;
+    if (_dragging && currentFrac > 0.85 && rawFrac < 0.15) {
+      resolvedFrac = 1.0;
+    } else if (_dragging && currentFrac < 0.15 && rawFrac > 0.85) {
+      resolvedFrac = 0.0;
     }
 
-    final rawMins = rawFraction * GoalTargetDial.maxMinutes;
+    final rawMins = resolvedFrac * GoalTargetDial.maxMinutes;
     final snapped = (rawMins / GoalTargetDial.stepMinutes).round() *
         GoalTargetDial.stepMinutes;
-    final int? next = snapped <= 0 ? null : snapped.clamp(15, GoalTargetDial.maxMinutes);
+    final int? next =
+        snapped <= 0 ? null : snapped.clamp(15, GoalTargetDial.maxMinutes);
     if (next != widget.targetMinutes) {
       HapticFeedback.selectionClick();
       widget.onChanged(next);
     }
   }
 
-  void _stepBy(int deltaMins) {
-    HapticFeedback.selectionClick();
-    final current = widget.targetMinutes ?? 0;
-    final next = current + deltaMins;
-    if (next <= 0) {
-      widget.onChanged(null);
-    } else {
-      widget.onChanged(next.clamp(15, GoalTargetDial.maxMinutes));
-    }
-  }
-
-  String _formatDuration(int? mins) {
-    if (mins == null) return 'Open';
+  String _formatDuration(int mins) {
     final h = mins ~/ 60;
     final m = mins % 60;
     if (h == 0) return '${m}m';
-    if (m == 0) return '${h}h 00m';
+    if (m == 0) return '${h}h';
     return '${h}h ${m.toString().padLeft(2, '0')}m';
-  }
-
-  String _formatFinish(BuildContext context, int mins) {
-    final finish = DateTime.now().add(Duration(minutes: mins));
-    final use24 = MediaQuery.alwaysUse24HourFormatOf(context);
-    if (use24) {
-      return '${finish.hour.toString().padLeft(2, '0')}:${finish.minute.toString().padLeft(2, '0')}';
-    }
-    final period = finish.hour >= 12 ? 'PM' : 'AM';
-    final h = finish.hour % 12 == 0 ? 12 : finish.hour % 12;
-    return '$h:${finish.minute.toString().padLeft(2, '0')} $period';
-  }
-
-  String _presetLabel(int? mins) {
-    if (mins == null) return 'Open';
-    if (mins >= 60) return '${mins ~/ 60}h';
-    return '${mins}m';
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.modulixTheme;
     final mins = widget.targetMinutes;
-    final isOpen = mins == null;
+    final hasTarget = mins != null && mins > 0;
     final accent = widget.accent;
-    final blocks = mins == null ? 0 : (mins / 25).ceil();
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-      decoration: BoxDecoration(
-        color: theme.cardBackground,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: _dragging
-              ? accent.withValues(alpha: 0.65)
-              : theme.borderSubtle,
-          width: _dragging ? 1.6 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: _dragging ? 0.16 : 0.06),
-            blurRadius: _dragging ? 24 : 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Header strip
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'TARGET TIME DIAL',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.15,
-                    color: theme.mutedText,
-                  ),
-                ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isOpen ? 0.10 : 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  isOpen ? 'NO LIMIT' : 'DRAG ARC',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: accent,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : widget.size;
+        final dialSize = math.min(widget.size, available).clamp(160.0, 268.0);
 
-          // Dial + Stepper cluster
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _StepperOrb(
-                icon: Icons.remove_rounded,
-                semanticLabel: 'Subtract 15 minutes',
-                enabled: mins != null,
-                accent: accent,
-                onTap: () => _stepBy(-15),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Center(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final dialSize =
-                          math.min(constraints.maxWidth, 188.0).clamp(132.0, 188.0);
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onPanStart: (d) {
-                          setState(() => _dragging = true);
-                          _updateFromLocalPosition(
-                            d.localPosition,
-                            Size(dialSize, dialSize),
-                          );
-                        },
-                        onPanUpdate: (d) => _updateFromLocalPosition(
-                          d.localPosition,
-                          Size(dialSize, dialSize),
+        return Center(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (d) {
+              setState(() => _dragging = true);
+              _updateFromLocal(d.localPosition, Size(dialSize, dialSize));
+            },
+            onPanUpdate: (d) =>
+                _updateFromLocal(d.localPosition, Size(dialSize, dialSize)),
+            onPanEnd: (_) => setState(() => _dragging = false),
+            onPanCancel: () => setState(() => _dragging = false),
+            onTapDown: (d) =>
+                _updateFromLocal(d.localPosition, Size(dialSize, dialSize)),
+            child: SizedBox(
+              width: dialSize,
+              height: dialSize,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: _fraction),
+                duration: _dragging
+                    ? const Duration(milliseconds: 55)
+                    : const Duration(milliseconds: 340),
+                curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+                builder: (context, animFraction, child) {
+                  return AnimatedBuilder(
+                    animation: _ambientController,
+                    builder: (context, _) {
+                      return CustomPaint(
+                        painter: _PureCircleDialPainter(
+                          fraction: animFraction,
+                          accent: accent,
+                          trackColor: theme.borderSubtle,
+                          surfaceColor: theme.cardBackground,
+                          pulse: _ambientController.value,
+                          isDragging: _dragging,
+                          isDark: theme.isDark,
                         ),
-                        onPanEnd: (_) => setState(() => _dragging = false),
-                        onPanCancel: () => setState(() => _dragging = false),
-                        onTapDown: (d) => _updateFromLocalPosition(
-                          d.localPosition,
-                          Size(dialSize, dialSize),
-                        ),
-                        child: SizedBox(
-                          width: dialSize,
-                          height: dialSize,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(end: _fraction),
-                            duration: _dragging
-                                ? const Duration(milliseconds: 60)
-                                : const Duration(milliseconds: 360),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, animFraction, _) {
-                              return AnimatedBuilder(
-                                animation: _pulseController,
-                                builder: (context, child) {
-                                  return CustomPaint(
-                                    painter: _RadialDialPainter(
-                                      fraction: animFraction,
-                                      accent: accent,
-                                      trackColor: theme.borderSubtle,
-                                      surfaceColor: theme.cardBackground,
-                                      pulse: _pulseController.value,
-                                      isDragging: _dragging,
-                                      isDark: theme.isDark,
-                                    ),
-                                    child: child,
-                                  );
-                                },
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(26),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AnimatedCrossFade(
-                                          duration:
-                                              const Duration(milliseconds: 200),
-                                          crossFadeState: isOpen
-                                              ? CrossFadeState.showFirst
-                                              : CrossFadeState.showSecond,
-                                          alignment: Alignment.center,
-                                          firstChild: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.all_inclusive_rounded,
-                                                size: 28,
-                                                color: accent,
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                'Open-ended',
-                                                maxLines: 1,
-                                                style: AppTheme.headingStyle(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: theme.inkForeground,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          secondChild: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              RollingDigitText(
-                                                text: _formatDuration(
-                                                  mins ?? 15,
-                                                ),
-                                                style: TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: -0.6,
-                                                  color: theme.inkForeground,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                'target focus',
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: theme.mutedText,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                        child: child,
                       );
                     },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              _StepperOrb(
-                icon: Icons.add_rounded,
-                semanticLabel: 'Add 15 minutes',
-                enabled: (mins ?? 0) < GoalTargetDial.maxMinutes,
-                accent: accent,
-                onTap: () => _stepBy(15),
-              ),
-            ],
-          ),
-
-          // Ruler ticks bar
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: _PrecisionTickSlider(
-              targetMinutes: mins,
-              accent: accent,
-              onChanged: widget.onChanged,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Quick-snap capsule strip
-          Row(
-            children: [
-              for (final preset in GoalTargetDial.presets)
-                Expanded(
+                  );
+                },
+                child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                    child: _QuickSnapPill(
-                      label: _presetLabel(preset),
-                      selected: mins == preset,
-                      accent: accent,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        widget.onChanged(preset);
-                      },
+                    padding: EdgeInsets.all(dialSize * 0.24),
+                    child: AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 180),
+                      crossFadeState: hasTarget
+                          ? CrossFadeState.showFirst
+                          : CrossFadeState.showSecond,
+                      alignment: Alignment.center,
+                      firstChild: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: RollingDigitText(
+                          text: _formatDuration(mins ?? 60),
+                          style: TextStyle(
+                            fontSize: 40,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.2,
+                            color: theme.inkForeground,
+                          ),
+                        ),
+                      ),
+                      secondChild: Text(
+                        '0h',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 38,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1.0,
+                          color: theme.mutedText.withValues(alpha: 0.55),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Live Projection Readout Strip
-          Row(
-            children: [
-              Expanded(
-                child: _ProjectionTile(
-                  icon: Icons.timelapse_rounded,
-                  label: 'BLOCKS',
-                  value: isOpen ? 'Flexible' : '~$blocks × 25m',
-                  accent: accent,
-                ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ProjectionTile(
-                  icon: Icons.schedule_rounded,
-                  label: 'EST. FINISH',
-                  value: isOpen ? 'Anytime' : _formatFinish(context, mins),
-                  accent: accent,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StepperOrb extends StatelessWidget {
-  final IconData icon;
-  final String semanticLabel;
-  final bool enabled;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _StepperOrb({
-    required this.icon,
-    required this.semanticLabel,
-    required this.enabled,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticLabel,
-      child: ApplePressable(
-        onTap: enabled ? onTap : null,
-        pressedScale: 0.90,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: enabled
-                ? accent.withValues(alpha: 0.11)
-                : theme.borderSubtle.withValues(alpha: 0.35),
-            border: Border.all(
-              color: enabled
-                  ? accent.withValues(alpha: 0.35)
-                  : theme.borderSubtle.withValues(alpha: 0.5),
             ),
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: enabled ? accent : theme.mutedText.withValues(alpha: 0.45),
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _PrecisionTickSlider extends StatelessWidget {
-  final int? targetMinutes;
-  final Color accent;
-  final ValueChanged<int?> onChanged;
-
-  const _PrecisionTickSlider({
-    required this.targetMinutes,
-    required this.accent,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    final val = (targetMinutes ?? 0).toDouble();
-
-    return Column(
-      children: [
-        SliderTheme(
-          data: SliderThemeData(
-            trackHeight: 4,
-            activeTrackColor: accent,
-            inactiveTrackColor: theme.borderSubtle.withValues(alpha: 0.65),
-            thumbColor: accent,
-            overlayColor: accent.withValues(alpha: 0.16),
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-          ),
-          child: Slider(
-            value: val.clamp(0, GoalTargetDial.maxMinutes.toDouble()),
-            min: 0,
-            max: GoalTargetDial.maxMinutes.toDouble(),
-            divisions: GoalTargetDial.maxMinutes ~/ GoalTargetDial.stepMinutes,
-            onChanged: (next) {
-              final snapped = (next / GoalTargetDial.stepMinutes).round() *
-                  GoalTargetDial.stepMinutes;
-              final int? mapped = snapped <= 0 ? null : snapped;
-              if (mapped != targetMinutes) {
-                HapticFeedback.selectionClick();
-                onChanged(mapped);
-              }
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final lbl in const ['0', '2h', '4h', '6h', '8h'])
-                Text(
-                  lbl,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: theme.mutedText.withValues(alpha: 0.8),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _QuickSnapPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _QuickSnapPill({
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    return ApplePressable(
-      onTap: onTap,
-      pressedScale: 0.94,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? accent
-              : theme.scaffoldBackground.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? accent : theme.borderSubtle,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.28),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : theme.inkForeground,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProjectionTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color accent;
-
-  const _ProjectionTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.modulixTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackground.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.borderSubtle.withValues(alpha: 0.75)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: accent),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: theme.mutedText,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: theme.inkForeground,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RadialDialPainter extends CustomPainter {
+class _PureCircleDialPainter extends CustomPainter {
   final double fraction;
   final Color accent;
   final Color trackColor;
@@ -659,7 +202,7 @@ class _RadialDialPainter extends CustomPainter {
   final bool isDragging;
   final bool isDark;
 
-  const _RadialDialPainter({
+  const _PureCircleDialPainter({
     required this.fraction,
     required this.accent,
     required this.trackColor,
@@ -669,117 +212,153 @@ class _RadialDialPainter extends CustomPainter {
     required this.isDark,
   });
 
-  static const double _startAngle = 135 * math.pi / 180;
-  static const double _sweepTotal = 270 * math.pi / 180;
+  static const double _startAngle = -math.pi / 2;
+  static const double _fullTurn = 2 * math.pi;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final outerRadius = (math.min(size.width, size.height) / 2) - 10;
-    final arcRect = Rect.fromCircle(center: center, radius: outerRadius);
+    final ringRadius = (math.min(size.width, size.height) / 2) - 22;
+    final ringRect = Rect.fromCircle(center: center, radius: ringRadius);
 
-    // Subtle ambient center dish
-    final dishPaint = Paint()
+    // Sculpted recessed dial disc
+    final discRadius = ringRadius - 22;
+    final discPaint = Paint()
+      ..color = surfaceColor
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, discRadius, discPaint);
+
+    final discGlow = Paint()
       ..shader = RadialGradient(
         colors: [
-          accent.withValues(alpha: isDragging ? 0.16 : 0.08 + pulse * 0.04),
+          accent.withValues(
+            alpha: isDragging ? 0.16 : 0.06 + pulse * 0.04,
+          ),
           surfaceColor.withValues(alpha: 0.0),
         ],
-      ).createShader(Rect.fromCircle(center: center, radius: outerRadius - 6));
-    canvas.drawCircle(center, outerRadius - 6, dishPaint);
+      ).createShader(Rect.fromCircle(center: center, radius: discRadius));
+    canvas.drawCircle(center, discRadius, discGlow);
 
-    // Precision instrument ticks (32 detents = 8h × 15m)
+    canvas.drawCircle(
+      center,
+      discRadius,
+      Paint()
+        ..color = trackColor.withValues(alpha: isDark ? 0.35 : 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // Outer recessed track channel (where the handle slides directly inside)
+    canvas.drawCircle(
+      center,
+      ringRadius,
+      Paint()
+        ..color = trackColor.withValues(alpha: isDark ? 0.42 : 0.58)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 22,
+    );
+
+    // Subtle precision detent ticks inside the ring
     const tickCount = 32;
-    for (var i = 0; i <= tickCount; i++) {
+    for (var i = 0; i < tickCount; i++) {
       final t = i / tickCount;
-      final angle = _startAngle + t * _sweepTotal;
-      final isMajor = i % 4 == 0;
-      final active = t <= fraction + 0.001 && fraction > 0;
-      final r1 = outerRadius - (isMajor ? 18 : 14);
-      final r2 = outerRadius - 10;
+      final angle = _startAngle + t * _fullTurn;
+      final major = i % 4 == 0;
+      final active = fraction > 0 && t <= fraction + 0.002;
+      final rIn = ringRadius - (major ? 6.5 : 3.5);
+      final rOut = ringRadius + (major ? 6.5 : 3.5);
       final p1 = Offset(
-        center.dx + math.cos(angle) * r1,
-        center.dy + math.sin(angle) * r1,
+        center.dx + math.cos(angle) * rIn,
+        center.dy + math.sin(angle) * rIn,
       );
       final p2 = Offset(
-        center.dx + math.cos(angle) * r2,
-        center.dy + math.sin(angle) * r2,
+        center.dx + math.cos(angle) * rOut,
+        center.dy + math.sin(angle) * rOut,
       );
-      final tickPaint = Paint()
-        ..color = active
-            ? accent.withValues(alpha: isMajor ? 0.92 : 0.45)
-            : trackColor.withValues(alpha: isMajor ? 0.95 : 0.5)
-        ..strokeWidth = isMajor ? 2.0 : 1.2
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(p1, p2, tickPaint);
+      canvas.drawLine(
+        p1,
+        p2,
+        Paint()
+          ..color = active
+              ? Colors.white.withValues(alpha: major ? 0.52 : 0.25)
+              : (isDark ? Colors.white : Colors.black)
+                  .withValues(alpha: major ? 0.14 : 0.07)
+          ..strokeWidth = major ? 1.8 : 1.0
+          ..strokeCap = StrokeCap.round,
+      );
     }
 
-    // Track arc
-    final trackPaint = Paint()
-      ..color = trackColor.withValues(alpha: isDark ? 0.45 : 0.65)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(arcRect, _startAngle, _sweepTotal, false, trackPaint);
-
-    // Active sweep arc with gradient glow
-    final sweep = _sweepTotal * fraction;
+    // Active luminous sweep arc filling the track directly
+    final sweep = _fullTurn * fraction;
     if (sweep > 0.001) {
-      final glowPaint = Paint()
-        ..color = accent.withValues(alpha: isDragging ? 0.34 : 0.20)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 15
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-      canvas.drawArc(arcRect, _startAngle, sweep, false, glowPaint);
+      canvas.drawArc(
+        ringRect,
+        _startAngle,
+        sweep,
+        false,
+        Paint()
+          ..color = accent.withValues(alpha: isDragging ? 0.34 : 0.20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 28
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+      );
 
-      final activePaint = Paint()
-        ..shader = SweepGradient(
-          startAngle: _startAngle,
-          endAngle: _startAngle + _sweepTotal,
+      final arcPaint = Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 22
+        ..strokeCap = StrokeCap.round;
+      if (fraction > 0.08) {
+        arcPaint.shader = SweepGradient(
+          startAngle: 0,
+          endAngle: _fullTurn,
           colors: [
             accent.withValues(alpha: 0.72),
             accent,
             Color.lerp(accent, Colors.white, 0.22)!,
+            accent,
           ],
+          stops: const [0.0, 0.45, 0.85, 1.0],
           transform: const GradientRotation(_startAngle),
-        ).createShader(arcRect)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 9
-        ..strokeCap = StrokeCap.round;
-      // Avoid SweepGradient seam artifacts by painting clean accent stroke when small
-      if (fraction < 0.06) {
-        activePaint.shader = null;
-        activePaint.color = accent;
+        ).createShader(ringRect);
       }
-      canvas.drawArc(arcRect, _startAngle, sweep, false, activePaint);
+      canvas.drawArc(ringRect, _startAngle, sweep, false, arcPaint);
     }
 
-    // Orbiting detent knob
+    // Tactile integrated slider thumb moving right inside the time circle
     final knobAngle = _startAngle + sweep;
     final knobCenter = Offset(
-      center.dx + math.cos(knobAngle) * outerRadius,
-      center.dy + math.sin(knobAngle) * outerRadius,
+      center.dx + math.cos(knobAngle) * ringRadius,
+      center.dy + math.sin(knobAngle) * ringRadius,
     );
-    final haloPaint = Paint()
-      ..color = accent.withValues(alpha: isDragging ? 0.30 : 0.16 + pulse * 0.06);
-    canvas.drawCircle(knobCenter, isDragging ? 17 : 13.5, haloPaint);
-
-    final knobOuter = Paint()..color = isDark ? const Color(0xFF0F172A) : Colors.white;
-    canvas.drawCircle(knobCenter, isDragging ? 10 : 8.5, knobOuter);
-
-    final knobBorder = Paint()
-      ..color = accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
-    canvas.drawCircle(knobCenter, isDragging ? 10 : 8.5, knobBorder);
-
-    final knobDot = Paint()..color = accent;
-    canvas.drawCircle(knobCenter, isDragging ? 3.5 : 2.8, knobDot);
+    canvas.drawCircle(
+      knobCenter,
+      isDragging ? 21 : 17 + pulse * 1.5,
+      Paint()..color = accent.withValues(alpha: isDragging ? 0.28 : 0.14),
+    );
+    canvas.drawCircle(
+      knobCenter,
+      isDragging ? 14 : 12.5,
+      Paint()..color = isDark ? const Color(0xFF0F172A) : Colors.white,
+    );
+    canvas.drawCircle(
+      knobCenter,
+      isDragging ? 14 : 12.5,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.0,
+    );
+    canvas.drawCircle(
+      knobCenter,
+      isDragging ? 4.5 : 3.5,
+      Paint()..color = accent,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _RadialDialPainter oldDelegate) {
+  bool shouldRepaint(covariant _PureCircleDialPainter oldDelegate) {
     return oldDelegate.fraction != fraction ||
         oldDelegate.accent != accent ||
         oldDelegate.pulse != pulse ||
