@@ -7,6 +7,10 @@ This ledger tracks every incremental change made during development. Every featu
 - **Artifact:** `build/app/outputs/flutter-apk/app-debug.apk` (`245M`, SHA-256 prefix `48f2d1439e6d9d17`, `lastUpdateTime=2026-12-20 21:09:08`, `DEBUGGABLE`, both cloud defines enabled).
 - **Verification:** Clean launch (`PID=8902`) with zero `Unhandled`, `RenderFlex`, `overflow`, `Assertion`, `FATAL`, `AndroidRuntime`, or Supabase exceptions in `logcat --pid=8902` (zero-screenshot workflow).
 
+### [CKPT-269] Distinct Animated Hero Centerpieces Across Analytics Screens (`Pending Release Build`)
+- Replaced the repeated `AnalyticsRadialRing` across three analytics screens with unique, finite-animated hero centerpieces in `lib/widgets/analytics/analytics_kit.dart`: `PortfolioHorizonBar` (segmented multi-project left-to-right track on `ProjectsAnalyticsPage`), `TaskChecklistPulse` (staggered kinetic capsule nodes with bonus emerald states on `DailyTasksAnalyticsPage`), and `ProjectProgressRibbon` (liquid gradient ribbon with `25%/50%/75%` ticks and glowing beacon bead on `ProjectInsightsPage`). Kept `AnalyticsRadialRing` exclusively on `FocusTimerAnalyticsPage` to match the circular target dial.
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues across all 4 files); `24/24` tests passed (`analytics_dashboard_theme_test` across all `PalettePreset`s at `360px / 2×`, `projects_hub_and_completed_tasks_test`, `task_review_navigation_test`, `progress_overhaul_test`).
+
 ### [CKPT-268] Minimalist Analytics Polish, Zero Top Switcher, Pure Bars & Max Chart Animations (`Pending Release Build`)
 - Removed the top `Focus | Projects | Tasks` `AnalyticsModeSwitcher` bar from `FocusTimerAnalyticsPage`, `ProjectsAnalyticsPage`, and `DailyTasksAnalyticsPage`, and removed the `Bars | Trend` cumulative toggle (pure animated bars only).
 - Stripped the chronotype persona tag (`Early Bird` / `Daytime` / `Night Owl`) from `HourlyRhythmCurve` and rebuilt it as a heavy animated 24h cubic area-wave + staggered gradient bar visualizer with vertical glow beam, jewel cap bead, and drag-scrubbing.

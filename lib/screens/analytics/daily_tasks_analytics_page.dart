@@ -122,119 +122,42 @@ class _DailyTasksAnalyticsPageState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final textScale = MediaQuery.textScalerOf(context)
-                            .scale(1)
-                            .clamp(1.0, 2.0);
-                        final ringSize = 110.0 + 36.0 * (textScale - 1.0);
-                        final progress = scheduledTotal == 0
-                            ? 0.0
-                            : scheduledDone / scheduledTotal;
-                        final bonusArc = scheduledTotal == 0
-                            ? (bonusDone > 0 ? 1.0 : 0.0)
-                            : ((scheduledDone + bonusDone) / scheduledTotal)
-                                .clamp(0.0, 1.0);
-
-                        final ring = AnalyticsRadialRing(
-                          size: ringSize,
-                          strokeWidth: 9.5,
-                          progress: progress,
-                          secondaryProgress: bonusDone > 0 ? bonusArc : 0,
+                    TaskChecklistPulse(
+                      scheduledTotal: scheduledTotal,
+                      scheduledDone: scheduledDone,
+                      bonusDone: bonusDone,
+                      accent: accent,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _CountChip(
+                          label: '${scheduledTotal - scheduledDone} left',
+                          icon: Icons.schedule_rounded,
                           color: accent,
-                          secondaryColor: accent.withValues(alpha: 0.34),
-                          center: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  scheduledTotal == 0
-                                      ? (bonusDone > 0 ? '+$bonusDone' : '—')
-                                      : '${(progress * 100).round()}%',
-                                  style: AppTypography.metricValue(
-                                    fontSize: 22,
-                                  ).copyWith(
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures()
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  scheduledTotal == 0 ? 'no plan' : 'planned',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.mutedText,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        ),
+                        if (bonusDone > 0)
+                          _CountChip(
+                            label: '+$bonusDone bonus',
+                            icon: Icons.add_task_rounded,
+                            color: const Color(0xFF059669),
                           ),
-                        );
-
-                        final details = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              scheduledTotal == 0
-                                  ? 'No tasks scheduled today'
-                                  : '$scheduledDone of $scheduledTotal done',
-                              style: AppTypography.sectionHeading(fontSize: 18),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                _CountChip(
-                                  label:
-                                      '${scheduledTotal - scheduledDone} left',
-                                  icon: Icons.schedule_rounded,
-                                  color: accent,
-                                ),
-                                if (bonusDone > 0)
-                                  _CountChip(
-                                    label: '+$bonusDone bonus',
-                                    icon: Icons.add_task_rounded,
-                                    color: const Color(0xFF059669),
-                                  ),
-                                if (review.overdue.isNotEmpty)
-                                  _CountChip(
-                                    label: '${review.overdue.length} overdue',
-                                    icon: Icons.flag_outlined,
-                                    color: TasksTheme.priorityP1,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            AnalyticsInsightStrip(
-                              text: insightText,
-                              accent: review.overdue.isNotEmpty
-                                  ? TasksTheme.priorityP1
-                                  : accent,
-                            ),
-                          ],
-                        );
-
-                        if (constraints.maxWidth < 310 || textScale > 1.3) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ring,
-                              const SizedBox(height: 16),
-                              details,
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            ring,
-                            const SizedBox(width: 18),
-                            Expanded(child: details),
-                          ],
-                        );
-                      },
+                        if (review.overdue.isNotEmpty)
+                          _CountChip(
+                            label: '${review.overdue.length} overdue',
+                            icon: Icons.flag_outlined,
+                            color: TasksTheme.priorityP1,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    AnalyticsInsightStrip(
+                      text: insightText,
+                      accent: review.overdue.isNotEmpty
+                          ? TasksTheme.priorityP1
+                          : accent,
                     ),
                     const SizedBox(height: 16),
                     LayoutBuilder(

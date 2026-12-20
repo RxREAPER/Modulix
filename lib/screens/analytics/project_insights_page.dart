@@ -146,9 +146,6 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
             focus,
             limit: 4,
           );
-          final pct = review.total == 0
-              ? 0
-              : (review.progress * 100).round();
           final isDark = AppTheme.current.isDark;
 
           return ListView(
@@ -237,84 +234,39 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final textScale = MediaQuery.textScalerOf(context)
-                            .scale(1)
-                            .clamp(1.0, 2.0);
-                        final ringSize = 104.0 + 30.0 * (textScale - 1.0);
-                        final ring = AnalyticsRadialRing(
-                          size: ringSize,
-                          strokeWidth: 9.0,
-                          progress: review.progress,
-                          color: accent,
-                          center: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              review.total == 0 ? '—' : '$pct%',
-                              style: AppTypography.metricValue(fontSize: 22)
-                                  .copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ],
-                              ),
+                    ProjectProgressRibbon(
+                      progress: review.progress,
+                      total: review.total,
+                      accent: accent,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _PillBadge(
+                          label: review.statusLabel,
+                          color: review.attentionLevel == 0
+                              ? TasksTheme.priorityP1
+                              : accent,
+                        ),
+                        if (review.project.isArchived)
+                          _PillBadge(
+                            label: 'Archived',
+                            color: AppTheme.mutedText,
+                          ),
+                        if (review.project.deadline != null)
+                          Text(
+                            DateFormat('d MMM yyyy')
+                                .format(review.project.deadline!),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.mutedText,
                             ),
                           ),
-                        );
-
-                        final badges = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                _PillBadge(
-                                  label: review.statusLabel,
-                                  color: review.attentionLevel == 0
-                                      ? TasksTheme.priorityP1
-                                      : accent,
-                                ),
-                                if (review.project.isArchived)
-                                  _PillBadge(
-                                    label: 'Archived',
-                                    color: AppTheme.mutedText,
-                                  ),
-                              ],
-                            ),
-                            if (review.project.deadline != null) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                DateFormat('d MMM yyyy')
-                                    .format(review.project.deadline!),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.mutedText,
-                                ),
-                              ),
-                            ],
-                          ],
-                        );
-
-                        if (constraints.maxWidth < 300 || textScale > 1.35) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ring,
-                              const SizedBox(height: 14),
-                              badges,
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            ring,
-                            const SizedBox(width: 18),
-                            Expanded(child: badges),
-                          ],
-                        );
-                      },
+                      ],
                     ),
                     const SizedBox(height: 16),
                     LayoutBuilder(

@@ -138,82 +138,12 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final textScale = MediaQuery.textScalerOf(context)
-                            .scale(1)
-                            .clamp(1.0, 2.0);
-                        final ringSize = 108.0 + 32.0 * (textScale - 1.0);
-                        final pct = totalTasks == 0
-                            ? 0
-                            : ((review.completed / totalTasks) * 100).round();
-                        final ring = AnalyticsRadialRing(
-                          size: ringSize,
-                          strokeWidth: 9.5,
-                          progress: totalTasks == 0
-                              ? 0
-                              : review.completed / totalTasks,
-                          segments: ringSegments,
-                          color: accent,
-                          center: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  totalTasks == 0 ? '—' : '$pct%',
-                                  style: AppTypography.metricValue(
-                                    fontSize: 22,
-                                  ).copyWith(
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures()
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  '${review.projects.length} active',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.mutedText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                        final details = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${review.completed} of $totalTasks done',
-                              style: AppTypography.sectionHeading(fontSize: 18),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${review.remaining} remaining',
-                              style: TasksTheme.bodySmall,
-                            ),
-                          ],
-                        );
-                        if (constraints.maxWidth < 310 || textScale > 1.3) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ring,
-                              const SizedBox(height: 16),
-                              details,
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            ring,
-                            const SizedBox(width: 18),
-                            Expanded(child: details),
-                          ],
-                        );
-                      },
+                    PortfolioHorizonBar(
+                      totalTasks: totalTasks,
+                      completedTasks: review.completed,
+                      activeProjects: review.projects.length,
+                      segments: ringSegments,
+                      accent: accent,
                     ),
                     const SizedBox(height: 16),
                     LayoutBuilder(

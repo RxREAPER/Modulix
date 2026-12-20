@@ -1744,3 +1744,487 @@ class _SparklinePainter extends CustomPainter {
   bool shouldRepaint(covariant _SparklinePainter old) =>
       old.values != values || old.color != color || old.anim != anim;
 }
+
+/// Segmented horizontal completion deck replacing circular gauges on Projects.
+/// Each project fills its own glowing gradient segment from left to right.
+class PortfolioHorizonBar extends StatelessWidget {
+  final int totalTasks;
+  final int completedTasks;
+  final int activeProjects;
+  final List<({double fraction, Color color})> segments;
+  final Color? accent;
+
+  const PortfolioHorizonBar({
+    super.key,
+    required this.totalTasks,
+    required this.completedTasks,
+    required this.activeProjects,
+    required this.segments,
+    this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = accent ?? AppTheme.accentPrimary;
+    final isDark = AppTheme.current.isDark;
+    final pct =
+        totalTasks == 0 ? 0 : ((completedTasks / totalTasks) * 100).round();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Text(
+              totalTasks == 0 ? '—' : '$pct%',
+              style: AppTypography.metricValue(fontSize: 38).copyWith(
+                height: 1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                '$completedTasks of $totalTasks done · $activeProjects active',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.mutedText,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 880),
+          curve: Curves.easeOutCubic,
+          builder: (context, anim, _) => SizedBox(
+            height: 22,
+            child: CustomPaint(
+              size: const Size(double.infinity, 22),
+              painter: _PortfolioHorizonPainter(
+                segments: segments,
+                anim: anim,
+                fallbackColor: tint,
+                isDark: isDark,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PortfolioHorizonPainter extends CustomPainter {
+  final List<({double fraction, Color color})> segments;
+  final double anim;
+  final Color fallbackColor;
+  final bool isDark;
+
+  _PortfolioHorizonPainter({
+    required this.segments,
+    required this.anim,
+    required this.fallbackColor,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const barH = 14.0;
+    final top = (size.height - barH) / 2;
+    final trackRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, top, size.width, barH),
+      const Radius.circular(7),
+    );
+    canvas.drawRRect(
+      trackRect,
+      Paint()
+        ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.11 : 0.08),
+    );
+
+    // Subtle quarter notches along the track
+    final notchPaint = Paint()
+      ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.14 : 0.10)
+      ..strokeWidth = 1.0;
+    for (final f in const [0.25, 0.50, 0.75]) {
+      final nx = size.width * f;
+      canvas.drawLine(Offset(nx, top + 2), Offset(nx, top + barH - 2), notchPaint);
+    }
+
+    if (segments.isEmpty) return;
+    canvas.save();
+    canvas.clipRRect(trackRect);
+    var x = 0.0;
+    const gap = 3.0;
+    for (var i = 0; i < segments.length; i++) {
+      final seg = segments[i];
+      if (seg.fraction <= 0) continue;
+      final segW = math.max(0.0, size.width * seg.fraction * anim);
+      final drawW = i < segments.length - 1 ? math.max(0.0, segW - gap) : segW;
+      if (drawW > 0.5) {
+        final rect = Rect.fromLTWH(x, top, drawW, barH);
+        final bright = Color.lerp(seg.color, Colors.white, isDark ? 0.28 : 0.14)!;
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [bright, seg.color],
+            ).createShader(rect),
+        );
+        canvas.drawLine(
+          Offset(x, top + 1.0),
+          Offset(x + drawW, top + 1.0),
+          Paint()
+            ..color = Colors.white.withValues(alpha: isDark ? 0.45 : 0.35)
+            ..strokeWidth = 1.2,
+        );
+      }
+      x += segW;
+    }
+    canvas.restore();
+
+    // Soft ambient glow beneath the filled span
+    final filledW = (x.clamp(0.0, size.width));
+    if (filledW > 2) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, top + 2, filledW, barH - 2),
+          const Radius.circular(6),
+        ),
+        Paint()
+          ..color = fallbackColor.withValues(alpha: isDark ? 0.26 : 0.14)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PortfolioHorizonPainter old) =>
+      old.segments != segments ||
+      old.anim != anim ||
+      old.fallbackColor != fallbackColor;
+}
+
+/// Animated kinetic capsule matrix replacing circular gauges on Task review.
+/// Each scheduled task gets its own luminous pill node (compacts cleanly when >14).
+class TaskChecklistPulse extends StatelessWidget {
+  final int scheduledTotal;
+  final int scheduledDone;
+  final int bonusDone;
+  final Color? accent;
+
+  const TaskChecklistPulse({
+    super.key,
+    required this.scheduledTotal,
+    required this.scheduledDone,
+    required this.bonusDone,
+    this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = accent ?? AppTheme.accentPrimary;
+    final isDark = AppTheme.current.isDark;
+    const bonusColor = Color(0xFF059669);
+    final totalDisplay = scheduledTotal == 0
+        ? (bonusDone > 0 ? '+$bonusDone' : '0')
+        : '$scheduledDone/$scheduledTotal';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Text(
+              totalDisplay,
+              style: AppTypography.metricValue(fontSize: 38).copyWith(
+                height: 1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text(
+                scheduledTotal == 0
+                    ? 'No tasks scheduled today'
+                    : '$scheduledDone of $scheduledTotal done',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.mutedText,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 820),
+          curve: Curves.easeOutCubic,
+          builder: (context, anim, _) {
+            final useCompactBar = scheduledTotal > 14;
+            if (useCompactBar || (scheduledTotal == 0 && bonusDone == 0)) {
+              final ratio = scheduledTotal == 0
+                  ? 0.0
+                  : (scheduledDone / scheduledTotal).clamp(0.0, 1.0);
+              return SizedBox(
+                height: 18,
+                child: CustomPaint(
+                  size: const Size(double.infinity, 18),
+                  painter: _MilestoneRibbonPainter(
+                    progress: ratio * anim,
+                    accent: tint,
+                    isDark: isDark,
+                    showBeacon: ratio > 0,
+                  ),
+                ),
+              );
+            }
+
+            final visibleBonus = bonusDone.clamp(0, 6);
+            final nodeCount = scheduledTotal + visibleBonus;
+            return Row(
+              children: [
+                for (var i = 0; i < nodeCount; i++) ...[
+                  if (i > 0) const SizedBox(width: 5),
+                  Expanded(
+                    child: _buildCapsule(
+                      i: i,
+                      nodeCount: nodeCount,
+                      anim: anim,
+                      isBonus: i >= scheduledTotal,
+                      isDone: i < scheduledDone,
+                      accent: i >= scheduledTotal ? bonusColor : tint,
+                      isDark: isDark,
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCapsule({
+    required int i,
+    required int nodeCount,
+    required double anim,
+    required bool isBonus,
+    required bool isDone,
+    required Color accent,
+    required bool isDark,
+  }) {
+    final start = (i / math.max(1, nodeCount)) * 0.42;
+    final local = ((anim - start) / 0.58).clamp(0.0, 1.0);
+    final pop = Curves.easeOutBack.transform(local).clamp(0.0, 1.12);
+    final lit = isDone || isBonus;
+    final bright = Color.lerp(accent, Colors.white, isDark ? 0.30 : 0.14)!;
+
+    return Transform.scale(
+      scaleY: lit ? (0.45 + 0.55 * pop).clamp(0.45, 1.10) : 1.0,
+      child: Container(
+        height: lit ? 22 : 16,
+        decoration: BoxDecoration(
+          gradient: lit
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [bright, accent],
+                )
+              : null,
+          color: lit
+              ? null
+              : AppTheme.inkForeground.withValues(alpha: isDark ? 0.10 : 0.06),
+          borderRadius: BorderRadius.circular(8),
+          border: lit
+              ? Border(
+                  top: BorderSide(
+                    color: Colors.white.withValues(alpha: isDark ? 0.60 : 0.48),
+                    width: 1.2,
+                  ),
+                )
+              : Border.all(
+                  color: AppTheme.inkForeground
+                      .withValues(alpha: isDark ? 0.14 : 0.10),
+                  width: 1.0,
+                ),
+          boxShadow: lit
+              ? [
+                  BoxShadow(
+                    color: accent.withValues(alpha: isDark ? 0.38 : 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Sculpted full-width liquid milestone ribbon replacing circles on Project Insights.
+class ProjectProgressRibbon extends StatelessWidget {
+  final double progress;
+  final int total;
+  final Color accent;
+
+  const ProjectProgressRibbon({
+    super.key,
+    required this.progress,
+    required this.total,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
+    final pct = total == 0 ? 0 : (progress * 100).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Text(
+                total == 0 ? '—' : '$pct%',
+                style: AppTypography.metricValue(fontSize: 38).copyWith(
+                  height: 1.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            if (total > 0)
+              Text(
+                'complete',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.mutedText,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 860),
+          curve: Curves.easeOutCubic,
+          builder: (context, anim, _) => SizedBox(
+            height: 24,
+            child: CustomPaint(
+              size: const Size(double.infinity, 24),
+              painter: _MilestoneRibbonPainter(
+                progress: (total == 0 ? 0.0 : progress.clamp(0.0, 1.0)) * anim,
+                accent: accent,
+                isDark: isDark,
+                showBeacon: total > 0 && progress > 0,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MilestoneRibbonPainter extends CustomPainter {
+  final double progress;
+  final Color accent;
+  final bool isDark;
+  final bool showBeacon;
+
+  _MilestoneRibbonPainter({
+    required this.progress,
+    required this.accent,
+    required this.isDark,
+    required this.showBeacon,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const barH = 14.0;
+    final top = (size.height - barH) / 2;
+    final track = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, top, size.width, barH),
+      const Radius.circular(7),
+    );
+    canvas.drawRRect(
+      track,
+      Paint()
+        ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.11 : 0.08),
+    );
+
+    // 25 / 50 / 75% milestone ticks
+    final tickPaint = Paint()
+      ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.18 : 0.12)
+      ..strokeWidth = 1.0;
+    for (final f in const [0.25, 0.50, 0.75]) {
+      final nx = size.width * f;
+      canvas.drawLine(Offset(nx, top - 2), Offset(nx, top + barH + 2), tickPaint);
+    }
+
+    final fillW = (size.width * progress.clamp(0.0, 1.0));
+    if (fillW > 2) {
+      final bright = Color.lerp(accent, Colors.white, isDark ? 0.36 : 0.16)!;
+      final deep = Color.lerp(accent, Colors.black, isDark ? 0.12 : 0.04)!;
+      final fillRRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, top, fillW, barH),
+        const Radius.circular(7),
+      );
+      canvas.drawRRect(
+        fillRRect,
+        Paint()
+          ..color = accent.withValues(alpha: isDark ? 0.34 : 0.20)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+      canvas.drawRRect(
+        fillRRect,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [deep, accent, bright],
+          ).createShader(Rect.fromLTWH(0, top, fillW, barH)),
+      );
+      canvas.drawLine(
+        Offset(6, top + 1.5),
+        Offset(math.max(6, fillW - 6), top + 1.5),
+        Paint()
+          ..color = Colors.white.withValues(alpha: isDark ? 0.52 : 0.42)
+          ..strokeWidth = 1.3
+          ..strokeCap = StrokeCap.round,
+      );
+
+      if (showBeacon) {
+        final tip = Offset(fillW.clamp(7, size.width - 7), top + barH / 2);
+        canvas.drawCircle(
+          tip,
+          8.5,
+          Paint()
+            ..color = bright.withValues(alpha: 0.45)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        );
+        canvas.drawCircle(tip, 4.0, Paint()..color = Colors.white);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MilestoneRibbonPainter old) =>
+      old.progress != progress || old.accent != accent;
+}
