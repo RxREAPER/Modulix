@@ -2,7 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
-### [CKPT-266] Minimal Borderless Drafting-Line Inline Task Composer (`Pending Release Build — Hot Reloaded Live on Oppo`)
+## Debug Build Manifest — v1.40.0+145 (Oppo `CPH2691` Wired USB — `48f2d1439e6d9d17`)
+- **Collated Checkpoints:** `CKPT-255`–`CKPT-266` (`988fae8` + unstaged `focus_timer_screen.dart` hooks)
+- **Artifact:** `build/app/outputs/flutter-apk/app-debug.apk` (`245M`, SHA-256 prefix `48f2d1439e6d9d17`, `lastUpdateTime=2026-12-20 21:09:08`, `DEBUGGABLE`, both cloud defines enabled).
+- **Verification:** Clean launch (`PID=8902`) with zero `Unhandled`, `RenderFlex`, `overflow`, `Assertion`, `FATAL`, `AndroidRuntime`, or Supabase exceptions in `logcat --pid=8902` (zero-screenshot workflow).
+
+### [CKPT-266] Minimal Borderless Drafting-Line Inline Task Composer (`✅ Included in Debug Build 48f2d143`)
 - Replaced the boxed editing state in `lib/widgets/tasks/inline_task_entry.dart` with a minimal, borderless drafting-line composer: open task-ring anchor (fills with accent dot as you type), transparent `TextField`, animated center-out hairline laser underline (`0.22 → 1.0`), quiet `×` dismiss icon, and a constant-hitbox `IconButton` send orb with spring `AnimatedScale` (`0.76 → 1.0`) + `AnimatedOpacity` (`0.28 → 1.0`).
 - Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `11/11` tests passed in `test/projects_hub_and_completed_tasks_test.dart` (caught and fixed `AnimatedScale(0.0)` frame-0 hit-test miss); pushed live via `r` hot reload on Oppo `CPH2691` (`ba009d81`).
 
