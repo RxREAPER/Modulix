@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/modulix_theme.dart';
 
 /// Animated Atmospheric Filmic Motion Background.
 ///
@@ -146,30 +145,30 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
     final isDark = AppTheme.current.isDark;
     final canvasColor = AppTheme.paperBackground;
 
-    // Dynamically derive theme accent from current Modulix theme palette
-    final preset = AppTheme.current.preset;
-    final Color themeAccent;
-    final Color highlightColor;
+    // Normalize accent & highlight uniformly across EVERY Theme Studio palette
+    // so intensity and contrast remain consistent between Home, Tasks, Projects,
+    // and every light/dark preset.
+    final rawAccent = AppTheme.accentPrimary;
+    final rawSecondary = AppTheme.current.secondaryAccent;
+    final hslAccent = HSLColor.fromColor(rawAccent);
+    final hslSecondary = HSLColor.fromColor(rawSecondary);
 
-    if (preset == PalettePreset.slate) {
-      // Basic Dark: Deep sapphire navy with luminous cyan crests
-      themeAccent = const Color(0xFF1E40AF);
-      highlightColor = const Color(0xFF38BDF8);
-    } else if (preset == PalettePreset.paper) {
-      // Basic Light: Crisp sky-slate mist with radiant white refraction
-      themeAccent = const Color(0xFF60A5FA);
-      highlightColor = const Color(0xFFFFFFFF);
-    } else if (preset == PalettePreset.atomic_ice) {
-      // The Catalyst / Atomic Ice: adapted from the other accent color (secondaryAccent) instead of atomic orange
-      themeAccent = preset.secondaryAccent;
-      highlightColor = const Color(0xFFFFFFFF);
-    } else {
-      // Bespoke Palettes (Forest Mint, Cosmic Mocha, etc.): Pure theme reactive
-      themeAccent = AppTheme.accentPrimary;
-      highlightColor = isDark
-          ? AppTheme.current.secondaryAccent
-          : const Color(0xFFFFFFFF);
-    }
+    final Color themeAccent = isDark
+        ? hslAccent
+            .withSaturation((hslAccent.saturation * 0.85).clamp(0.28, 0.72))
+            .withLightness(hslAccent.lightness.clamp(0.32, 0.48))
+            .toColor()
+        : hslAccent
+            .withSaturation((hslAccent.saturation * 0.78).clamp(0.25, 0.62))
+            .withLightness(hslAccent.lightness.clamp(0.56, 0.72))
+            .toColor();
+
+    final Color highlightColor = isDark
+        ? hslSecondary
+            .withSaturation((hslSecondary.saturation * 0.65).clamp(0.18, 0.55))
+            .withLightness(hslSecondary.lightness.clamp(0.56, 0.70))
+            .toColor()
+        : Color.lerp(Colors.white, themeAccent, 0.14)!;
 
     return Stack(
       fit: StackFit.expand,
@@ -179,7 +178,7 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
           child: ValueListenableBuilder<double>(
             valueListenable: _elapsedNotifier,
             builder: (context, elapsed, _) {
-              final motionTime = widget.subtle ? elapsed * 0.28 : elapsed;
+              final motionTime = elapsed * 0.65;
               // 24 FPS cinema cadence for film grain jitter
               final double grainSeed = (motionTime * 24.0).floor() % 1000.0;
 
@@ -200,10 +199,12 @@ class _FilmicMetalMeshBackgroundState extends State<FilmicMetalMeshBackground>
           ),
         ),
 
-        if (widget.subtle)
-          IgnorePointer(
-            child: ColoredBox(color: canvasColor.withValues(alpha: 0.78)),
+        // Consistent gentle tonal veil across ALL screens & Theme Studio palettes
+        IgnorePointer(
+          child: ColoredBox(
+            color: canvasColor.withValues(alpha: isDark ? 0.24 : 0.30),
           ),
+        ),
 
         // Foreground content layer
         widget.child,
