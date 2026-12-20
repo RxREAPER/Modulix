@@ -315,7 +315,7 @@ void main() {
       expect(find.text('Task review'), findsOneWidget);
       expect(find.text('Nothing scheduled for this study day.'), findsOneWidget);
       expect(find.text('Review Upper Limb'), findsNothing);
-      await tester.tap(find.text('Open project review'));
+      await tester.tap(find.byKey(const ValueKey('analytics-tab-projects')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Project review destination'), findsOneWidget);

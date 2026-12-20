@@ -13,6 +13,10 @@ class TaskAnalytics {
   final TaskItem? nextScheduled;
   final int dayStartHour;
   final DateTime? now;
+  final Map<String, int> dailyCompletedMap;
+  final int priorSevenDayCompleted;
+  final int onTimeCompleted30d;
+  final int datedDueCompleted30d;
 
   const TaskAnalytics({
     required this.scheduledToday,
@@ -24,10 +28,58 @@ class TaskAnalytics {
     this.nextScheduled,
     this.dayStartHour = 5,
     this.now,
+    this.dailyCompletedMap = const {},
+    this.priorSevenDayCompleted = 0,
+    this.onTimeCompleted30d = 0,
+    this.datedDueCompleted30d = 0,
   });
 
   bool get isNextScheduledOverdue =>
       nextScheduled != null && nextScheduled!.isOverdue(dayStartHour, now);
+
+  int get completedLastSevenDays =>
+      completedByDay.fold(0, (sum, count) => sum + count);
+
+  double? get onTimeRate30d => datedDueCompleted30d == 0
+      ? null
+      : (onTimeCompleted30d / datedDueCompleted30d).clamp(0.0, 1.0);
+
+  int overdueDaysFor(TaskItem task) {
+    final due = task.dueDate;
+    if (due == null) return 0;
+    final today = MetricsService.studyDayDate(dayStartHour, now);
+    final diff = today
+        .difference(DateTime(due.year, due.month, due.day))
+        .inDays;
+    return diff > 0 ? diff : 0;
+  }
+
+  static List<int> completedByDayWindow(
+    TasksHubState state,
+    int days, {
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final start = MetricsService.studyDayStart(state.dayStartHour, current);
+    final buckets = List<int>.filled(days, 0);
+    for (final task in state.tasks) {
+      final completedAt = task.completedAt;
+      if (!task.isCompleted ||
+          completedAt == null ||
+          completedAt.isAfter(current)) {
+        continue;
+      }
+      for (var i = 0; i < days; i++) {
+        final day = start.subtract(Duration(days: days - 1 - i));
+        if (!completedAt.isBefore(day) &&
+            completedAt.isBefore(day.add(const Duration(days: 1)))) {
+          buckets[i]++;
+          break;
+        }
+      }
+    }
+    return buckets;
+  }
 
   factory TaskAnalytics.fromState(TasksHubState state, {DateTime? now}) {
     final current = now ?? DateTime.now();
@@ -51,6 +103,13 @@ class TaskAnalytics {
         .where((t) => active(t) && t.isOverdue(state.dayStartHour, current))
         .toList();
     final days = List<int>.filled(7, 0);
+    final dailyMap = <String, int>{};
+    final priorStart = start.subtract(const Duration(days: 13));
+    final priorEnd = start.subtract(const Duration(days: 6));
+    final thirtyStart = start.subtract(const Duration(days: 29));
+    var priorSeven = 0;
+    var onTime30 = 0;
+    var datedDue30 = 0;
     final datedCompletions = <TaskItem>[];
     for (final task in state.tasks) {
       final completedAt = task.completedAt;
@@ -60,6 +119,8 @@ class TaskAnalytics {
         continue;
       }
       datedCompletions.add(task);
+      final key = MetricsService.todayKey(state.dayStartHour, completedAt);
+      dailyMap[key] = (dailyMap[key] ?? 0) + 1;
       for (var i = 0; i < 7; i++) {
         final day = start.subtract(Duration(days: 6 - i));
         if (!completedAt.isBefore(day) &&
@@ -67,6 +128,20 @@ class TaskAnalytics {
           days[i]++;
           break;
         }
+      }
+      if (!completedAt.isBefore(priorStart) && completedAt.isBefore(priorEnd)) {
+        priorSeven++;
+      }
+      if (!completedAt.isBefore(thirtyStart) && task.dueDate != null) {
+        datedDue30++;
+        final dueStudy = DateTime(
+          task.dueDate!.year,
+          task.dueDate!.month,
+          task.dueDate!.day,
+        );
+        final doneStudy =
+            MetricsService.studyDayDate(state.dayStartHour, completedAt);
+        if (!doneStudy.isAfter(dueStudy)) onTime30++;
       }
     }
     datedCompletions.sort((a, b) {
@@ -117,6 +192,10 @@ class TaskAnalytics {
           upcomingCandidates.isEmpty ? null : upcomingCandidates.first,
       dayStartHour: state.dayStartHour,
       now: current,
+      dailyCompletedMap: dailyMap,
+      priorSevenDayCompleted: priorSeven,
+      onTimeCompleted30d: onTime30,
+      datedDueCompleted30d: datedDue30,
     );
   }
 }

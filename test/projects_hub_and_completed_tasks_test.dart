@@ -272,6 +272,8 @@ void main() {
     ], child: const MaterialApp(home: ProjectsAnalyticsPage())));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Finished revision'), 250, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Finished revision'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Finished revision'));
     await tester.pumpAndSettle();
     expect(find.text('30s'), findsWidgets);

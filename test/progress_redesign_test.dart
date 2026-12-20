@@ -7,12 +7,14 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:modulix/models/app_state.dart';
 import 'package:modulix/models/focus_analytics.dart';
+import 'package:modulix/models/personalization_profile.dart';
 import 'package:modulix/models/project_analytics.dart';
 import 'package:modulix/models/task_analytics.dart';
 import 'package:modulix/models/task_item.dart';
 import 'package:modulix/models/task_project.dart';
 import 'package:modulix/models/time_log.dart';
 import 'package:modulix/providers/app_state_provider.dart';
+import 'package:modulix/providers/personalization_provider.dart';
 import 'package:modulix/providers/syllabus_provider.dart';
 import 'package:modulix/providers/tasks_hub_provider.dart';
 import 'package:modulix/providers/time_log_provider.dart';
@@ -46,6 +48,12 @@ class _MockLogs extends TimeLogsNotifier {
   _MockLogs(List<TimeLog> logs) : super() {
     state = logs;
   }
+}
+
+class _MockPersonalization extends PersonalizationNotifier {
+  @override
+  Future<PersonalizationProfile> build() async =>
+      PersonalizationProfile.defaults();
 }
 
 void main() {
@@ -392,6 +400,7 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           appStateProvider.overrideWith((() => _MockAppState(const AppState()))),
+          personalizationProvider.overrideWith(() => _MockPersonalization()),
           activeSyllabusProvider.overrideWithValue(const AsyncValue.data([])),
           tasksHubProvider.overrideWith(() => _MockHub(hubState)),
           timeLogsProvider.overrideWith((ref) => _MockLogs(logs)),
@@ -483,6 +492,7 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           appStateProvider.overrideWith(() => _MockAppState(const AppState())),
+          personalizationProvider.overrideWith(() => _MockPersonalization()),
           activeSyllabusProvider.overrideWithValue(const AsyncValue.data([])),
           tasksHubProvider.overrideWith(() => _MockHub(state)),
           timeLogsProvider.overrideWith((ref) => _MockLogs(const [])),

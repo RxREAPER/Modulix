@@ -90,7 +90,7 @@ class _FocusSessionHistoryPageState
       final taskTitle =
           resolvedTaskId == null ? '' : (tasksById[resolvedTaskId]?.title ?? '');
       final subject = subjectMeta(log.subjectId).displayName;
-      return '${log.topicTitle} ${log.chapterName} ${_activityLabel(log.topicType)} $projectName $taskTitle $subject'
+      return '${log.topicTitle} ${log.chapterName} $projectName $taskTitle $subject'
           .toLowerCase()
           .contains(trimmedQuery);
     }).toList();
@@ -320,10 +320,6 @@ class _FocusSessionHistoryPageState
                                         log.durationSecs),
                                     label: 'Focus time',
                                   ),
-                                  _SessionDetail(
-                                    label: 'Activity',
-                                    value: _activityLabel(log.topicType),
-                                  ),
                                   if (subject != 'Subject')
                                     _SessionDetail(
                                         label: 'Subject', value: subject),
@@ -385,15 +381,6 @@ class _FocusSessionHistoryPageState
     );
   }
 }
-
-String _activityLabel(String type) => switch (type.toLowerCase()) {
-      'video' => 'Video',
-      'qbank' => 'QBank',
-      'notes' => 'Notes',
-      'task' => 'Task',
-      'standalone' || 'general' || '' => 'General focus',
-      _ => 'Focus',
-    };
 
 class _SessionMetric extends StatelessWidget {
   final String value;

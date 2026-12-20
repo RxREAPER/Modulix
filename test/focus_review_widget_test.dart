@@ -99,16 +99,12 @@ void main() {
     await tester.pumpAndSettle();
     router.go('/focus');
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Task review'), 500,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Task review'));
+    await tester.tap(find.byKey(const ValueKey('analytics-tab-tasks')));
     await tester.pumpAndSettle();
     expect(find.text('Task review destination'), findsOneWidget);
     router.go('/focus');
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Project review'), 500,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Project review'));
+    await tester.tap(find.byKey(const ValueKey('analytics-tab-projects')));
     await tester.pumpAndSettle();
     expect(find.text('Project review destination'), findsOneWidget);
   });

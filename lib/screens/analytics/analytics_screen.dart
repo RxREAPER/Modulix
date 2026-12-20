@@ -13,9 +13,11 @@ import '../../providers/focus_timer_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../providers/leaderboard_provider.dart';
+import '../../providers/personalization_provider.dart';
 import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../../widgets/animations/filmic_metal_mesh_background.dart';
 import '../../widgets/heatmap_calendar.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
@@ -53,6 +55,9 @@ class AnalyticsScreen extends ConsumerWidget {
     final tasksHubState = tasksHub.hasError ? null : tasksHub.valueOrNull;
     final leaderboardState = ref.watch(leaderboardProvider);
     final dailyStanding = leaderboardState.userDailyStanding;
+    final profile = ref.watch(personalizationProvider).valueOrNull;
+    final preferredDays =
+        (profile?.preferredStudyDays ?? const [1, 2, 3, 4, 5, 6, 7]).toSet();
 
     final appState = appStateAsync.value;
 
@@ -147,7 +152,8 @@ class AnalyticsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: FadeSlideEntrance(
+      body: FilmicMetalMeshBackground(
+        child: FadeSlideEntrance(
         durationMs: 180,
         slideY: 10.0,
         child: ListView(
@@ -235,6 +241,9 @@ class AnalyticsScreen extends ConsumerWidget {
               dayStartHour: appState.dayStartHour,
               accentColor: AppTheme.accentPrimary,
               weeksCount: 14,
+              preferredStudyDays: preferredDays,
+              dailyTargetMins: profile?.dailyFocusTargetMins,
+              isSelfStudyEdition: appState.isSelfStudyEdition,
             ),
 
             const SizedBox(height: 18),
@@ -245,6 +254,7 @@ class AnalyticsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

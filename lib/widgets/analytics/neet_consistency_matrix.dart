@@ -26,6 +26,10 @@ class NeetConsistencyMatrix extends StatefulWidget {
   final int dayStartHour;
   final int weeksCount; // 12, 16, 26, or 52 weeks
   final ConsistencyMetric initialMetric;
+  final Set<int>? preferredStudyDays;
+  final bool isSelfStudyEdition;
+  final int? dailyTargetMins;
+  final String title;
 
   const NeetConsistencyMatrix({
     super.key,
@@ -38,6 +42,10 @@ class NeetConsistencyMatrix extends StatefulWidget {
     this.dayStartHour = 5,
     this.weeksCount = 14,
     this.initialMetric = ConsistencyMetric.videos,
+    this.preferredStudyDays,
+    this.isSelfStudyEdition = false,
+    this.dailyTargetMins,
+    this.title = 'Study Matrix',
   });
 
   @override
@@ -52,12 +60,28 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
   @override
   void initState() {
     super.initState();
-    _currentMetric = widget.initialMetric;
+    _currentMetric = _resolveInitialMetric();
     _selectedWeeksCount = widget.weeksCount;
     _scrollController = ScrollController();
     // Automatically scroll to the most recent week on the right
     _scrollToEnd();
   }
+
+  ConsistencyMetric _resolveInitialMetric() {
+    if (widget.isSelfStudyEdition &&
+        (widget.initialMetric == ConsistencyMetric.videos ||
+            widget.initialMetric == ConsistencyMetric.qbanks ||
+            widget.initialMetric == ConsistencyMetric.notes)) {
+      if (widget.dailyFocusSecs != null) return ConsistencyMetric.focusTime;
+      if (widget.dailyTasks != null) return ConsistencyMetric.tasks;
+    }
+    return widget.initialMetric;
+  }
+
+  bool _isRestDay(DateTime day) =>
+      widget.preferredStudyDays != null &&
+      widget.preferredStudyDays!.isNotEmpty &&
+      !widget.preferredStudyDays!.contains(day.weekday);
 
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -77,6 +101,13 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
         _selectedWeeksCount = widget.weeksCount;
       });
       _scrollToEnd();
+    }
+    if (widget.isSelfStudyEdition &&
+        !oldWidget.isSelfStudyEdition &&
+        (_currentMetric == ConsistencyMetric.videos ||
+            _currentMetric == ConsistencyMetric.qbanks ||
+            _currentMetric == ConsistencyMetric.notes)) {
+      setState(() => _currentMetric = _resolveInitialMetric());
     }
   }
 
@@ -153,23 +184,37 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
     final secondary = AppTheme.mutedText;
     final accent = _getMetricAccentColor(_currentMetric);
 
+    final isRestDay = _isRestDay(day);
+    final metTarget = _currentMetric == ConsistencyMetric.focusTime &&
+        widget.dailyTargetMins != null &&
+        widget.dailyTargetMins! > 0 &&
+        value >= widget.dailyTargetMins! * 60;
+    final statusLabel = metTarget
+        ? 'Target met'
+        : value > 0
+            ? 'Active Day'
+            : isRestDay
+                ? 'Scheduled rest'
+                : 'No activity';
+
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final sheetBase = AppTheme.cardBackground;
         return SafeArea(
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              color: Color.lerp(sheetBase, accent, isDark ? 0.08 : 0.02)!,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(
-                color:
-                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color: AppTheme.inkForeground
+                    .withValues(alpha: isDark ? 0.12 : 0.08),
                 width: 1.0,
               ),
               boxShadow: [
@@ -189,9 +234,7 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF475569)
-                          : const Color(0xFFCBD5E1),
+                      color: AppTheme.mutedText.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -200,44 +243,45 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dateStr,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: ink,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            dateStr,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: ink,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Daily Study Consistency Record',
-                          style: TextStyle(fontSize: 11.5, color: secondary),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'Daily Study Consistency Record',
+                            style: TextStyle(fontSize: 11.5, color: secondary),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: value > 0
-                            ? accent.withValues(alpha: 0.12)
-                            : (isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFF1F5F9)),
+                            ? accent.withValues(alpha: 0.14)
+                            : AppTheme.inkForeground
+                                .withValues(alpha: isDark ? 0.08 : 0.05),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: value > 0
-                              ? accent.withValues(alpha: 0.3)
-                              : (isDark
-                                  ? const Color(0xFF475569)
-                                  : const Color(0xFFE2E8F0)),
+                              ? accent.withValues(alpha: 0.32)
+                              : AppTheme.inkForeground
+                                  .withValues(alpha: isDark ? 0.12 : 0.08),
                         ),
                       ),
                       child: Text(
-                        value > 0 ? 'Active Day' : 'Rest Day',
+                        statusLabel,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -366,26 +410,42 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
       return List.generate(7, (d) => weekStart.add(Duration(days: d)));
     });
 
-    final hasMultipleMetrics = (widget.dailyQBanks != null) ||
-        (widget.dailyNotes != null) ||
-        (widget.dailyFocusSecs != null) ||
-        (widget.dailyTasks != null);
+    final showMarrowMetrics = !widget.isSelfStudyEdition;
+    final availableMetrics = <ConsistencyMetric>[
+      if (showMarrowMetrics && widget.dailyVideos != null)
+        ConsistencyMetric.videos,
+      if (showMarrowMetrics && widget.dailyQBanks != null)
+        ConsistencyMetric.qbanks,
+      if (showMarrowMetrics && widget.dailyNotes != null)
+        ConsistencyMetric.notes,
+      if (widget.dailyFocusSecs != null) ConsistencyMetric.focusTime,
+      if (widget.dailyTasks != null) ConsistencyMetric.tasks,
+    ];
+    final hasMultipleMetrics = availableMetrics.length > 1;
+    final baseCard = AppTheme.cardBackground;
+    final surfaceTop =
+        Color.lerp(baseCard, activeAccent, isDark ? 0.08 : 0.03)!;
+    final surfaceBottom =
+        isDark ? Color.lerp(baseCard, Colors.black, 0.08)! : baseCard;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [surfaceTop, surfaceBottom],
+        ),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.07)
-              : Colors.black.withValues(alpha: 0.05),
-          width: 0.5,
+          color:
+              AppTheme.inkForeground.withValues(alpha: isDark ? 0.10 : 0.07),
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-            blurRadius: 24,
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.05),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
@@ -400,9 +460,9 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
             runSpacing: 8,
             children: [
               Text(
-                'Study Matrix',
+                widget.title,
                 style: AppTheme.headingStyle(
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: ink,
                 ),
@@ -410,9 +470,8 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
               Container(
                 padding: const EdgeInsets.all(2.0),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFF1F5F9),
+                  color: AppTheme.inkForeground
+                      .withValues(alpha: isDark ? 0.08 : 0.05),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -434,27 +493,20 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
               physics: const BouncingScrollPhysics(),
               child: Row(
                 children: [
-                  _metricChip(
-                      ConsistencyMetric.videos, 'Videos', activeAccent, isDark),
-                  const SizedBox(width: 6),
-                  if (widget.dailyQBanks != null) ...[
-                    _metricChip(ConsistencyMetric.qbanks, 'Q-Banks',
-                        activeAccent, isDark),
-                    const SizedBox(width: 6),
-                  ],
-                  if (widget.dailyNotes != null) ...[
+                  for (var i = 0; i < availableMetrics.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
                     _metricChip(
-                        ConsistencyMetric.notes, 'Notes', activeAccent, isDark),
-                    const SizedBox(width: 6),
-                  ],
-                  if (widget.dailyFocusSecs != null) ...[
-                    _metricChip(ConsistencyMetric.focusTime, 'Time',
-                        activeAccent, isDark),
-                    const SizedBox(width: 6),
-                  ],
-                  if (widget.dailyTasks != null) ...[
-                    _metricChip(
-                        ConsistencyMetric.tasks, 'Tasks', activeAccent, isDark),
+                      availableMetrics[i],
+                      switch (availableMetrics[i]) {
+                        ConsistencyMetric.videos => 'Videos',
+                        ConsistencyMetric.qbanks => 'Q-Banks',
+                        ConsistencyMetric.notes => 'Notes',
+                        ConsistencyMetric.focusTime => 'Time',
+                        ConsistencyMetric.tasks => 'Tasks',
+                      },
+                      activeAccent,
+                      isDark,
+                    ),
                   ],
                 ],
               ),
@@ -512,17 +564,24 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
                                     DateFormat('yyyy-MM-dd').format(day);
                                 final count = isFuture ? 0 : (data[key] ?? 0);
                                 final isToday = _isSameDay(day, today);
+                                final isRest = !isFuture &&
+                                    count == 0 &&
+                                    _isRestDay(day);
                                 final cellColor = isFuture
                                     ? Colors.transparent
-                                    : _getCellColor(
-                                        count, maxCount, activeAccent, isDark);
+                                    : isRest
+                                        ? Colors.transparent
+                                        : _getCellColor(count, maxCount,
+                                            activeAccent, isDark);
 
                                 return Tooltip(
                                   message: isFuture
                                       ? ''
                                       : (count > 0
                                           ? '${_formatMetricValue(count)} on ${DateFormat('d MMM').format(day)}'
-                                          : DateFormat('d MMM').format(day)),
+                                          : isRest
+                                              ? '${DateFormat('d MMM').format(day)} · Rest day'
+                                              : DateFormat('d MMM').format(day)),
                                   child: GestureDetector(
                                     onTap: isFuture
                                         ? null
@@ -540,18 +599,25 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
                                         border: isToday
                                             ? Border.all(
                                                 color: activeAccent, width: 1.8)
-                                            : (isFuture
+                                            : isRest
                                                 ? Border.all(
-                                                    color: isDark
-                                                        ? Colors.white
-                                                            .withValues(
-                                                                alpha: 0.05)
-                                                        : Colors.black
-                                                            .withValues(
-                                                                alpha: 0.05),
-                                                    width: 0.5,
+                                                    color: AppTheme.mutedText
+                                                        .withValues(
+                                                            alpha: 0.30),
+                                                    width: 0.85,
                                                   )
-                                                : null),
+                                                : (isFuture
+                                                    ? Border.all(
+                                                        color: isDark
+                                                            ? Colors.white
+                                                                .withValues(
+                                                                    alpha: 0.05)
+                                                            : Colors.black
+                                                                .withValues(
+                                                                    alpha: 0.05),
+                                                        width: 0.5,
+                                                      )
+                                                    : null),
                                         boxShadow: isToday
                                             ? [
                                                 BoxShadow(
@@ -699,7 +765,7 @@ class _NeetConsistencyMatrixState extends State<NeetConsistencyMatrix> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? Color.lerp(AppTheme.cardBackground, accent, isDark ? 0.24 : 0.12)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
