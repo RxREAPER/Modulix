@@ -78,14 +78,14 @@ export default function App() {
       <div className="min-h-screen flex flex-col bg-[var(--scaffold-bg)] text-[var(--ink-foreground)] selection:bg-blue-500/20 selection:text-blue-500">
         <Navbar currentRoute={currentRoute} navigate={navigate} />
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 pb-20 md:pb-8">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 pb-24 md:pb-12">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentRoute}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1.0] }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
               {renderContent()}
             </motion.div>

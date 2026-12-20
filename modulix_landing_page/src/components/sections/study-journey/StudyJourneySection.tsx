@@ -71,29 +71,29 @@ export function StudyJourneySection() {
   return (
     <section className="py-16 sm:py-20 border-t border-[var(--border-subtle)] select-none">
       {/* ── Section Title ── */}
-      <div className="mb-10 text-center max-w-xl mx-auto space-y-2 px-4">
-        <span className="font-mono text-[10px] tracking-widest text-[var(--accent)] font-semibold uppercase">
-          THE COMPLETE DAILY LOOP
+      <div className="mb-12 text-center max-w-xl mx-auto space-y-2 px-4">
+        <span className="font-mono text-xs text-[var(--muted-text)]">
+          Daily loop
         </span>
-        <h2 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink-foreground)]">
-          Modulix-Based Study Timeline
+        <h2 className="font-editorial text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[var(--ink-foreground)]">
+          From study task to focus log
         </h2>
-        <p className="text-xs sm:text-sm text-[var(--muted-text)] font-medium">
-          Watch how a single study thought moves through the Modulix kinetic engine.
+        <p className="text-sm sm:text-base text-[var(--ink-secondary)] font-normal leading-relaxed">
+          Five connected stations in the Modulix study timeline
         </p>
       </div>
 
       {/* ── Interactive 5-Step Pipeline Roadmap Bar ── */}
       <div className="max-w-3xl mx-auto mb-8 px-4">
         <div className="relative flex items-center justify-between">
-          {/* Animated Connecting Line */}
-          <div className="absolute top-1/2 left-4 right-4 -translate-y-1/2 h-[2px] bg-[var(--border-subtle)] z-0">
+          {/* Animated Connecting Line (GPU scaleX transform) */}
+          <div className="absolute top-1/2 left-4 right-4 -translate-y-1/2 h-px bg-[var(--border-subtle)] z-0">
             <motion.div
-              className="h-full bg-[var(--accent)] origin-left"
+              className="h-full w-full bg-[var(--accent)] origin-left"
               animate={{
-                width: `${(activeStep / (steps.length - 1)) * 100}%`,
+                scaleX: activeStep / (steps.length - 1),
               }}
-              transition={{ duration: 0.35, ease: "easeInOut" }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             />
           </div>
 
@@ -106,24 +106,25 @@ export function StudyJourneySection() {
             return (
               <button
                 key={st.id}
+                type="button"
                 onClick={() => setActiveStep(idx)}
-                className="relative z-10 flex flex-col items-center group cursor-pointer focus:outline-none"
+                className="relative z-10 flex flex-col items-center group cursor-pointer focus-visible:outline-none"
               >
                 {/* Node Button Circle */}
                 <motion.div
                   animate={{
-                    scale: isCurrent ? 1.18 : 1,
                     borderColor: isCurrent || isCompleted ? "var(--accent)" : "var(--border-subtle)",
-                    backgroundColor: isCurrent ? "var(--accent)" : isDark ? "#18191D" : "#FFFFFF",
+                    backgroundColor: isCurrent ? "var(--accent)" : isDark ? "#11141C" : "#FDFBF7",
                   }}
-                  transition={{ duration: 0.25 }}
-                  className="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center shadow-md transition-colors"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="w-10 h-10 rounded-full border flex items-center justify-center transition-colors"
                 >
                   <Icon
                     size={16}
+                    strokeWidth={1.5}
                     className={
                       isCurrent
-                        ? "text-white"
+                        ? "text-[var(--accent-ink)]"
                         : isCompleted
                         ? "text-[var(--accent)]"
                         : "text-[var(--muted-text)]"
@@ -133,8 +134,8 @@ export function StudyJourneySection() {
 
                 {/* Node Step Label */}
                 <span
-                  className={`mt-2 font-mono text-[10px] tracking-wider uppercase font-semibold hidden sm:block ${
-                    isCurrent ? "text-[var(--accent)]" : "text-[var(--muted-text)]"
+                  className={`mt-2 text-xs hidden sm:block ${
+                    isCurrent ? "text-[var(--ink-foreground)] font-medium" : "text-[var(--muted-text)] font-normal"
                   }`}
                 >
                   {st.title}
@@ -145,22 +146,21 @@ export function StudyJourneySection() {
         </div>
       </div>
 
-      {/* ── Preserved Step Heading & Phase Indicator (Secured, Zero Geometry Shift) ── */}
+      {/* ── Step Heading & Phase Indicator ── */}
       <div className="max-w-xl mx-auto px-4 mb-4 text-center">
-        {/* Shoved out of the card: Phase indicator */}
-        <div className="flex items-center justify-center gap-2 mb-1.5">
-          <span className="font-mono text-xs font-bold tracking-widest text-[var(--accent)] uppercase">
-            PHASE {steps[activeStep].number} / 05
+        <div className="flex items-center justify-center gap-2 mb-1">
+          <span className="font-mono text-xs text-[var(--accent)] tabular-nums">
+            {steps[activeStep].number} / 05
           </span>
-          <span className="text-[var(--muted-text)] opacity-40">·</span>
-          <span className="font-mono text-xs font-semibold text-[var(--ink-foreground)] uppercase tracking-wider">
+          <span className="text-[var(--muted-text)] opacity-50">·</span>
+          <span className="text-xs font-medium text-[var(--ink-foreground)]">
             {steps[activeStep].headline}
           </span>
         </div>
 
-        {/* Preserved description with locked min-height so switching never jumps vertical layout */}
+        {/* Locked min-height so switching never jumps vertical layout */}
         <div className="h-10 sm:h-8 flex items-center justify-center">
-          <p className="text-xs sm:text-sm text-[var(--muted-text)] font-normal leading-relaxed max-w-md">
+          <p className="text-sm text-[var(--ink-secondary)] font-normal leading-relaxed max-w-md">
             {steps[activeStep].description}
           </p>
         </div>

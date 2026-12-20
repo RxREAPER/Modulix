@@ -9,43 +9,44 @@ export default {
     extend: {
       fontFamily: {
         serif: ['"EB Garamond"', 'Georgia', 'serif'],
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'system-ui', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
         scaffold: {
-          light: '#F8F9FA',
-          dark: '#000000',
+          light: '#F7F4EE',
+          dark: '#0B0D14',
         },
         card: {
-          light: '#FFFFFF',
-          dark: '#121212',
+          light: '#FDFBF7',
+          dark: '#11141C',
         },
         surface: {
-          light: '#F1F5F9',
-          dark: '#1C1C1E',
+          light: '#EFE9DF',
+          dark: '#1A1E28',
         },
         border: {
-          light: '#E2E8F0',
-          dark: '#2C2C2E',
+          light: 'rgba(31, 27, 22, 0.08)',
+          dark: 'rgba(238, 240, 245, 0.08)',
         },
         ink: {
-          light: '#0F172A',
-          dark: '#FFFFFF',
+          light: '#1F1B16',
+          dark: '#EEF0F5',
         },
         muted: {
-          light: '#64748B',
-          dark: '#8E8E93',
+          light: '#6E655A',
+          dark: '#8890A4',
         },
         accent: {
-          DEFAULT: '#007AFF',
-          dark: '#0A84FF',
-          subtle: '#EFF6FF',
-          subtleDark: '#152238',
+          DEFAULT: '#1D4ED8',
+          dark: '#3B82F6',
+          subtle: '#EAEFF8',
+          subtleDark: '#162238',
         },
       },
       boxShadow: {
-        sketch: '2px 2px 2px rgba(0,0,0,0.04)',
-        sketchDark: '2px 2px 2px rgba(0,0,0,0.35)',
+        sketch: '0 1px 2px rgba(31, 27, 22, 0.05)',
+        sketchDark: 'none',
       },
     },
   },

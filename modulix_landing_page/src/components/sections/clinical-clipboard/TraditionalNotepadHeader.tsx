@@ -13,16 +13,16 @@ export function TraditionalNotepadHeader() {
             : "bg-[#2A2D34] border-[#1F2228] text-amber-100/80"
         } shadow-inner`}
       >
-        {/* Left Brass / Steel Staple */}
-        <div className="w-5 h-2 rounded-sm bg-gradient-to-r from-amber-600 via-amber-300 to-amber-700 dark:from-slate-500 dark:via-slate-300 dark:to-slate-600 shadow-sm" />
+        {/* Left Staple */}
+        <div className="w-5 h-2 rounded-sm bg-[#8A847A] dark:bg-[#525866]" />
 
-        {/* Embossed Classical Foil Stamp */}
-        <span className="font-mono text-[10px] tracking-[0.25em] uppercase opacity-75 font-semibold">
-          MODULIX · CLINICAL MEMO PAD
+        {/* Quiet Binding Label */}
+        <span className="font-mono text-xs opacity-80 font-normal">
+          Modulix · Clinical memo pad
         </span>
 
-        {/* Right Brass / Steel Staple */}
-        <div className="w-5 h-2 rounded-sm bg-gradient-to-r from-amber-600 via-amber-300 to-amber-700 dark:from-slate-500 dark:via-slate-300 dark:to-slate-600 shadow-sm" />
+        {/* Right Staple */}
+        <div className="w-5 h-2 rounded-sm bg-[#8A847A] dark:bg-[#525866]" />
       </div>
 
       {/* ── PERFORATED TEAR LINE ── */}

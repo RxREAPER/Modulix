@@ -22,37 +22,36 @@ export function AnalyticsMotionPreview() {
           <span>24:00</span>
         </div>
 
-        {/* Dynamic Vertical Wave Bars */}
-        <div className="h-14 flex items-end gap-[3px] sm:gap-[5px]">
+        {/* Dynamic Vertical Wave Bars (GPU scaleY transform) */}
+        <div className="h-14 flex items-end gap-1">
           {hourlyIntensity.map((val, idx) => (
             <motion.div
               key={idx}
               className="flex-1 rounded-sm origin-bottom"
               style={{
+                height: `${Math.max(val * 100, 10)}%`,
                 backgroundColor:
                   val > 0.7
                     ? "var(--accent)"
                     : isDark
-                    ? `rgba(255,255,255,${val * 0.5 + 0.1})`
-                    : `rgba(15,23,42,${val * 0.5 + 0.08})`,
+                    ? `rgba(238,240,245,${val * 0.45 + 0.1})`
+                    : `rgba(31,27,22,${val * 0.42 + 0.08})`,
               }}
-              initial={{ height: "8%" }}
-              animate={{
-                height: `${Math.max(val * 100, 8)}%`,
-              }}
+              initial={{ scaleY: 0.15 }}
+              animate={{ scaleY: 1 }}
               transition={{
-                duration: 0.8,
-                delay: idx * 0.02,
-                ease: [0.16, 1, 0.3, 1],
+                duration: 0.45,
+                delay: idx * 0.015,
+                ease: [0.22, 1, 0.36, 1],
               }}
             />
           ))}
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs font-mono px-1">
-        <span className="text-[var(--muted-text)]">24h Study Distribution</span>
-        <span className="text-[var(--ink-foreground)] font-semibold">Peak: 18:00 - 21:00</span>
+      <div className="flex items-center justify-between text-xs font-mono px-1 tabular-nums">
+        <span className="text-[var(--muted-text)]">24h study distribution</span>
+        <span className="text-[var(--ink-foreground)] font-medium">Peak 18:00–21:00</span>
       </div>
     </div>
   )

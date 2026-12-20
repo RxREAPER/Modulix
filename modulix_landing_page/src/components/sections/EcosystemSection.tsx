@@ -23,17 +23,17 @@ export function EcosystemSection({ navigate }: { navigate: (route: string) => vo
   ]
 
   return (
-    <section className="py-16 sm:py-20 border-t border-[var(--border-subtle)] select-none">
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6 mb-10">
+    <section className="py-20 sm:py-24 border-t border-[var(--border-subtle)] select-none">
+      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6 mb-12">
         <div className="space-y-2">
-          <span className="font-mono text-[10px] tracking-widest text-[var(--accent)] font-semibold uppercase">
-            ENGINEERING & ARCHITECTURE
+          <span className="font-mono text-xs text-[var(--muted-text)]">
+            Architecture
           </span>
-          <h2 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink-foreground)]">
-            Open Source & Cloud Infrastructure
+          <h2 className="font-editorial text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[var(--ink-foreground)]">
+            Open source and offline-first
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--muted-text)] font-medium max-w-xl">
-            Modulix is built on an offline-first foundation with optional Supabase cloud backup, providing total privacy and ownership of your study history.
+          <p className="text-sm sm:text-base text-[var(--ink-secondary)] font-normal max-w-xl leading-relaxed">
+            Study history stays local in SQLite, with optional Supabase sync when you want backup across devices.
           </p>
         </div>
 
@@ -43,43 +43,63 @@ export function EcosystemSection({ navigate }: { navigate: (route: string) => vo
             target="_blank"
             rel="noreferrer"
           >
-            <ApplePressable className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-xs font-semibold flex items-center gap-2 text-[var(--ink-foreground)] shadow-sm">
-              <GithubIcon size={14} />
-              <span>GitHub Repo</span>
+            <ApplePressable className="h-10 px-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--card-bg)] text-sm font-medium flex items-center gap-2 text-[var(--ink-foreground)] hover:bg-[var(--surface-subtle)]">
+              <GithubIcon size={15} />
+              <span>GitHub repo</span>
             </ApplePressable>
           </a>
 
           <ApplePressable
             onClick={() => navigate("#/account")}
-            className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-xs font-semibold flex items-center gap-2 shadow-sm"
+            className="h-10 px-4 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-medium flex items-center gap-2 hover:opacity-92"
           >
-            <Database size={14} />
-            <span>Manage Cloud Data</span>
+            <Database size={15} strokeWidth={1.5} />
+            <span>Manage cloud data</span>
           </ApplePressable>
         </div>
       </div>
 
-      {/* 3 Architecture Pillar Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {credentials.map((cred) => {
-          const Icon = cred.icon
-          return (
-            <div
-              key={cred.title}
-              className="p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)]/60 shadow-sm"
-            >
-              <div className="w-8 h-8 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent)] flex items-center justify-center mb-4">
-                <Icon size={16} />
+      {/* Asymmetric Infrastructure Grid: 1 Primary Pillar + 2 Stacked */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-7 p-6 sm:p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] flex flex-col justify-between gap-8">
+          <div className="flex items-center justify-between">
+            <Cpu size={18} strokeWidth={1.5} className="text-[var(--muted-text)]" />
+            <span className="font-mono text-xs text-[var(--muted-text)] tabular-nums">01</span>
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-editorial text-2xl font-medium text-[var(--ink-foreground)]">
+              {credentials[0].title}
+            </h3>
+            <p className="text-sm text-[var(--ink-secondary)] leading-relaxed max-w-md">
+              {credentials[0].desc}
+            </p>
+          </div>
+        </div>
+
+        <div className="md:col-span-5 flex flex-col gap-4">
+          {credentials.slice(1).map((cred, idx) => {
+            const Icon = cred.icon
+            return (
+              <div
+                key={cred.title}
+                className="flex-1 p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon size={16} strokeWidth={1.5} className="text-[var(--muted-text)]" />
+                  <span className="font-mono text-xs text-[var(--muted-text)] tabular-nums">0{idx + 2}</span>
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-editorial text-xl font-medium text-[var(--ink-foreground)]">
+                    {cred.title}
+                  </h3>
+                  <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+                    {cred.desc}
+                  </p>
+                </div>
               </div>
-              <h3 className="font-editorial text-lg font-bold text-[var(--ink-foreground)] mb-1.5">
-                {cred.title}
-              </h3>
-              <p className="text-xs text-[var(--muted-text)] leading-relaxed">
-                {cred.desc}
-              </p>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </section>
   )

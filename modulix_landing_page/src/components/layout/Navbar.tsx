@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import { Sun, Moon, Compass, Shield, User, Clock } from "lucide-react"
 import { MxMonogram } from "../primitives/MxMonogram"
 import { GithubIcon } from "../primitives/GithubIcon"
@@ -54,144 +54,88 @@ export function Navbar({ currentRoute, navigate }: NavbarProps) {
   return (
     <>
       {/* ─────────────────────────────────────────────────────────────
-          1. TABLET & DESKTOP: Refined Floating Header Pill (>= 768px)
+          1. TABLET & DESKTOP: Quiet Sticky Header (>= 768px)
          ───────────────────────────────────────────────────────────── */}
-      <header className="hidden md:block sticky top-4 z-50 max-w-4xl mx-auto px-4 w-full select-none">
-        <motion.div
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 350, damping: 28 }}
-          className="rounded-full border border-[var(--border-subtle)] bg-[var(--card-bg)]/85 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.06)] px-4 py-2 flex items-center justify-between transition-colors"
-        >
-          {/* Brand Monogram & Title */}
-          <motion.div
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+      <header className="hidden md:block sticky top-0 z-50 w-full bg-[var(--scaffold-bg)]/92 backdrop-blur-md border-b border-[var(--border-subtle)] select-none">
+        <div className="max-w-5xl mx-auto px-8 h-16 flex items-center justify-between gap-6">
+          {/* Brand Monogram & Wordmark */}
+          <button
+            type="button"
             onClick={() => handleNavClick("#/")}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 rounded-lg py-1"
           >
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors ${
-                isDark
-                  ? "bg-white/[0.06] border-white/[0.12] text-white"
-                  : "bg-black/[0.04] border-black/[0.08] text-black"
-              }`}
-            >
-              <MxMonogram size={22} />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-editorial text-lg font-bold tracking-tight text-[var(--ink-foreground)]">
-                Modulix
-              </span>
-              <span className="font-mono text-[9px] uppercase font-semibold text-[var(--accent)] tracking-wider px-1.5 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent)]/20">
-                v{APP_CONSTANTS.version}
-              </span>
-            </div>
-          </motion.div>
+            <MxMonogram size={22} />
+            <span className="font-editorial text-xl font-medium tracking-tight text-[var(--ink-foreground)]">
+              Modulix
+            </span>
+            <span className="font-mono text-xs text-[var(--muted-text)] tabular-nums">
+              v{APP_CONSTANTS.version}
+            </span>
+          </button>
 
-          {/* Center: Segmented Navigation Pill Switcher */}
-          <nav className="flex items-center gap-1 bg-[var(--surface-subtle)]/80 p-1 rounded-full border border-[var(--border-subtle)]/70">
+          {/* Center: Quiet Text Navigation */}
+          <nav className="flex items-center gap-1" aria-label="Primary">
             {navItems.map((item) => {
               const active = isItemActive(item.hash)
               return (
                 <button
                   key={item.label}
+                  type="button"
                   onClick={() => handleNavClick(item.hash)}
-                  className="relative px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors focus:outline-none"
+                  className={`relative px-3 py-2 rounded-lg text-sm cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 ${
+                    active
+                      ? "text-[var(--ink-foreground)] font-medium bg-[var(--surface-subtle)]"
+                      : "text-[var(--muted-text)] hover:text-[var(--ink-foreground)] font-normal"
+                  }`}
                 >
-                  {active && (
-                    <motion.div
-                      layoutId="activeNavPillDesktop"
-                      className="absolute inset-0 rounded-full bg-[var(--card-bg)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] border border-[var(--border-subtle)]"
-                      transition={{ type: "spring", stiffness: 450, damping: 30 }}
-                    />
-                  )}
-                  <span
-                    className={`relative z-10 transition-colors ${
-                      active
-                        ? "text-[var(--ink-foreground)] font-semibold"
-                        : "text-[var(--muted-text)] hover:text-[var(--ink-foreground)]"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+                  {item.label}
                 </button>
               )
             })}
           </nav>
 
-          {/* Right Controls: Theme Toggle & GitHub Pill */}
+          {/* Right Controls: Theme Toggle & GitHub */}
           <div className="flex items-center gap-2">
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
+            <button
+              type="button"
               onClick={toggleTheme}
-              className={`w-8 h-8 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                isDark
-                  ? "bg-white/[0.06] border-white/[0.12] text-amber-300"
-                  : "bg-black/[0.04] border-black/[0.08] text-slate-700"
-              }`}
+              className="w-9 h-9 rounded-lg flex items-center justify-center border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--muted-text)] hover:text-[var(--ink-foreground)] hover:bg-[var(--surface-subtle)] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40"
               title="Toggle Daylight / Midnight Theme"
+              aria-label="Toggle Daylight / Midnight Theme"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={isDark ? "dark" : "light"}
-                  initial={{ rotate: -90, scale: 0, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  exit={{ rotate: 90, scale: 0, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  {isDark ? <Sun size={15} /> : <Moon size={15} />}
-                </motion.div>
-              </AnimatePresence>
-            </motion.button>
+              {isDark ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+            </button>
 
             <a
               href={APP_CONSTANTS.githubRepoUrl}
               target="_blank"
               rel="noreferrer"
+              className="h-9 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--card-bg)] text-sm font-normal text-[var(--ink-foreground)] hover:bg-[var(--surface-subtle)] transition-colors duration-150 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40"
             >
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                  isDark
-                    ? "bg-white/[0.06] border-white/[0.12] text-white"
-                    : "bg-black/[0.04] border-black/[0.08] text-slate-800"
-                }`}
-              >
-                <GithubIcon size={13} />
-                <span className="hidden lg:inline text-[11px]">GitHub</span>
-              </motion.div>
+              <GithubIcon size={15} />
+              <span className="hidden lg:inline">GitHub</span>
             </a>
           </div>
-        </motion.div>
+        </div>
       </header>
 
       {/* ─────────────────────────────────────────────────────────────
           2. MOBILE: Quiet Top Brand Bar (< 768px)
          ───────────────────────────────────────────────────────────── */}
-      <header className="md:hidden sticky top-0 z-40 bg-[var(--scaffold-bg)]/85 backdrop-blur-xl border-b border-[var(--border-subtle)] px-5 py-3 flex items-center justify-between select-none">
-        <div
+      <header className="md:hidden sticky top-0 z-40 bg-[var(--scaffold-bg)]/92 backdrop-blur-md border-b border-[var(--border-subtle)] px-4 h-14 flex items-center justify-between select-none">
+        <button
+          type="button"
           onClick={() => handleNavClick("#/")}
-          className="flex items-center gap-2.5 cursor-pointer"
+          className="flex items-center gap-2 cursor-pointer"
         >
-          <div
-            className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
-              isDark
-                ? "bg-white/[0.06] border-white/[0.12]"
-                : "bg-black/[0.04] border-black/[0.08]"
-            }`}
-          >
-            <MxMonogram size={18} />
-          </div>
-          <span className="font-editorial text-base font-bold tracking-tight text-[var(--ink-foreground)]">
+          <MxMonogram size={20} />
+          <span className="font-editorial text-lg font-medium tracking-tight text-[var(--ink-foreground)]">
             Modulix
           </span>
-        </div>
+        </button>
 
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase font-semibold text-[var(--accent)] tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent)]/20">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-[var(--muted-text)] tabular-nums">
             v{APP_CONSTANTS.version}
           </span>
           <a
@@ -199,96 +143,65 @@ export function Navbar({ currentRoute, navigate }: NavbarProps) {
             target="_blank"
             rel="noreferrer"
             title="GitHub Repository"
+            aria-label="GitHub Repository"
+            className="w-8 h-8 rounded-lg flex items-center justify-center border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--ink-foreground)]"
           >
-            <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center border ${
-                isDark
-                  ? "bg-white/[0.06] border-white/[0.12] text-white"
-                  : "bg-black/[0.04] border-black/[0.08] text-slate-800"
-              }`}
-            >
-              <GithubIcon size={13} />
-            </div>
+            <GithubIcon size={15} />
           </a>
         </div>
       </header>
 
       {/* ─────────────────────────────────────────────────────────────
-          3. MOBILE: Floating Bottom Capsule Dock (< 768px)
+          3. MOBILE: Bottom Navigation Dock (< 768px)
          ───────────────────────────────────────────────────────────── */}
       <motion.nav
-        initial={{ y: 80, opacity: 0 }}
+        initial={{ y: 72, opacity: 0 }}
         animate={{
-          y: dockVisible ? 0 : 80,
+          y: dockVisible ? 0 : 72,
           opacity: dockVisible ? 1 : 0,
-          scale: dockVisible ? 1 : 0.94,
         }}
-        transition={{ type: "spring", stiffness: 400, damping: 28 }}
-        className="fixed bottom-5 inset-x-0 mx-auto w-fit z-50 md:hidden select-none px-3"
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        aria-label="Mobile"
+        className="fixed bottom-4 inset-x-0 mx-auto w-fit z-50 md:hidden select-none px-4"
       >
-        <div className="rounded-full border border-[var(--border-subtle)] bg-[var(--card-bg)]/90 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] p-1.5 flex items-center gap-1 transition-colors">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.08)] p-1 flex items-center gap-1 transition-colors">
           {navItems.map((item) => {
             const active = isItemActive(item.hash)
             const Icon = item.icon
             return (
-              <motion.button
+              <button
                 key={item.label}
-                whileTap={{ scale: 0.88 }}
+                type="button"
                 onClick={() => handleNavClick(item.hash)}
-                className="relative flex flex-col items-center justify-center px-3.5 py-1.5 rounded-full cursor-pointer focus:outline-none transition-colors"
+                className={`relative flex flex-col items-center justify-center px-3 py-2 rounded-xl cursor-pointer focus-visible:outline-none transition-colors duration-150 ${
+                  active
+                    ? "bg-[var(--surface-subtle)] text-[var(--ink-foreground)]"
+                    : "text-[var(--muted-text)]"
+                }`}
               >
-                {active && (
-                  <motion.div
-                    layoutId="mobileActiveDockPill"
-                    className="absolute inset-0 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30"
-                    transition={{ type: "spring", stiffness: 450, damping: 30 }}
-                  />
-                )}
                 <Icon
-                  size={17}
-                  className={`relative z-10 transition-colors ${
-                    active ? "text-[var(--accent)]" : "text-[var(--muted-text)]"
-                  }`}
+                  size={16}
+                  strokeWidth={1.5}
+                  className={active ? "text-[var(--accent)]" : "text-[var(--muted-text)]"}
                 />
-                <span
-                  className={`relative z-10 text-[9px] font-mono font-medium tracking-tight mt-0.5 transition-colors ${
-                    active
-                      ? "text-[var(--accent)] font-bold"
-                      : "text-[var(--muted-text)]"
-                  }`}
-                >
+                <span className="text-[11px] font-normal mt-0.5 leading-tight">
                   {item.shortLabel}
                 </span>
-              </motion.button>
+              </button>
             )
           })}
 
-          {/* 0.6px Vertical Hairline Divider */}
-          <div className="w-[1px] h-5 bg-[var(--border-subtle)] mx-0.5" />
+          <div className="w-px h-6 bg-[var(--border-subtle)] mx-1" />
 
-          {/* Dock Theme Toggle */}
-          <motion.button
-            whileTap={{ scale: 0.88 }}
+          <button
+            type="button"
             onClick={toggleTheme}
-            className="relative p-2 rounded-full text-[var(--muted-text)] hover:text-[var(--ink-foreground)] cursor-pointer focus:outline-none"
+            className="p-2.5 rounded-xl text-[var(--muted-text)] hover:text-[var(--ink-foreground)] cursor-pointer focus-visible:outline-none"
             title="Toggle Theme"
+            aria-label="Toggle Theme"
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={isDark ? "dark" : "light"}
-                initial={{ rotate: -90, scale: 0, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                exit={{ rotate: 90, scale: 0, opacity: 0 }}
-                transition={{ duration: 0.18 }}
-              >
-                {isDark ? (
-                  <Sun size={17} className="text-amber-300" />
-                ) : (
-                  <Moon size={17} />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </motion.button>
+            {isDark ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+          </button>
         </div>
       </motion.nav>
     </>

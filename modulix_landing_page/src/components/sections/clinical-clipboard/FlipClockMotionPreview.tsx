@@ -124,7 +124,7 @@ export function FlipClockMotionPreview() {
 
   return (
     <div className="w-full py-4 flex flex-col items-center justify-center select-none">
-      <div className="flex items-center gap-2.5 sm:gap-4 drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)]">
+      <div className="flex items-center gap-3 sm:gap-4">
         {/* Minutes */}
         <MechanicalFlipCard digit={current.minStr} prevDigit={prev.minStr} />
 
@@ -138,7 +138,7 @@ export function FlipClockMotionPreview() {
         <MechanicalFlipCard digit={current.secStr} prevDigit={prev.secStr} />
       </div>
 
-      <div className="mt-3 text-[11px] font-mono tracking-widest text-[var(--muted-text)] uppercase">
+      <div className="mt-3 text-xs font-mono text-[var(--muted-text)] tabular-nums">
         25:00 · Focused Study State
       </div>
     </div>

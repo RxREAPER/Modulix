@@ -12,7 +12,7 @@ interface ApplePressableProps extends HTMLMotionProps<"button"> {
 
 export function ApplePressable({
   children,
-  scale = 0.96,
+  scale = 0.98,
   className,
   onClick,
   disabled,
@@ -22,11 +22,11 @@ export function ApplePressable({
     <motion.button
       type="button"
       whileTap={disabled ? undefined : { scale }}
-      transition={{ type: "spring", stiffness: 420, damping: 24 }}
+      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       className={cn(
-        "cursor-pointer select-none outline-none inline-flex items-center justify-center transition-opacity active:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed",
+        "cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--scaffold-bg)] inline-flex items-center justify-center transition-[opacity,background-color,border-color,color] duration-150 active:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed",
         className
       )}
       {...props}

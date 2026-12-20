@@ -46,7 +46,7 @@ export function AccountPortalView({ navigate }: { navigate: (route: string) => v
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
             <Shield size={16} className="text-[var(--accent)]" />
-            <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--accent)] uppercase">
+            <span className="font-mono text-xs text-[var(--muted-text)]">
               ACCOUNT & DATA ERASURE
             </span>
           </div>
@@ -61,7 +61,7 @@ export function AccountPortalView({ navigate }: { navigate: (route: string) => v
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  health.connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                  health.connected ? "bg-[#16A34A] dark:bg-[#4CC38A]" : "bg-[#DC2626] dark:bg-[#E5484D]"
                 }`}
               />
               <span>{health.connected ? `Supabase Live · ${health.latencyMs}ms` : "Offline"}</span>

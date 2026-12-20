@@ -16,7 +16,7 @@ export function CopyrightView({ navigate }: { navigate: (route: string) => void 
         </ApplePressable>
 
         <div className="flex items-center gap-2 mb-2">
-          <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--accent)] uppercase">
+          <span className="font-mono text-xs text-[var(--muted-text)]">
             INTELLECTUAL PROPERTY & FAIR USE
           </span>
         </div>

@@ -60,10 +60,10 @@ function NotepadCard({
           transformOrigin: "top center",
           transformStyle: "preserve-3d",
         }}
-        className={`sticky top-24 sm:top-28 w-full max-w-lg mx-auto rounded-2xl p-6 sm:p-8 border shadow-xl overflow-hidden transition-colors ${
+        className={`sticky top-24 sm:top-28 w-full max-w-lg mx-auto rounded-2xl p-6 sm:p-8 border overflow-hidden transition-colors ${
           isDark
-            ? "bg-[#16171A] border-[#2A2B30] text-white shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
-            : "bg-[#FCFAF5] border-[#E5DFD5] text-[#0F172A] shadow-[0_12px_36px_rgba(0,0,0,0.09)]"
+            ? "bg-[#11141C] border-white/[0.08] text-[#EEF0F5]"
+            : "bg-[#FDFBF7] border-[#E4DDD0] text-[#1F1B16] shadow-[0_8px_24px_rgba(31,27,22,0.06)]"
         }`}
       >
         {/* Paper Ruled Background Lines */}
@@ -71,39 +71,42 @@ function NotepadCard({
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage: isDark
-              ? "repeating-linear-gradient(transparent, transparent 31px, rgba(255,255,255,0.016) 31px, rgba(255,255,255,0.016) 32px)"
-              : "repeating-linear-gradient(transparent, transparent 31px, rgba(0,0,0,0.026) 31px, rgba(0,0,0,0.026) 32px)",
+              ? "repeating-linear-gradient(transparent, transparent 31px, rgba(238,240,245,0.02) 31px, rgba(238,240,245,0.02) 32px)"
+              : "repeating-linear-gradient(transparent, transparent 31px, rgba(31,27,22,0.03) 31px, rgba(31,27,22,0.03) 32px)",
           }}
         />
 
-        {/* Doctor Pad Vertical Red/Amber Margin Line */}
-        <div className="absolute left-8 sm:left-12 top-0 bottom-0 w-[1px] bg-red-400/20 dark:bg-rose-500/15 pointer-events-none" />
+        {/* Signature Doctor Pad Vertical Margin Line */}
+        <div
+          className="absolute left-8 sm:left-12 top-0 bottom-0 w-px pointer-events-none"
+          style={{ backgroundColor: "var(--margin-line)" }}
+        />
 
         {/* Realistic Coiled Spiral Springs & Punched Tear Holes */}
         <SpiralSpringBinding />
 
         {/* Folio Text Content */}
-        <div className="text-center space-y-1.5 mb-3 relative z-10">
-          <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--accent)] uppercase">
-            PAGE {sheet.number} OF 06
+        <div className="text-center space-y-2 mb-4 relative z-10">
+          <span className="font-mono text-xs text-[var(--muted-text)] tabular-nums">
+            {sheet.number} / 06
           </span>
-          <h3 className="font-editorial text-2xl sm:text-3xl font-bold tracking-[-0.4px] leading-tight text-[var(--ink-foreground)]">
+          <h3 className="font-editorial text-2xl sm:text-3xl font-medium tracking-[-0.015em] leading-tight text-[var(--ink-foreground)]">
             {sheet.title}
           </h3>
-          <p className="text-xs sm:text-sm text-[var(--muted-text)] font-normal leading-relaxed max-w-md mx-auto pt-0.5">
+          <p className="text-sm text-[var(--ink-secondary)] font-normal leading-relaxed max-w-md mx-auto">
             {sheet.description}
           </p>
         </div>
 
-        {/* Hyper-Realistic Dedicated Motion Component */}
-        <div className="my-3 relative z-10">
+        {/* Dedicated Motion Component */}
+        <div className="my-4 relative z-10">
           {sheet.motionComponent}
         </div>
 
-        {/* Bottom Folio Stamp & Peeking Hint */}
-        <div className="mt-4 pt-2 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between text-[10px] font-mono tracking-widest text-[var(--muted-text)] opacity-50 relative z-10">
+        {/* Bottom Folio Stamp */}
+        <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono text-[var(--muted-text)] relative z-10 tabular-nums">
           <span>{sheet.nextCue}</span>
-          <span>FOLIO {sheet.number} // 06</span>
+          <span>Folio {sheet.number}</span>
         </div>
       </motion.div>
     </div>
@@ -114,66 +117,66 @@ export function FeaturesSection() {
   const sheets: SheetItem[] = [
     {
       number: "01",
-      title: "Tasks with Projects & Module-Based Tasks",
+      title: "Tasks with projects and module presets",
       description:
-        "Modulix lets you plan daily tasks across individual to-dos and custom projects with subject and unit presets, keeping your daily study time clean, structured, and manageable.",
+        "Plan daily tasks across individual to-dos and custom projects with subject and unit presets, keeping study blocks structured.",
       motionComponent: <TaskMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR TIMER",
+      nextCue: "Next: Timer",
     },
     {
       number: "02",
-      title: "Focus & Pomodoro Timer",
+      title: "Focus and Pomodoro timer",
       description:
-        "A lively, highly personalized focus timer with dynamic backgrounds and ambient sounds. Features a science-backed Pomodoro mode and a distraction-free, fullscreen flip clock.",
+        "A customizable focus timer with ambient sounds, Pomodoro intervals, and a fullscreen flip clock.",
       motionComponent: <FlipClockMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR LEADERBOARD",
+      nextCue: "Next: Leaderboard",
     },
     {
       number: "03",
       title: "Leaderboard",
       description:
-        "Stay motivated alongside fellow medical aspirants. Track your study consistency and climb verified rankings across daily, weekly, monthly, and all-time leaderboards.",
+        "Track study consistency alongside fellow medical aspirants across daily, weekly, monthly, and all-time rankings.",
       motionComponent: <LeaderboardMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR ANALYTICS",
+      nextCue: "Next: Analytics",
     },
     {
       number: "04",
       title: "Analytics",
       description:
-        "Gain clear insights into your study habits with detailed daily activity heatmaps, subject time distributions, velocity charts, and consistency streaks.",
+        "Daily activity heatmaps, subject time distributions, velocity charts, and consistency streaks aggregated locally.",
       motionComponent: <AnalyticsMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR SYLLABUS",
+      nextCue: "Next: Syllabus",
     },
     {
       number: "05",
-      title: "Gold Standard Syllabus to Track",
+      title: "Preloaded medical syllabus",
       description:
-        "Track your preparation, tasks, projects, and goals across a preloaded standard medical syllabus. No need to type every topic—we've got you covered with both latest and previous editions, including video lectures, Q-Banks, and clinical modules.",
+        "Track preparation across a preloaded standard syllabus covering latest and previous editions—video lectures, Q-Banks, and clinical modules.",
       motionComponent: <SyllabusMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR THEMES",
+      nextCue: "Next: Themes",
     },
     {
       number: "06",
       title: "Themes",
       description:
-        "Bored with standard light and dark modes? Modulix features an advanced Theme Studio with cool, curated palettes tailored for comfortable daytime study and late-night hospital shifts.",
+        "Curated palettes designed for bright daytime desks and late-night hospital shifts.",
       motionComponent: <ThemesMotionPreview />,
-      nextCue: "↓ SCROLL DOWN FOR THEME SHOWCASE",
+      nextCue: "End of folio",
     },
   ]
 
   return (
-    <section className="py-14 border-t border-[var(--border-subtle)] select-none">
+    <section className="py-20 border-t border-[var(--border-subtle)] select-none">
       {/* ── Section Title ── */}
-      <div className="mb-14 text-center max-w-xl mx-auto space-y-2">
-        <span className="font-mono text-[10px] tracking-widest text-[var(--accent)] font-semibold uppercase">
-          CURATED CLINICAL SUITE
+      <div className="mb-16 text-center max-w-xl mx-auto space-y-2">
+        <span className="font-mono text-xs text-[var(--muted-text)]">
+          Feature suite
         </span>
-        <h2 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink-foreground)]">
-          Clinical Architecture
+        <h2 className="font-editorial text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[var(--ink-foreground)]">
+          Clinical architecture
         </h2>
-        <p className="text-xs sm:text-sm text-[var(--muted-text)] font-medium">
-          Traditional rounding memo pad sheets stacked in continuous vertical study flow.
+        <p className="text-sm sm:text-base text-[var(--ink-secondary)] font-normal leading-relaxed">
+          Six rounding memo sheets stacked in vertical study flow
         </p>
       </div>
 

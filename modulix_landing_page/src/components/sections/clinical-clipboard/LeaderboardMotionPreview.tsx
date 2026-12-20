@@ -8,82 +8,82 @@ export function LeaderboardMotionPreview() {
     {
       rank: 2,
       name: "Dr. Patel",
+      initial: "P",
       time: "8h 45m",
       height: 72,
-      medal: "Silver",
-      gradient: isDark
-        ? "linear-gradient(to top, #1E293B 0%, #334155 100%)"
-        : "linear-gradient(to top, #CBD5E1 0%, #E2E8F0 100%)",
-      ringColor: "#94A3B8",
-      delay: 0.15,
+      bg: isDark ? "#1A1E28" : "#EFE9DF",
+      borderColor: isDark ? "rgba(238,240,245,0.14)" : "rgba(31,27,22,0.14)",
+      textColor: "var(--ink-secondary)",
+      delay: 0.12,
     },
     {
       rank: 1,
       name: "Dr. Sharma",
+      initial: "S",
       time: "9h 12m",
-      height: 98,
-      medal: "Gold",
-      gradient: isDark
-        ? "linear-gradient(to top, #451A03 0%, #78350F 50%, #B45309 100%)"
-        : "linear-gradient(to top, #FDE68A 0%, #F59E0B 100%)",
-      ringColor: "#F59E0B",
-      delay: 0.05,
+      height: 96,
+      bg: "var(--accent-subtle)",
+      borderColor: "var(--accent)",
+      textColor: "var(--accent)",
+      delay: 0.04,
     },
     {
       rank: 3,
       name: "Dr. Sen",
+      initial: "S",
       time: "7h 30m",
       height: 56,
-      medal: "Bronze",
-      gradient: isDark
-        ? "linear-gradient(to top, #271406 0%, #451D0B 100%)"
-        : "linear-gradient(to top, #E7D5C4 0%, #D4B996 100%)",
-      ringColor: "#B45309",
-      delay: 0.25,
+      bg: isDark ? "#141720" : "#F3EFE7",
+      borderColor: isDark ? "rgba(238,240,245,0.10)" : "rgba(31,27,22,0.10)",
+      textColor: "var(--muted-text)",
+      delay: 0.2,
     },
   ]
 
   return (
-    <div className="w-full max-w-sm mx-auto py-3 select-none flex items-end justify-center gap-3">
+    <div className="w-full max-w-sm mx-auto py-4 select-none flex items-end justify-center gap-3">
       {podiumData.map((item) => (
         <div key={item.rank} className="flex-1 flex flex-col items-center">
           {/* Avatar Ring */}
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center font-editorial font-bold text-sm mb-2 shadow-sm border-[1.5px]"
+            className="w-10 h-10 rounded-full flex items-center justify-center font-editorial font-medium text-sm mb-2 border"
             style={{
-              borderColor: item.ringColor,
-              backgroundColor: isDark ? "#121212" : "#FFFFFF",
-              color: isDark ? "#FFFFFF" : "#0F172A",
+              borderColor: item.borderColor,
+              backgroundColor: isDark ? "#11141C" : "#FDFBF7",
+              color: item.rank === 1 ? "var(--accent)" : "var(--ink-foreground)",
             }}
           >
-            {item.name[3]}
+            {item.initial}
           </div>
 
-          <div className="text-center mb-1.5">
-            <div className="text-xs font-semibold text-[var(--ink-foreground)] leading-tight">
+          <div className="text-center mb-2">
+            <div className="text-xs font-medium text-[var(--ink-foreground)] leading-tight">
               {item.name}
             </div>
-            <div className="text-[11px] font-mono text-[var(--muted-text)]">
+            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums">
               {item.time}
             </div>
           </div>
 
           {/* Rising Pedestal Pillar */}
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: item.height, opacity: 1 }}
+            initial={{ scaleY: 0, opacity: 0 }}
+            animate={{ scaleY: 1, opacity: 1 }}
             transition={{
-              duration: 0.7,
+              duration: 0.5,
               delay: item.delay,
-              ease: [0.16, 1, 0.3, 1],
+              ease: [0.22, 1, 0.36, 1],
             }}
             style={{
-              background: item.gradient,
-              borderTop: `2px solid ${item.ringColor}`,
+              height: item.height,
+              backgroundColor: item.bg,
+              borderTop: `2px solid ${item.borderColor}`,
+              color: item.textColor,
+              transformOrigin: "bottom",
             }}
-            className="w-full rounded-t-lg flex flex-col items-center justify-start pt-2 shadow-inner"
+            className="w-full rounded-t-lg flex flex-col items-center justify-start pt-2"
           >
-            <span className="font-mono text-sm font-bold opacity-80">
+            <span className="font-mono text-xs font-medium tabular-nums">
               #{item.rank}
             </span>
           </motion.div>

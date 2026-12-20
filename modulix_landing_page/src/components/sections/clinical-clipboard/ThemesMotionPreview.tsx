@@ -50,25 +50,25 @@ export function ThemesMotionPreview() {
           backgroundColor: activeTheme.bg,
           borderColor: activeTheme.accent,
         }}
-        transition={{ duration: 0.35, ease: "easeInOut" }}
-        className="p-5 rounded-2xl border-[1.5px] shadow-sm flex flex-col justify-between h-28"
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className="p-5 rounded-xl border flex flex-col justify-between h-28"
       >
         <div className="flex items-center justify-between">
           <span
-            className="text-xs uppercase font-mono tracking-wider"
-            style={{ color: activeTheme.ink, opacity: 0.6 }}
+            className="text-xs font-mono"
+            style={{ color: activeTheme.ink, opacity: 0.68 }}
           >
-            Clinical Palette
+            Clinical palette
           </span>
           <span
-            className="w-3 h-3 rounded-full"
+            className="w-2.5 h-2.5 rounded-full"
             style={{ backgroundColor: activeTheme.accent }}
           />
         </div>
 
         <div>
           <span
-            className="font-editorial text-2xl font-bold tracking-tight"
+            className="font-editorial text-2xl font-medium tracking-[-0.015em]"
             style={{ color: activeTheme.ink }}
           >
             {activeTheme.name}
@@ -77,21 +77,28 @@ export function ThemesMotionPreview() {
       </motion.div>
 
       {/* Swatch Selectors */}
-      <div className="flex items-center justify-center gap-2.5">
-        {themes.map((th) => (
-          <button
-            key={th.id}
-            onClick={() => setActiveTheme(th)}
-            className={`w-7 h-7 rounded-full border-2 transition-transform ${
-              activeTheme.id === th.id ? "scale-125 shadow-md" : "hover:scale-110 opacity-75"
-            }`}
-            style={{
-              backgroundColor: th.bg,
-              borderColor: th.accent,
-            }}
-            title={th.name}
-          />
-        ))}
+      <div className="flex items-center justify-center gap-3">
+        {themes.map((th) => {
+          const isSelected = activeTheme.id === th.id
+          return (
+            <button
+              key={th.id}
+              type="button"
+              onClick={() => setActiveTheme(th)}
+              className={`w-7 h-7 rounded-full border-2 transition-[opacity,box-shadow] duration-150 cursor-pointer focus-visible:outline-none ${
+                isSelected
+                  ? "ring-2 ring-offset-2 ring-[var(--accent)] ring-offset-[var(--card-bg)] opacity-100"
+                  : "opacity-75 hover:opacity-100"
+              }`}
+              style={{
+                backgroundColor: th.bg,
+                borderColor: th.accent,
+              }}
+              title={th.name}
+              aria-label={th.name}
+            />
+          )
+        })}
       </div>
     </div>
   )

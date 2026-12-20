@@ -82,7 +82,7 @@ export function TaskStation({ isActive }: StationProps) {
           {/* Task Content */}
           <div className="flex-1 min-w-0">
             {/* Task Title with Inking Cursor */}
-            <div className="relative inline-block font-editorial text-base sm:text-lg font-bold text-[var(--ink-foreground)] leading-snug">
+            <div className="relative inline-block font-editorial text-base sm:text-lg font-medium text-[var(--ink-foreground)] leading-snug">
               <span>{typedText || <span className="opacity-30 font-sans text-sm font-normal">What needs to get done?</span>}</span>
 
               {/* Inking Cursor */}

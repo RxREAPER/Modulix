@@ -67,7 +67,7 @@ export function AuthGate({ onManualRequest }: { onManualRequest: () => void }) {
 
       <div className="relative flex items-center justify-center">
         <div className="w-full border-t border-[var(--border-subtle)]" />
-        <span className="absolute bg-[var(--card-bg)] px-3 text-[10px] uppercase font-mono tracking-widest text-[var(--muted-text)] font-semibold">
+        <span className="absolute bg-[var(--card-bg)] px-3 text-xs font-mono text-[var(--muted-text)]">
           or magic email link
         </span>
       </div>
@@ -80,7 +80,7 @@ export function AuthGate({ onManualRequest }: { onManualRequest: () => void }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="doctor@hospital.edu"
-            className="w-full px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-xs sm:text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all"
+            className="w-full px-4 py-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-[background-color,border-color,box-shadow] duration-150"
           />
         </div>
 

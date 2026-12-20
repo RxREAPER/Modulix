@@ -146,7 +146,7 @@ export function TimerStation({ isActive }: StationProps) {
         {/* Mechanical Split-Flap Clock Display with Zero Overlap */}
         <div className="flex items-center justify-center gap-3 py-1">
           <SplitFlapTile value={mStr} />
-          <span className="font-mono text-2xl font-bold text-[var(--accent)] opacity-80 animate-pulse">:</span>
+          <span className="font-mono text-2xl font-medium text-[var(--accent)] opacity-80">:</span>
           <SplitFlapTile value={sStr} />
         </div>
 

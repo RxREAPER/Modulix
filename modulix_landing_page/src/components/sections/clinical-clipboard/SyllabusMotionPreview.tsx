@@ -19,7 +19,7 @@ export function SyllabusMotionPreview() {
       <div className="flex items-center justify-center gap-2 p-1 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
         <button
           onClick={() => setActiveEdition("ed8")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-colors ${
             activeEdition === "ed8"
               ? "bg-[var(--card-bg)] text-[var(--ink-foreground)] shadow-sm"
               : "text-[var(--muted-text)] hover:text-[var(--ink-foreground)]"
@@ -29,7 +29,7 @@ export function SyllabusMotionPreview() {
         </button>
         <button
           onClick={() => setActiveEdition("ed65")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-colors ${
             activeEdition === "ed65"
               ? "bg-[var(--card-bg)] text-[var(--ink-foreground)] shadow-sm"
               : "text-[var(--muted-text)] hover:text-[var(--ink-foreground)]"

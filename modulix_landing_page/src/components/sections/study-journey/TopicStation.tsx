@@ -44,9 +44,9 @@ export function TopicStation({ isActive }: StationProps) {
         {/* Minimal Progress Line */}
         <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden mb-5">
           <motion.div
-            className="h-full rounded-full bg-[#DC2626]"
-            animate={{ width: isActive ? "42%" : "15%" }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            className="h-full w-full rounded-full bg-[#DC2626] origin-left"
+            animate={{ scaleX: isActive ? 0.42 : 0.15 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           />
         </div>
 

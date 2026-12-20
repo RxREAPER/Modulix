@@ -65,7 +65,7 @@ export function ThemeShowcase() {
             <button
               key={p.id}
               onClick={() => setPalette(p.id)}
-              className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between ${
+              className={`p-4 rounded-xl border text-left transition-colors cursor-pointer flex items-start justify-between ${
                 isSelected
                   ? "border-[var(--accent)] ring-1 ring-[var(--accent)] bg-[var(--surface-subtle)]"
                   : "border-[var(--border-subtle)] hover:border-[var(--muted-text)]/40 bg-[var(--card-bg)]"

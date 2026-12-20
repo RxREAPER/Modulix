@@ -116,7 +116,7 @@ export function ChangelogView({ navigate }: { navigate: (route: string) => void 
 
         <div className="flex items-center gap-2 mb-2">
           <Clock size={16} className="text-[var(--accent)]" />
-          <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--accent)] uppercase">
+          <span className="font-mono text-xs text-[var(--muted-text)]">
             RELEASE LEDGER & UPDATES
           </span>
         </div>
@@ -135,7 +135,7 @@ export function ChangelogView({ navigate }: { navigate: (route: string) => void 
         {releases.map((rel, i) => (
           <div
             key={rel.version}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-6 sm:p-7 shadow-sm transition-all hover:border-[var(--accent)]/40"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-6 transition-colors hover:border-[var(--accent)]/40"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export function ChangelogView({ navigate }: { navigate: (route: string) => void 
                 </span>
               </div>
               <span
-                className={`text-[10px] font-mono font-bold tracking-wider uppercase px-2.5 py-1 rounded-full border ${
+                className={`text-xs font-mono px-2.5 py-1 rounded-md border ${
                   i === 0
                     ? "bg-[var(--accent-subtle)] text-[var(--accent)] border-[var(--accent)]/30"
                     : "bg-[var(--surface-subtle)] text-[var(--muted-text)] border-[var(--border-subtle)]"

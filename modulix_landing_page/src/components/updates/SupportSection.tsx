@@ -27,7 +27,7 @@ export function SupportSection() {
       <div>
         <div className="flex items-center gap-2 mb-1.5">
           <HelpCircle size={16} className="text-[var(--accent)]" />
-          <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--accent)] uppercase">
+          <span className="font-mono text-xs text-[var(--muted-text)]">
             COMMUNITY & CLINICAL KNOWLEDGE BASE
           </span>
         </div>
@@ -40,7 +40,7 @@ export function SupportSection() {
         {faqs.map((faq, i) => (
           <div
             key={i}
-            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] space-y-2 shadow-sm transition-all hover:border-[var(--accent)]/30"
+            className="p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--card-bg)] space-y-2 transition-colors hover:border-[var(--accent)]/40"
           >
             <h4 className="text-xs sm:text-sm font-semibold text-[var(--ink-foreground)] leading-snug">
               {faq.q}

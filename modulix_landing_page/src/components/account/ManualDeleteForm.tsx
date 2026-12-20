@@ -72,7 +72,7 @@ export function ManualDeleteForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="doctor@hospital.edu"
-          className="w-full px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-xs sm:text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono"
+          className="w-full px-4 py-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-[background-color,border-color,box-shadow] duration-150 font-mono"
         />
       </div>
 
@@ -85,7 +85,7 @@ export function ManualDeleteForm() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g. Please purge all synced time logs and daily tasks from Supabase."
-          className="w-full px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-xs sm:text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all resize-none"
+          className="w-full px-4 py-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] focus:bg-[var(--card-bg)] text-sm text-[var(--ink-foreground)] focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-[background-color,border-color,box-shadow] duration-150 resize-none"
         />
       </div>
 

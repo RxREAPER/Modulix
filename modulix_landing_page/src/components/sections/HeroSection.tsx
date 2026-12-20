@@ -6,64 +6,58 @@ import { APP_CONSTANTS } from "../../lib/constants"
 
 export function HeroSection({ navigate }: { navigate: (route: string) => void }) {
   return (
-    <section className="relative pt-10 pb-16 sm:pt-14 sm:pb-20 text-center">
-      {/* ── TOP: Centered Headline & Tagline (Switch-Lit Stacked Style) ── */}
-      <div className="max-w-2xl mx-auto space-y-3">
-        <h1 className="font-editorial text-4xl sm:text-6xl font-bold tracking-[-0.6px] leading-[1.1] text-[var(--ink-foreground)]">
-          Introducing Modulix
+    <section className="relative pt-16 pb-20 sm:pt-20 sm:pb-24 text-center">
+      {/* ── Headline & Subhead ── */}
+      <div className="max-w-2xl mx-auto space-y-4">
+        <h1 className="font-editorial text-4xl sm:text-6xl font-medium tracking-[-0.02em] leading-[1.06] text-[var(--ink-foreground)]">
+          A study planner built for medical school
         </h1>
-        <p className="text-xs sm:text-sm text-[var(--muted-text)] font-semibold tracking-widest uppercase">
-          A PLANNER CURATED FOR MED SCHOOL
+        <p className="text-base sm:text-lg text-[var(--ink-secondary)] font-normal leading-relaxed max-w-xl mx-auto">
+          Track 19 MBBS subjects, daily study blocks, and focus hours offline. Engineered for NEET-PG, INI-CET, and USMLE.
         </p>
       </div>
 
-      {/* ── MIDDLE: Interactive Live Medical Hero Card (Switch-Lit Style) ── */}
-      <div className="my-6 sm:my-9">
+      {/* ── Hero Clinical Art ── */}
+      <div className="my-8 sm:my-12">
         <MedicalHeroIllustration />
       </div>
 
-      {/* ── BOTTOM: Call-to-Action Buttons ── */}
-      <div className="max-w-md mx-auto flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-        {/* Primary CTA: Download APK for Android */}
+      {/* ── Actions ── */}
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
         <a
           href={APP_CONSTANTS.apkDownloadUrl}
           className="w-full sm:w-auto"
         >
-          <ApplePressable className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[var(--accent)] text-white font-semibold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2.5 hover:opacity-95 transition-opacity">
-            <Download size={17} />
-            <span>Download for Android (.apk)</span>
-            <span className="text-[11px] opacity-80 font-normal ml-0.5">v{APP_CONSTANTS.version}</span>
+          <ApplePressable className="w-full sm:w-auto h-12 px-5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm flex items-center justify-center gap-2 hover:opacity-92">
+            <Download size={16} strokeWidth={1.5} />
+            <span>Download for Android</span>
+            <span className="font-mono text-xs opacity-80 tabular-nums">v{APP_CONSTANTS.version}</span>
           </ApplePressable>
         </a>
 
-        {/* Secondary CTA: GitHub Release */}
         <a
           href={APP_CONSTANTS.githubReleaseUrl}
           target="_blank"
           rel="noreferrer"
           className="w-full sm:w-auto"
         >
-          <ApplePressable className="w-full sm:w-auto px-5 py-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--ink-foreground)] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-[var(--surface-subtle)] transition-colors">
+          <ApplePressable className="w-full sm:w-auto h-12 px-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--card-bg)] text-[var(--ink-foreground)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[var(--surface-subtle)]">
             <GithubIcon size={16} />
-            <span>GitHub Release</span>
+            <span>GitHub release</span>
           </ApplePressable>
         </a>
       </div>
 
-      <div className="mt-3.5 text-center">
-        <p className="text-[11px] text-[var(--muted-text)] tracking-wide">
-          Signed production build (Universal APK · All Phones & Tablets) · Direct install · Google Play launch pending review
-        </p>
-      </div>
-
-      <div className="mt-5 text-center">
+      <p className="mt-4 text-xs text-[var(--muted-text)] leading-relaxed">
+        Signed universal APK for Android phones and tablets · Google Play pending review ·{" "}
         <button
+          type="button"
           onClick={() => navigate("#/privacy")}
-          className="text-xs text-[var(--muted-text)] hover:text-[var(--accent)] font-medium cursor-pointer transition-colors"
+          className="underline underline-offset-4 hover:text-[var(--ink-foreground)] transition-colors cursor-pointer"
         >
-          Google Play Data Safety & Privacy Policy →
+          Privacy policy
         </button>
-      </div>
+      </p>
     </section>
   )
 }
