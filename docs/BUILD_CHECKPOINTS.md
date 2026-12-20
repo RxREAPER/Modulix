@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-270] Flagship Home-Style Progress Hub Cards (`Pending Release Build`)
+- Upgraded `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` onto a theme-harmonious tinted-glass `_ProgressFlagshipShell` matching the `CKPT-264` Home card system (corner ambient halo, one-shot `950ms` glass sheen on Projects, responsive `_ProgressCardHeader` icon medallions stacking cleanly above `1.35×` text scale).
+- Added animated per-card signature visuals (finite animations for test-safety): multi-project segmented progress strip + sculpted subject-accent project tiles on Projects, staggered task capsule strip + mini row cards on Tasks, and cubic harmonic wave backdrop + live active-session dot + 7-day mini focus bars on Focus. Preserved all `TourTargetRegistry` keys, `CKPT-230` error states, and exact preview copy.
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `22/22` tests passed across `progress_redesign_test`, `progress_overhaul_test`, `progress_matrix_integration_test` (`360px / 2×` overflow caught & fixed in `_ProgressCardHeader`), and `progress_storage_failure_test`.
+
 ## Debug Build Manifest — v1.40.0+145 (Oppo `CPH2691` Wired USB — `df89b8b4a651346f`)
 - **Collated Checkpoints:** `CKPT-267`–`CKPT-269` (`38c9bfa` + unstaged `focus_timer_screen.dart` / onboarding WIP left untouched in git)
 - **Artifact:** `build/app/outputs/flutter-apk/app-debug.apk` (`245M`, SHA-256 `df89b8b4a651346feeb23cc38be5f1f85a43014c9fc4790686464e7b2a33401e`, `lastUpdateTime=2026-12-21 01:32:26`, `DEBUGGABLE`, both cloud defines enabled).
