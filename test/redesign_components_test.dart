@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:modulix/models/app_state.dart';
+import 'package:modulix/models/syllabus.dart';
+import 'package:modulix/providers/syllabus_provider.dart';
+import 'package:modulix/theme/app_theme.dart';
+import 'package:modulix/theme/modulix_theme.dart';
+import 'package:modulix/widgets/profile/academic_journey_selector.dart';
+import 'package:modulix/widgets/timer/study_goal_sheet.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    AppTheme.current = ModulixThemeExtension.from(preset: PalettePreset.paper);
+  });
+
+  const sampleSubjects = <Subject>[
+    Subject(
+      id: 'anatomy',
+      name: 'Anatomy',
+      displayName: 'Anatomy',
+      chapters: [],
+      accent: Color(0xFF3B82F6),
+    ),
+    Subject(
+      id: 'pathology',
+      name: 'Pathology',
+      displayName: 'Pathology',
+      chapters: [],
+      accent: Color(0xFFEF4444),
+    ),
+    Subject(
+      id: 'pharmacology',
+      name: 'Pharmacology',
+      displayName: 'Pharmacology',
+      chapters: [],
+      accent: Color(0xFFF97316),
+    ),
+    Subject(
+      id: 'medicine',
+      name: 'Medicine',
+      displayName: 'Medicine',
+      chapters: [],
+      accent: Color(0xFF0EA5E9),
+    ),
+  ];
+
+  group('Redesigned Study Goal & MBBS selectors layout (zero-screenshot)', () {
+    testWidgets('StudyGoalSheet renders dial, presets, and subject deck at 360px 2x',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            activeSyllabusProvider
+                .overrideWithValue(const AsyncData(sampleSubjects)),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2.0),
+              ),
+              child: child!,
+            ),
+            home: const Scaffold(body: StudyGoalSheet()),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 280));
+
+      expect(find.text('New Study Goal'), findsOneWidget);
+      expect(find.text('TARGET TIME DIAL'), findsOneWidget);
+      expect(find.text('SUBJECT FOCUS'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MbbsJourneySelector & TargetExamDeck render and switch cleanly at 360px 2x',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      MbbsYear? year = MbbsYear.thirdYear;
+      TargetExam? exam = TargetExam.neetPg;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2.0),
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    MbbsJourneySelector(
+                      selectedYear: year,
+                      doctorName: 'Dr Safi',
+                      avatarColorId: 'indigo',
+                      avatarIconId: 'bw_cats',
+                      onChanged: (y) => setState(() => year = y),
+                    ),
+                    const SizedBox(height: 16),
+                    TargetExamDeck(
+                      selectedExam: exam,
+                      selectedExamDate: '2027-06-15',
+                      onExamChanged: (e) => setState(() => exam = e),
+                      onPickDate: () {},
+                      onClearDate: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 280));
+
+      expect(find.text('3rd Year'), findsOneWidget);
+      expect(find.text('3rd Yr'), findsWidgets);
+      expect(find.text('NEET PG'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -33,6 +33,12 @@ microanalytics), and the backend-backed Adaptive Study Style Engine (`StudyStyle
 dynamic `HomeScreen` composition, SQLite v10, Supabase migrations
 `20261220090511`, `20261220090858`, and `20261220091257`).
 
+CKPT-258 redesigned Study Goal (`GoalTargetDial` + `GoalSubjectDeck`),
+Profile Edit MBBS/Exam (`MbbsJourneySelector` + `TargetExamDeck`), and stripped
+`StudyStyleStudioScreen` down to a pure animated Study Orientation showcase
+(backend/DB schema preserved). Zero-screenshot verification passed (`0` lint
+issues, `11/11` tests including `360px @ 2×` overflow checks).
+
 - **Left untouched:** Uncommitted onboarding WIP files (`lib/screens/onboarding/*`,
   `docs/WORKING_CONTEXT.md`, `docs/features/app-shell.md`, `test/widget_test.dart`,
   `assets/images/catalogue-*.webp`). `lib/screens/timer/focus_timer_screen.dart`

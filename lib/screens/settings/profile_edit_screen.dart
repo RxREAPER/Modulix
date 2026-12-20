@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/modulix_theme.dart';
 import '../../widgets/animations/apple_pressable.dart';
 import '../../widgets/feedback/modulix_toast.dart';
+import '../../widgets/profile/academic_journey_selector.dart';
 import '../../widgets/profile/profile_customization.dart';
 
 /// Full-page Profile Edit Sub-page.
@@ -264,200 +265,23 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
           ),
           const SizedBox(height: 24),
 
-          // MBBS Year Selector (also shown beside name on Leaderboard)
-          Row(
-            children: [
-              Text(
-                'MBBS YEAR',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  color: activeTheme.mutedText,
-                ),
-              ),
-              const Spacer(),
-              if (_selectedYear != null)
-                GestureDetector(
-                  onTap: () => setState(() => _selectedYear = null),
-                  child: Text(
-                    'Clear',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accentPrimary,
-                    ),
-                  ),
-                ),
-            ],
+          // Bespoke MBBS Journey Progression Rail & Live Leaderboard Tag Preview
+          MbbsJourneySelector(
+            selectedYear: _selectedYear,
+            doctorName: _nameController.text,
+            avatarColorId: _selectedColorId,
+            avatarIconId: _selectedIconId,
+            onChanged: (year) => setState(() => _selectedYear = year),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Shown as a tag beside your name on the leaderboard.',
-            style: TextStyle(
-              fontSize: 12,
-              color: activeTheme.mutedText,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final year in MbbsYear.values)
-                ChoiceChip(
-                  label: Text(year.label),
-                  selected: _selectedYear == year,
-                  onSelected: (selected) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedYear = selected ? year : null);
-                  },
-                  selectedColor: AppTheme.accentPrimary.withValues(alpha: 0.16),
-                  backgroundColor: activeTheme.cardBackground,
-                  side: BorderSide(
-                    color: _selectedYear == year
-                        ? AppTheme.accentPrimary
-                        : activeTheme.borderSubtle,
-                    width: _selectedYear == year ? 1.4 : 1.0,
-                  ),
-                  labelStyle: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: _selectedYear == year
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: _selectedYear == year
-                        ? AppTheme.accentPrimary
-                        : activeTheme.inkForeground,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
 
-          // Target Exam Selector (MBBS exams only)
-          Row(
-            children: [
-              Text(
-                'TARGET EXAM',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  color: activeTheme.mutedText,
-                ),
-              ),
-              const Spacer(),
-              if (_selectedExam != null)
-                GestureDetector(
-                  onTap: () => setState(() => _selectedExam = null),
-                  child: Text(
-                    'Clear',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accentPrimary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final exam in TargetExam.values)
-                ChoiceChip(
-                  label: Text(exam.label),
-                  selected: _selectedExam == exam,
-                  onSelected: (selected) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedExam = selected ? exam : null);
-                  },
-                  selectedColor: AppTheme.accentPrimary.withValues(alpha: 0.16),
-                  backgroundColor: activeTheme.cardBackground,
-                  side: BorderSide(
-                    color: _selectedExam == exam
-                        ? AppTheme.accentPrimary
-                        : activeTheme.borderSubtle,
-                    width: _selectedExam == exam ? 1.4 : 1.0,
-                  ),
-                  labelStyle: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: _selectedExam == exam
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: _selectedExam == exam
-                        ? AppTheme.accentPrimary
-                        : activeTheme.inkForeground,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Optional Target Exam Date
-          ApplePressable(
-            onTap: _pickExamDate,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              decoration: BoxDecoration(
-                color: activeTheme.cardBackground,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: activeTheme.borderSubtle,
-                  width: 1.2,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.event_outlined,
-                    size: 19,
-                    color: AppTheme.accentPrimary,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Exam Date (Optional)',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: activeTheme.inkForeground,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _selectedExamDate ?? 'Not set',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: activeTheme.mutedText,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (_selectedExamDate != null)
-                    IconButton(
-                      icon: Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: activeTheme.mutedText,
-                      ),
-                      onPressed: () => setState(() => _selectedExamDate = null),
-                    )
-                  else
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: activeTheme.mutedText,
-                    ),
-                ],
-              ),
-            ),
+          // Sculpted Target Exam Deck & Countdown Ring (MBBS exams only)
+          TargetExamDeck(
+            selectedExam: _selectedExam,
+            selectedExamDate: _selectedExamDate,
+            onExamChanged: (exam) => setState(() => _selectedExam = exam),
+            onPickDate: _pickExamDate,
+            onClearDate: () => setState(() => _selectedExamDate = null),
           ),
           const SizedBox(height: 28),
 
