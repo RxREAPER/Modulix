@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-273] Codify Modulix Design Language in Agent Docs (`Docs Only`)
+- Created canonical `docs/DESIGN_SYSTEM.md` documenting unified `FilmicMetalMeshBackground`, theme-harmonious tinted glass across light/dark palettes, opaque modal sheet bases, `_LivingHubStage` zero-nested-box cards, distinct hero centerpieces (`AnalyticsRadialRing`, `PortfolioHorizonBar`, `TaskChecklistPulse`, `ProjectProgressRibbon`), pure animated bars & tagless `HourlyRhythmCurve`, minimalism/copy/MBBS/leaderboard invariants, and test-safe motion / `360px @ 2×` rules.
+- Added `## 6. Design Language & UI Standards` to repo `AGENTS.md` and `/home/safi/SAFI/AGENTS.md` (outside this git repo); refreshed `docs/features/progress-current.md` and `docs/AGENT_HANDOFF.md` to match `CKPT-267`–`CKPT-272`.
+- Verification: documentation-only update; no app code changed.
+
 ### [CKPT-272] Zero-Nested-Box Content Redesign for Progress Hub Cards (`Pending Release Build`)
 - Replaced nested box-in-box rows across `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` with compact trajectory-focused content matching `HomeFocusStageModule`'s breathable silhouette.
 - **Projects:** `done/total` readout + urgent project name & status + single proportional segmented completion ribbon + bare tappable color-dot chips (dropped the 2 tall nested project boxes).

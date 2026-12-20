@@ -5,6 +5,11 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
 `docs/FEATURE_VERIFICATION.md` before feature work. Inspect the current code,
 `git status --short`, and `git worktree list`: this note can become stale.
 
+## Temporary rule — 2026-12-21
+
+- **Do not `git push origin main` yet.** The user wants to push the local Flutter app commits (`CKPT-255..273`) later.
+- The website (`modulix_landing_page/`) is already committed locally as `c5ef942` (9-pass unslop redesign, zero leftover slop tells, `tsc -b && vite build` clean) and deployed live to Cloudflare Pages at `https://modulix.pages.dev` (deployment `a043fbe5`). Deploy website updates directly via `wrangler pages deploy dist --project-name=modulix --branch=main --commit-dirty=true` using `~/.config/modulix_release.env` without pushing `main`.
+
 ## Coordination
 
 - See `docs/AGENT_LIVE_STATUS.md` for an automatically refreshed Git status.
@@ -22,6 +27,12 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
   backend and shared deployment operations. Check actual process and device state;
   do not rely on old session IDs or assume an agent is still running.
 - Do not put credentials, personal data, or private backup contents in this file.
+
+## Current design language & Progress work — 2026-12-21
+
+- Canonical design rules now live in `docs/DESIGN_SYSTEM.md` and are linked from both repo `AGENTS.md` and `/home/safi/SAFI/AGENTS.md` (`CKPT-273`). `docs/features/progress-current.md` is updated to match `CKPT-267`–`CKPT-272`.
+- Debug APK `df89b8b4a651346feeb23cc38be5f1f85a43014c9fc4790686464e7b2a33401e` (`245M`, `CKPT-267`–`CKPT-269`) was installed and cleanly launched (`PID=19108`, zero runtime/overflow/Supabase errors) on Oppo `CPH2691` (`ba009d81`).
+- `CKPT-270`–`CKPT-272` upgraded the 3 main Progress hub cards (`_LivingHubStage`: breathing nebula/waves/motes, distinct rotating orbital cores, zero nested boxes) and were hot-restarted live on Oppo (`Restarted application in 18,894ms`); pending next APK build.
 
 ## Current personalization & leaderboard work — 2026-12-20
 

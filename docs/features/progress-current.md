@@ -2,18 +2,25 @@
 
 ## Data paths
 
-`screens/analytics/analytics_screen.dart` composes Progress cards as concise
-previews. `Projects` previews up to two active projects ordered by overdue
-work, nearest deadline, and no-deadline (with subtle task bars only where tasks
-exist) and links to `project_insights_page.dart` (`/analytics/project/:projectId`)
-or `projects_analytics_page.dart` (`/analytics/plan-insights`). `Tasks` previews
-the latest dated completion and next scheduled/overdue task, linking to
+`screens/analytics/analytics_screen.dart` composes Progress hub cards using the
+living `_LivingHubStage` design (`docs/DESIGN_SYSTEM.md`, `CKPT-271`–`CKPT-272`):
+zero nested sub-cards, breathing nebula/waves/motes, and distinct rotating
+domain cores. `Projects` shows `done/total` across active projects, the most
+urgent project status, a single proportional segmented completion ribbon, and
+bare tappable color-dot chips linking to `project_insights_page.dart`
+(`/analytics/project/:projectId`) or `projects_analytics_page.dart`
+(`/analytics/plan-insights`). `Tasks` shows `scheduledDone/scheduledTotal`,
+7-day delta or 30-day on-time rate, a 7-day completion bar strip, and bare
+hairline whisper links (`Finished:` / `Up next:`) to
 `task_analytics_detail_page.dart` (`/analytics/task/:taskId`) or
 `daily_tasks_analytics_page.dart` (`/analytics/tasks-analytics`). `Focus`
-shows today's recorded focus total and session count (separating any live active
-timer) and opens `focus_timer_analytics_page.dart` (`/analytics/focus-analytics`).
-`focus_session_history_page.dart` (`/analytics/focus-history`) supports optional
-`projectId` and `taskId` filters with clearable filter chips and zero filter
+shows today's recorded focus total (or 7-day total when `0m` today) against
+`personalizationProvider.dailyFocusTargetMins` with 7-day equalizer bars
+(separating any live active timer) and opens `focus_timer_analytics_page.dart`
+(`/analytics/focus-analytics`). `focus_session_history_page.dart`
+(`/analytics/focus-history`) renders minimalist tappable study-day cards (zero
+activity-type microanalytics, zero duplicate button rows) with optional
+`projectId` and `taskId` filters, clearable filter chips, and zero filter
 leakage across entry points.
 
 `models/project_analytics.dart` calculates active project task totals, overdue
@@ -30,28 +37,35 @@ explicit task binding for future sessions across both custom and module tasks.
 `topicId` only when it matches a known task ID or `topicType == 'task'`.
 Historical module-task logs saved prior to `task_id` only carry
 `topicId = moduleId` and `projectId`; they are included in Project focus totals
-and history without fabricating Task-level links. Cloud `time_logs` upsert
-payloads omit `task_id` until a matching Supabase schema migration is applied.
+and history without fabricating Task-level links. Supabase migrations `20261220090858` and `20261220091257` added `time_logs.task_id`,
+`time_logs.goal_id`, `study_goals`, and `user_personalization` (`daily_focus_target_mins`,
+`preferred_study_days`, `chronotype`, `study_style`).
 
 `models/task_analytics.dart` derives scheduled, remaining and overdue active
-work plus timestamped completion activity from Tasks Hub. The task review
-includes standalone tasks, while project review counts project-linked work.
-Archived tasks are excluded from active totals and included in dated history.
-The task review lists dated completions, labeling archived project associations.
-Both reviews use a selectable seven-day completion chart; the task overview
-shows a scheduled-work ring and the project overview summarizes active work.
-Progress and both linked reviews do not fall back to legacy Daily Tasks.
+work plus timestamped completion activity, 30-day on-time rate, prior 7-day
+delta, and daily heatmap buckets from Tasks Hub. The task review includes
+standalone tasks, while project review counts project-linked work. Archived
+tasks are excluded from active totals and included in dated history. The task
+review lists dated completions, labeling archived project associations.
 
-Project review uses the existing AppTypography, TasksTheme surfaces and subject
-sketch artwork. Progress shows task totals and the most relevant project insight.
-The review overview shows seven study-day completions, remaining active work and
-lifetime focus attributed to active projects. Pending projects appear before
-completed ones, ordered by overdue work/deadline, setup needs and creation time.
-Empty projects are never labelled complete. Tapping a card opens a scrollable
-insights sheet with actual task counts, recorded focus, deadline, a suggested
-daily task pace where applicable, and the next task or completed task titles.
-Actions reuse the existing task timer, quick-add and project routes; completed
-projects can be archived without changing task completion records.
+Analytics screens share `lib/widgets/analytics/analytics_kit.dart` (tinted-glass
+`AnalyticsScaffold` / `AnalyticsSurface`, no top switcher bar, pure animated
+bars via `KineticActivityChart` supporting `7D/14D/30D` with zero trend toggle,
+tagless `HourlyRhythmCurve`, and distinct heroes: `AnalyticsRadialRing` on Focus,
+`PortfolioHorizonBar` on Projects, `TaskChecklistPulse` on Tasks, and
+`ProjectProgressRibbon` on Project Insights). `NeetConsistencyMatrix` applies
+`preferredStudyDays` grace rest days, `dailyTargetMins` target-met badges, and
+`isSelfStudyEdition` metric filtering. Progress and both linked reviews do not
+fall back to legacy Daily Tasks.
+
+Project review uses tinted-glass cards colored via `analyticsProjectAccents`
+(`ProjectOverviewCard.accentsFor`), `Module`/`Self-Study` tags, pace badges,
+and `MiniSparkline`. Pending projects appear before completed ones, ordered by
+overdue work/deadline, setup needs and creation time. Empty projects are never
+labelled complete. Tapping a card opens the minimalist `ProjectInsightsPage`
+with `ProjectProgressRibbon`, 7-day bars, task counts, recorded focus, deadline,
+and a single primary CTA reusing the task timer, workspace, and archive actions
+without changing task completion records.
 
 `MetricsService` owns study-day/week/month boundaries, syllabus metrics, daily
 batch/ETA and streak calculations. `leaderboard_provider.dart` owns authenticated
