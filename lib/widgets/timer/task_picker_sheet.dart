@@ -422,21 +422,7 @@ class _SoloAndGoalsSection extends ConsumerWidget {
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  if (goals.isNotEmpty) {
-                    final goal = goals.first;
-                    onSelect(SelectedTaskInfo(
-                      subjectId: goal.subjectId ?? 'general',
-                      subjectName: 'Study goal',
-                      boundGoalId: goal.id,
-                      topicTitle: goal.title,
-                      topicType: 'standalone',
-                      preferredMode: TimerMode.countUp,
-                    ));
-                  } else {
-                    StudyGoalSheet.show(context);
-                  }
-                },
+                onTap: () => StudyGoalSheet.show(context),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -447,10 +433,10 @@ class _SoloAndGoalsSection extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.flag_outlined, size: 16, color: accent),
+                      Icon(Icons.track_changes_rounded, size: 16, color: accent),
                       const SizedBox(width: 6),
                       Text(
-                        goals.isEmpty ? 'Set goal' : 'Goal',
+                        'Daily goal',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,

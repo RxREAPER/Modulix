@@ -1,165 +1,190 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../models/app_state.dart';
 import '../../providers/app_state_provider.dart';
-import '../../providers/curriculum_sort_provider.dart';
-import '../../providers/personalization_provider.dart';
 import '../../providers/syllabus_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/modulix_theme.dart';
 import '../animations/apple_pressable.dart';
-import '../year_tag.dart';
+import '../curriculum/subject_sketch_icon.dart';
 
-/// Displays the user's MBBS year, optional target exam countdown, and pinned
-/// subjects (falling back to subjects matching their selected MBBS year).
+/// Clean editorial navigation card linking directly to the Subjects page.
+/// Replaces the previous MBBS snapshot box.
 class HomeSyllabusPulseModule extends ConsumerWidget {
   const HomeSyllabusPulseModule({super.key});
 
-  String? _countdownLabel(String? isoDate) {
-    if (isoDate == null || isoDate.trim().isEmpty) return null;
-    final target = DateTime.tryParse(isoDate.trim());
-    if (target == null) return null;
-    final today = DateTime.now();
-    final days = DateTime(target.year, target.month, target.day)
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
-    if (days < 0) return null;
-    if (days == 0) return 'Exam today';
-    if (days == 1) return '1 day left';
-    return '$days days left';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = context.modulixTheme;
     final appState = ref.watch(appStateProvider).valueOrNull;
-    final layout = ref.watch(experienceLayoutProvider);
-    final subjects = ref.watch(activeSyllabusProvider).valueOrNull ?? const [];
-    if (appState == null) return const SizedBox.shrink();
-
+    final subjectCount =
+        ref.watch(activeSyllabusProvider).valueOrNull?.length ?? 19;
     final accent = AppTheme.accentPrimary;
-    final ink = AppTheme.inkForeground;
-    final muted = AppTheme.mutedText;
-    final countdown = _countdownLabel(appState.targetExamDate);
-    final yearLabel = appState.mbbsYear?.label;
 
-    final featuredSubjects = layout.pinnedSubjectIds.isNotEmpty
-        ? subjects
-            .where((s) => layout.pinnedSubjectIds.contains(s.id))
-            .toList()
-        : (yearLabel != null
-            ? subjects
-                .where((s) => kSubjectYearMap[s.id] == yearLabel)
-                .take(6)
-                .toList()
-            : subjects.take(4).toList());
+    final editionSubtitle = (appState?.isSelfStudyEdition ?? false)
+        ? 'Self-Study · $subjectCount subjects'
+        : appState?.activeEdition == 'marrow_6_5'
+            ? 'Edition 6.5 · $subjectCount subjects'
+            : 'Edition 8 · $subjectCount subjects';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.cardWhite,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.borderLight),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  layout.pinnedSubjectIds.isNotEmpty
-                      ? 'PINNED SUBJECTS'
-                      : 'MBBS SNAPSHOT',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                    color: muted,
-                  ),
-                ),
-                const Spacer(),
-                if (appState.mbbsYear != null)
-                  YearTag(year: appState.mbbsYear, fontSize: 10),
-              ],
-            ),
-            if (appState.targetExam != null || countdown != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      [
-                        if (appState.targetExam != null)
-                          appState.targetExam!.label,
-                        if (countdown != null) countdown,
-                      ].join(' · '),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => context.go('/curriculum'),
-                    child: Text(
-                      'Library',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (appState.isSelfStudyEdition) ...[
-              const SizedBox(height: 8),
-              Text(
-                AppState.selfStudyTrackingNote,
-                style: TextStyle(fontSize: 11.5, color: muted, height: 1.35),
-              ),
-            ],
-            if (featuredSubjects.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+      child: ApplePressable(
+        onTap: () => context.go('/curriculum'),
+        pressedScale: 0.985,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: BoxDecoration(
+            color: theme.cardBackground,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: theme.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              // Layered medical-atlas icon trio
+              SizedBox(
+                width: 62,
+                height: 44,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
                   children: [
-                    for (final subject in featuredSubjects) ...[
-                      ApplePressable(
-                        onTap: () => context.push('/curriculum/${subject.id}'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          child: Text(
-                            subject.name,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: ink,
-                            ),
-                          ),
-                        ),
+                    Positioned(
+                      left: 26,
+                      child: _SubjectMedallion(
+                        subjectId: 'medicine',
+                        accent: const Color(0xFF0EA5E9),
+                        theme: theme,
                       ),
-                      const SizedBox(width: 8),
-                    ],
+                    ),
+                    Positioned(
+                      left: 13,
+                      child: _SubjectMedallion(
+                        subjectId: 'pathology',
+                        accent: const Color(0xFFEF4444),
+                        theme: theme,
+                      ),
+                    ),
+                    const Positioned(
+                      left: 0,
+                      child: _SubjectMedallionBase(
+                        subjectId: 'anatomy',
+                        accent: Color(0xFF3B82F6),
+                      ),
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Subjects',
+                      style: AppTheme.headingStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: theme.inkForeground,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      editionSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: theme.mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent.withValues(alpha: 0.10),
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: accent,
+                ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _SubjectMedallion extends StatelessWidget {
+  final String subjectId;
+  final Color accent;
+  final ModulixThemeExtension theme;
+
+  const _SubjectMedallion({
+    required this.subjectId,
+    required this.accent,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: theme.cardBackground,
+        border: Border.all(
+          color: accent.withValues(alpha: 0.35),
+          width: 1.4,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: SubjectSketchIcon(subjectId: subjectId, size: 17, color: accent),
+    );
+  }
+}
+
+class _SubjectMedallionBase extends StatelessWidget {
+  final String subjectId;
+  final Color accent;
+
+  const _SubjectMedallionBase({
+    required this.subjectId,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: theme.isDark ? const Color(0xFF1E3A5F) : const Color(0xFFEFF6FF),
+        border: Border.all(
+          color: theme.cardBackground,
+          width: 2.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: SubjectSketchIcon(subjectId: subjectId, size: 18, color: accent),
     );
   }
 }

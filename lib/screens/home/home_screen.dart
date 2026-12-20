@@ -79,14 +79,8 @@ class HomeScreen extends ConsumerWidget {
                     child: StudyDeskClock(doctorName: doctorName),
                   ),
                 ),
-              HomeModuleId.focusStage => Padding(
-                  key: const ValueKey('home_focus_stage'),
-                  padding: const EdgeInsets.only(top: 18),
-                  child: RepaintBoundary(
-                    child: HomeFocusStageModule(
-                      compact: layout.style != StudyStyle.focusGoal,
-                    ),
-                  ),
+              HomeModuleId.focusStage => const SizedBox.shrink(
+                  key: ValueKey('home_focus_stage_top_only'),
                 ),
               HomeModuleId.studyGoal => const Padding(
                   key: ValueKey('home_study_goal'),
@@ -204,6 +198,14 @@ class HomeScreen extends ConsumerWidget {
                             letterSpacing: -0.3,
                             height: 1.15,
                           ),
+                        ),
+                      ),
+
+                      // ①b Non-permanent top reactive strip for the very latest session
+                      const Padding(
+                        padding: EdgeInsets.only(top: 10),
+                        child: RepaintBoundary(
+                          child: HomeFocusStageModule(),
                         ),
                       ),
 

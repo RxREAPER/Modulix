@@ -2,12 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modulix/models/app_state.dart';
+import 'package:modulix/models/personalization_profile.dart';
 import 'package:modulix/models/syllabus.dart';
+import 'package:modulix/models/time_log.dart';
+import 'package:modulix/providers/app_state_provider.dart';
+import 'package:modulix/providers/personalization_provider.dart';
 import 'package:modulix/providers/syllabus_provider.dart';
+import 'package:modulix/providers/time_log_provider.dart';
 import 'package:modulix/theme/app_theme.dart';
 import 'package:modulix/theme/modulix_theme.dart';
+import 'package:modulix/widgets/home/home_focus_stage_module.dart';
+import 'package:modulix/widgets/home/home_study_goal_module.dart';
+import 'package:modulix/widgets/home/home_syllabus_pulse_module.dart';
 import 'package:modulix/widgets/profile/academic_journey_selector.dart';
 import 'package:modulix/widgets/timer/study_goal_sheet.dart';
+
+class _FakeAppStateNotifier extends AppStateNotifier {
+  @override
+  Future<AppState> build() async => AppState.empty;
+}
+
+class _FakePersonalizationNotifier extends PersonalizationNotifier {
+  final PersonalizationProfile _profile;
+  _FakePersonalizationNotifier(this._profile);
+
+  @override
+  Future<PersonalizationProfile> build() async => _profile;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,24 +52,10 @@ void main() {
       chapters: [],
       accent: Color(0xFFEF4444),
     ),
-    Subject(
-      id: 'pharmacology',
-      name: 'Pharmacology',
-      displayName: 'Pharmacology',
-      chapters: [],
-      accent: Color(0xFFF97316),
-    ),
-    Subject(
-      id: 'medicine',
-      name: 'Medicine',
-      displayName: 'Medicine',
-      chapters: [],
-      accent: Color(0xFF0EA5E9),
-    ),
   ];
 
-  group('Redesigned Study Goal & MBBS selectors layout (zero-screenshot)', () {
-    testWidgets('StudyGoalSheet renders dial, presets, and subject deck at 360px 2x',
+  group('Redesigned Study Goal, Home modules & MBBS selectors (360px 2x)', () {
+    testWidgets('Daily StudyGoalSheet renders title-free dial cleanly',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -58,6 +65,15 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            appStateProvider.overrideWith(_FakeAppStateNotifier.new),
+            personalizationProvider.overrideWith(
+              () => _FakePersonalizationNotifier(
+                PersonalizationProfile(
+                  dailyFocusTargetMins: 180,
+                  updatedAt: DateTime.utc(2026, 12, 20),
+                ),
+              ),
+            ),
             activeSyllabusProvider
                 .overrideWithValue(const AsyncData(sampleSubjects)),
           ],
@@ -75,13 +91,74 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 280));
 
-      expect(find.text('New Study Goal'), findsOneWidget);
+      expect(find.text('Daily Study Goal'), findsOneWidget);
       expect(find.text('TARGET TIME DIAL'), findsOneWidget);
-      expect(find.text('SUBJECT FOCUS'), findsOneWidget);
+      expect(find.text('SUBJECT FOCUS'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('MbbsJourneySelector & TargetExamDeck render and switch cleanly at 360px 2x',
+    testWidgets('Home modules render Daily Goal, Subjects card, and hide stale Just Studied strip',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStateProvider.overrideWith(_FakeAppStateNotifier.new),
+            activeSyllabusProvider
+                .overrideWithValue(const AsyncData(sampleSubjects)),
+            personalizationProvider.overrideWith(
+              () => _FakePersonalizationNotifier(
+                PersonalizationProfile(
+                  dailyFocusTargetMins: 240,
+                  updatedAt: now.toUtc(),
+                ),
+              ),
+            ),
+            timeLogsProvider.overrideWith(
+              (_) => TimeLogsNotifier()
+                ..state = [
+                  TimeLog(
+                    id: 'old_log',
+                    subjectId: 'pathology',
+                    topicType: 'standalone',
+                    topicTitle: 'Old Session',
+                    durationSecs: 1800,
+                    timestamp: now.subtract(const Duration(days: 3)),
+                  ),
+                ],
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    HomeFocusStageModule(),
+                    HomeStudyGoalModule(),
+                    HomeSyllabusPulseModule(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 280));
+
+      expect(find.text('Old Session'), findsNothing);
+      expect(find.text('DAILY STUDY GOAL'), findsOneWidget);
+      expect(find.text('Subjects'), findsOneWidget);
+      expect(find.text('MBBS SNAPSHOT'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MbbsJourneySelector & TargetExamDeck render cleanly at 360px 2x',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;

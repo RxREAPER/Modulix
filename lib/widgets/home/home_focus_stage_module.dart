@@ -1,238 +1,261 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../data/subjects_metadata.dart';
 import '../../models/focus_analytics.dart';
 import '../../providers/app_state_provider.dart';
-import '../../providers/personalization_provider.dart';
-import '../../providers/study_goals_provider.dart';
+import '../../providers/focus_timer_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/modulix_theme.dart';
 import '../animations/apple_pressable.dart';
 import '../timer/goal_timer_launcher.dart';
 
-/// Style-aware Focus Stage hero — elevated studio launcher for Solo & Goal-First
-/// and sleek compact action strip in other study styles.
+/// Non-permanent top-of-Home reactive session ribbon.
+/// Renders ONLY when a timer session is currently active OR the user's very
+/// latest completed session occurred within the past 24 hours.
+/// Styled as an open, unboxed atmospheric top strip — not an inline card.
 class HomeFocusStageModule extends ConsumerWidget {
   final bool compact;
 
   const HomeFocusStageModule({super.key, this.compact = false});
 
-  String _formatMins(int secs) {
+  static const Duration _recentWindow = Duration(hours: 24);
+
+  String _relativeLabel(DateTime timestamp) {
+    final diff = DateTime.now().difference(timestamp);
+    if (diff.inMinutes < 1) return 'JUST NOW';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}M AGO';
+    return '${diff.inHours}H AGO';
+  }
+
+  String _fmtDuration(int secs) {
     final h = secs ~/ 3600;
     final m = (secs % 3600) ~/ 60;
-    if (h > 0) return '${h}h ${m}m';
-    return '${m}m';
+    if (h > 0 && m > 0) return '${h}h ${m}m';
+    if (h > 0) return '${h}h';
+    if (m > 0) return '${m}m';
+    return '${secs}s';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final layout = ref.watch(experienceLayoutProvider);
+    final theme = context.modulixTheme;
+    final timer = ref.watch(focusTimerProvider);
     final logs = ref.watch(timeLogsProvider);
     final dayStartHour =
         ref.watch(appStateProvider.select((v) => v.valueOrNull?.dayStartHour)) ??
             5;
-    final recent = ref.watch(recentSoloPresetsProvider);
-    final todaySecs =
-        FocusAnalytics.fromLogs(logs, dayStartHour).todaySeconds;
-    final targetMins = layout.dailyFocusTargetMins;
-    final targetSecs = targetMins != null ? targetMins * 60 : null;
-    final ratio = (targetSecs != null && targetSecs > 0)
-        ? (todaySecs / targetSecs).clamp(0.0, 1.0)
-        : 0.0;
-    final accent = AppTheme.accentPrimary;
-    final ink = AppTheme.inkForeground;
-    final muted = AppTheme.mutedText;
-    final peak = layout.snapshot?.formattedPeakWindow;
 
-    if (compact) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: ApplePressable(
-          onTap: () => GoalTimerLauncher.launchSolo(context, ref),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: BoxDecoration(
-              color: AppTheme.cardWhite,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.borderLight),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(Icons.play_arrow_rounded, color: accent, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Just study',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                      Text(
-                        targetMins != null
-                            ? '${_formatMins(todaySecs)} of ${targetMins ~/ 60 > 0 ? '${targetMins ~/ 60}h${targetMins % 60 > 0 ? ' ${targetMins % 60}m' : ''}' : '${targetMins}m'} today'
-                            : '${_formatMins(todaySecs)} studied today',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.arrow_forward_rounded, color: accent, size: 18),
-              ],
-            ),
-          ),
-        ),
-      );
+    final isLive = timer.sessionActive;
+    final latest = FocusAnalytics.fromLogs(logs, dayStartHour).logs.firstOrNull;
+    final hasRecent = latest != null &&
+        DateTime.now().difference(latest.timestamp) <= _recentWindow;
+
+    if (!isLive && !hasRecent) {
+      return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        padding: const EdgeInsets.all(20),
+    final subjectId = isLive ? timer.subjectId : latest!.subjectId;
+    final accent = (subjectId.isNotEmpty && subjectId != 'general')
+        ? subjectMeta(subjectId).accent
+        : AppTheme.accentPrimary;
+
+    final eyebrow = isLive
+        ? (timer.isRunning ? 'FOCUSING NOW' : 'SESSION PAUSED')
+        : 'JUST STUDIED · ${_relativeLabel(latest!.timestamp)}';
+    final title = isLive
+        ? (timer.topicTitle.trim().isNotEmpty
+            ? timer.topicTitle
+            : (timer.subjectName.trim().isNotEmpty
+                ? timer.subjectName
+                : 'Focus session'))
+        : (latest!.topicTitle.trim().isNotEmpty
+            ? latest.topicTitle
+            : subjectMeta(latest.subjectId).displayName);
+    final durationLabel = isLive
+        ? _fmtDuration(timer.focusSecondsElapsed)
+        : _fmtDuration(latest!.durationSecs);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            accent.withValues(alpha: theme.isDark ? 0.22 : 0.12),
+            accent.withValues(alpha: theme.isDark ? 0.05 : 0.02),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.65, 1.0],
+        ),
+        border: Border(
+          top: BorderSide(color: accent.withValues(alpha: 0.18), width: 0.8),
+          bottom: BorderSide(color: accent.withValues(alpha: 0.14), width: 0.8),
+        ),
+      ),
+      child: ApplePressable(
+        pressedScale: 0.985,
+        onTap: () {
+          if (isLive) {
+            context.go('/timer');
+          } else {
+            GoalTimerLauncher.launchSolo(
+              context,
+              ref,
+              subjectId: latest!.subjectId == 'general'
+                  ? null
+                  : latest.subjectId,
+              subjectName: latest.subjectId == 'general'
+                  ? null
+                  : subjectMeta(latest.subjectId).displayName,
+            );
+          }
+        },
+        child: Row(
+          children: [
+            // Pulsing live accent dot
+            _LiveAccentOrb(accent: accent, isLive: isLive && timer.isRunning),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$eyebrow · $durationLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.05,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: theme.inkForeground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isLive ? Icons.open_in_full_rounded : Icons.play_arrow_rounded,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    isLive ? 'Open' : 'Resume',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveAccentOrb extends StatefulWidget {
+  final Color accent;
+  final bool isLive;
+  const _LiveAccentOrb({required this.accent, required this.isLive});
+
+  @override
+  State<_LiveAccentOrb> createState() => _LiveAccentOrbState();
+}
+
+class _LiveAccentOrbState extends State<_LiveAccentOrb>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    if (widget.isLive) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveAccentOrb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isLive && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.isLive && _controller.isAnimating) {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) => Container(
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              accent.withValues(alpha: 0.16),
-              AppTheme.cardWhite,
+          shape: BoxShape.circle,
+          color: widget.accent
+              .withValues(alpha: 0.14 + _controller.value * 0.16),
+        ),
+        alignment: Alignment.center,
+        child: Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.accent,
+            boxShadow: [
+              BoxShadow(
+                color: widget.accent.withValues(alpha: 0.5),
+                blurRadius: 6 + _controller.value * 4,
+              ),
             ],
           ),
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: accent.withValues(alpha: 0.28), width: 1.2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'FOCUS STUDIO',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                    color: accent,
-                  ),
-                ),
-                const Spacer(),
-                if (peak != null)
-                  Text(
-                    'Peak $peak',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: muted,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _formatMins(todaySecs),
-                        style: AppTypography.metricValue(
-                          fontSize: 34,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        targetMins != null
-                            ? 'of ${targetMins ~/ 60 > 0 ? '${targetMins ~/ 60}h${targetMins % 60 > 0 ? ' ${targetMins % 60}m' : ''}' : '${targetMins}m'} daily target'
-                            : 'studied today',
-                        style: TextStyle(fontSize: 12.5, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-                ApplePressable(
-                  onTap: () => GoalTimerLauncher.launchSolo(context, ref),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 13),
-                    decoration: BoxDecoration(
-                      color: accent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.play_arrow_rounded,
-                            color: Colors.white, size: 20),
-                        SizedBox(width: 6),
-                        Text(
-                          'Just study',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (targetSecs != null) ...[
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: ratio,
-                  minHeight: 7,
-                  backgroundColor: accent.withValues(alpha: 0.14),
-                  valueColor: AlwaysStoppedAnimation<Color>(accent),
-                ),
-              ),
-            ],
-            if (recent.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final preset in recent) ...[
-                      ActionChip(
-                        label: Text(
-                          preset.displayLabel,
-                          style: TextStyle(fontSize: 11.5, color: ink),
-                        ),
-                        backgroundColor: AppTheme.cardWhite,
-                        side: BorderSide(color: AppTheme.borderLight),
-                        onPressed: () => GoalTimerLauncher.launchSolo(
-                          context,
-                          ref,
-                          subjectId: preset.subjectId,
-                          subjectName: preset.subjectName,
-                          presetMins: preset.presetMins,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ],
         ),
       ),
     );
