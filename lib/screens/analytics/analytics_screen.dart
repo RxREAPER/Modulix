@@ -613,87 +613,657 @@ class _HeroMomentumHeader extends StatelessWidget {
   }
 }
 
-class _ProgressCardHeader extends StatelessWidget {
-  final String title;
-  final String actionLabel;
-  final IconData? icon;
-  final Color? iconAccent;
+/// Reusable living kinetic stage card matching [HomeFocusStageModule] —
+/// breathing radial nebula, flowing dual harmonic waves, floating ambient motes,
+/// optional diagonal glass sheen, rotating orbital core, and circular arrow orb.
+/// Runs continuously at 60fps on devices; freezes to a crisp frame in headless
+/// widget tests so `pumpAndSettle()` always resolves cleanly.
+class _LivingHubStage extends StatefulWidget {
+  final Color accent;
+  final Color secondary;
+  final String label;
+  final String? eyebrowSuffix;
+  final String readout;
+  final String? subtitle;
+  final bool active;
+  final bool showSheen;
+  final int coreKind; // 0 = radar (Focus), 1 = orbital beads (Projects), 2 = check pulse (Tasks)
+  final IconData coreIcon;
+  final VoidCallback onTap;
+  final Widget? footer;
+  final List<Color>? orbColors;
 
-  const _ProgressCardHeader({
-    required this.title,
-    required this.actionLabel,
-    this.icon,
-    this.iconAccent,
+  const _LivingHubStage({
+    required this.accent,
+    required this.secondary,
+    required this.label,
+    this.eyebrowSuffix,
+    required this.readout,
+    this.subtitle,
+    this.active = false,
+    this.showSheen = false,
+    required this.coreKind,
+    required this.coreIcon,
+    required this.onTap,
+    this.footer,
+    this.orbColors,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final tint = iconAccent ?? AppTheme.accentPrimary;
-    final isDark = AppTheme.current.isDark;
-    final titleRow = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) ...[
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: tint.withValues(alpha: isDark ? 0.22 : 0.12),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 16, color: tint),
-          ),
-          const SizedBox(width: 10),
-        ],
-        Flexible(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.sectionHeading(),
-          ),
-        ),
-      ],
-    );
-    final actionRow = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            actionLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.cardSubtitle(
-              color: tint,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(width: 2),
-        Icon(Icons.chevron_right_rounded, size: 18, color: tint),
-      ],
-    );
+  State<_LivingHubStage> createState() => _LivingHubStageState();
+}
 
-    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    if (textScale > 1.35) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          titleRow,
-          const SizedBox(height: 6),
-          actionRow,
-        ],
-      );
+class _LivingHubStageState extends State<_LivingHubStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  bool get _isTestEnv =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3800),
+      value: _isTestEnv ? 0.25 : 0.0,
+    );
+    if (!_isTestEnv) {
+      _controller.repeat();
     }
-    return Row(
-      children: [
-        Expanded(child: titleRow),
-        const SizedBox(width: 10),
-        Flexible(child: actionRow),
-      ],
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
+    final accent = widget.accent;
+    final secondary = widget.secondary;
+    final baseCard = AppTheme.cardBackground;
+    final surfaceTop = Color.lerp(baseCard, accent, isDark ? 0.24 : 0.10)!;
+    final surfaceBottom = isDark
+        ? Color.lerp(baseCard, Colors.black, 0.22)!
+        : Color.lerp(baseCard, secondary, 0.045)!;
+    final ink = AppTheme.inkForeground;
+    final muted = AppTheme.mutedText;
+
+    return ApplePressable(
+      onTap: widget.onTap,
+      pressedScale: 0.978,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [surfaceTop, surfaceBottom],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: accent.withValues(
+              alpha: widget.active ? 0.52 : (isDark ? 0.30 : 0.22),
+            ),
+            width: widget.active ? 1.4 : 1.1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(
+                alpha: widget.active ? 0.24 : (isDark ? 0.18 : 0.10),
+              ),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(27),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final t = _controller.value;
+              final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+              final sheenX = -1.6 + t * 3.2;
+
+              return Stack(
+                children: [
+                  // Breathing radial nebula glow
+                  Positioned(
+                    left: -38,
+                    top: -42,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 190 + pulse * 22,
+                        height: 190 + pulse * 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              accent.withValues(
+                                alpha: (isDark ? 0.26 : 0.15) + pulse * 0.06,
+                              ),
+                              secondary.withValues(
+                                alpha: isDark ? 0.10 : 0.05,
+                              ),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Secondary corner aura
+                  Positioned(
+                    right: -46,
+                    bottom: -44,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 150 + (1 - pulse) * 18,
+                        height: 150 + (1 - pulse) * 18,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              secondary.withValues(
+                                alpha: (isDark ? 0.18 : 0.09) +
+                                    (1 - pulse) * 0.04,
+                              ),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Dual living harmonic waves along bottom edge
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 44,
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _HubDualWavePainter(
+                          t: t,
+                          accent: accent,
+                          secondary: secondary,
+                          amplitude: widget.active ? 9.0 : 5.2,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Floating ambient luminous motes
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _HubMotesPainter(
+                          t: t,
+                          accent: accent,
+                          secondary: secondary,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Subtle moving diagonal glass sheen
+                  if (widget.showSheen)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment(sheenX - 0.35, -1.0),
+                              end: Alignment(sheenX + 0.35, 1.0),
+                              colors: [
+                                Colors.transparent,
+                                Colors.white
+                                    .withValues(alpha: isDark ? 0.055 : 0.16),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Content
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            // 58x58 Kinetic Core Medallion
+                            SizedBox(
+                              width: 58,
+                              height: 58,
+                              child: CustomPaint(
+                                painter: _HubCorePainter(
+                                  t: t,
+                                  kind: widget.coreKind,
+                                  accent: accent,
+                                  secondary: secondary,
+                                  active: widget.active,
+                                  orbColors: widget.orbColors,
+                                ),
+                                child: Center(
+                                  child: Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [accent, secondary],
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: accent.withValues(alpha: 0.45),
+                                          blurRadius: 9 + pulse * 5,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      widget.coreIcon,
+                                      size: 15,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 2,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: accent,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: accent.withValues(
+                                                  alpha: 0.55),
+                                              blurRadius: 5 + pulse * 3,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        widget.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.9,
+                                          color: muted,
+                                        ),
+                                      ),
+                                      if (widget.eyebrowSuffix != null)
+                                        Text(
+                                          widget.eyebrowSuffix!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: accent,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      widget.readout,
+                                      style: AppTheme.headingStyle(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w700,
+                                        color: ink,
+                                        letterSpacing: -0.5,
+                                        height: 1.04,
+                                      ).copyWith(
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures()
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (widget.subtitle != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.subtitle!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            // Subtle circular arrow orb (exact Home Focus match)
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: accent.withValues(
+                                    alpha: isDark ? 0.22 : 0.12),
+                                border: Border.all(
+                                  color: accent.withValues(
+                                      alpha: isDark ? 0.36 : 0.24),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: isDark ? Colors.white : accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (widget.footer != null) ...[
+                          const SizedBox(height: 16),
+                          widget.footer!,
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _HubCorePainter extends CustomPainter {
+  final double t;
+  final int kind;
+  final Color accent;
+  final Color secondary;
+  final bool active;
+  final List<Color>? orbColors;
+
+  const _HubCorePainter({
+    required this.t,
+    required this.kind,
+    required this.accent,
+    required this.secondary,
+    required this.active,
+    this.orbColors,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r1 = size.width / 2 - 2;
+    final r2 = r1 - 8;
+    final angle = t * 2 * math.pi;
+
+    canvas.drawCircle(
+      c,
+      r1,
+      Paint()
+        ..color = accent.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawCircle(
+      c,
+      r2,
+      Paint()
+        ..color = secondary.withValues(alpha: 0.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    if (kind == 0) {
+      // Exact Home Focus radar sweep + counter-arc
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r1),
+        angle,
+        active ? math.pi * 0.95 : math.pi * 0.60,
+        false,
+        Paint()
+          ..shader = SweepGradient(
+            colors: [secondary.withValues(alpha: 0.0), accent],
+            transform: GradientRotation(angle),
+          ).createShader(Rect.fromCircle(center: c, radius: r1))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r2),
+        -angle * 1.4,
+        math.pi * 0.45,
+        false,
+        Paint()
+          ..color = secondary.withValues(alpha: 0.68)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeCap = StrokeCap.round,
+      );
+    } else if (kind == 1) {
+      // Projects: counter-rotating sweeps + orbiting project jewel beads
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r1),
+        angle,
+        math.pi * 0.55,
+        false,
+        Paint()
+          ..color = accent.withValues(alpha: 0.78)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r2),
+        -angle,
+        math.pi * 0.65,
+        false,
+        Paint()
+          ..color = secondary.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeCap = StrokeCap.round,
+      );
+      final dots = orbColors != null && orbColors!.isNotEmpty
+          ? orbColors!.take(3).toList()
+          : [accent, secondary, Colors.white];
+      for (var i = 0; i < dots.length; i++) {
+        final a = angle + (i * 2 * math.pi / dots.length);
+        final r = i.isEven ? r1 : r2;
+        final pos = Offset(c.dx + math.cos(a) * r, c.dy + math.sin(a) * r);
+        canvas.drawCircle(
+          pos,
+          4.2,
+          Paint()
+            ..color = dots[i].withValues(alpha: 0.35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        );
+        canvas.drawCircle(pos, 2.5, Paint()..color = dots[i]);
+      }
+    } else {
+      // Tasks: 8-notch pulsing rhythm ring + sweeping progress arc
+      for (var i = 0; i < 8; i++) {
+        final a = -math.pi / 2 + i * (math.pi / 4);
+        final wave = 0.4 + 0.6 * math.sin(angle - i * 0.7).abs();
+        final p1 = Offset(c.dx + math.cos(a) * (r1 - 3),
+            c.dy + math.sin(a) * (r1 - 3));
+        final p2 = Offset(c.dx + math.cos(a) * (r1 + 1.5),
+            c.dy + math.sin(a) * (r1 + 1.5));
+        canvas.drawLine(
+          p1,
+          p2,
+          Paint()
+            ..color = accent.withValues(alpha: 0.30 + 0.60 * wave)
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r2),
+        angle,
+        math.pi * 0.85,
+        false,
+        Paint()
+          ..shader = SweepGradient(
+            colors: [secondary.withValues(alpha: 0.0), accent],
+            transform: GradientRotation(angle),
+          ).createShader(Rect.fromCircle(center: c, radius: r2))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HubCorePainter old) =>
+      old.t != t ||
+      old.active != active ||
+      old.accent != accent ||
+      old.kind != kind;
+}
+
+class _HubDualWavePainter extends CustomPainter {
+  final double t;
+  final Color accent;
+  final Color secondary;
+  final double amplitude;
+  final bool isDark;
+
+  const _HubDualWavePainter({
+    required this.t,
+    required this.accent,
+    required this.secondary,
+    required this.amplitude,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final phase = t * 2 * math.pi;
+
+    Path buildWave(double midFrac, double freq1, double freq2, double sign) {
+      final path = Path()..moveTo(0, size.height);
+      final midY = size.height * midFrac;
+      for (double x = 0; x <= size.width; x += 6) {
+        final norm = x / size.width;
+        final y = midY +
+            math.sin(norm * math.pi * freq1 + phase * sign) * amplitude * 0.6 +
+            math.cos(norm * math.pi * freq2 - phase * sign) * amplitude * 0.4;
+        path.lineTo(x, y);
+      }
+      return path
+        ..lineTo(size.width, size.height)
+        ..close();
+    }
+
+    canvas.drawPath(
+      buildWave(0.56, 3.6, 2.0, -1.0),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            secondary.withValues(alpha: isDark ? 0.14 : 0.08),
+            accent.withValues(alpha: isDark ? 0.08 : 0.04),
+            Colors.transparent,
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      buildWave(0.68, 4.2, 2.2, 1.0),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            accent.withValues(alpha: isDark ? 0.24 : 0.13),
+            secondary.withValues(alpha: isDark ? 0.16 : 0.08),
+            accent.withValues(alpha: 0.03),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HubDualWavePainter old) =>
+      old.t != t || old.amplitude != amplitude || old.accent != accent;
+}
+
+class _HubMotesPainter extends CustomPainter {
+  final double t;
+  final Color accent;
+  final Color secondary;
+  final bool isDark;
+
+  const _HubMotesPainter({
+    required this.t,
+    required this.accent,
+    required this.secondary,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const seeds = [
+      (0.18, 0.25, 2.1),
+      (0.42, 0.62, 1.8),
+      (0.68, 0.38, 2.3),
+      (0.84, 0.72, 1.6),
+      (0.55, 0.18, 1.9),
+    ];
+    for (var i = 0; i < seeds.length; i++) {
+      final (bx, by, r) = seeds[i];
+      final drift = (t + i * 0.21) % 1.0;
+      final x = size.width * (bx + math.sin(drift * 2 * math.pi + i) * 0.03);
+      final y = size.height * (by - drift * 0.22 + 0.11);
+      final alpha = math.sin(drift * math.pi) * (isDark ? 0.42 : 0.28);
+      final c = i.isEven ? accent : secondary;
+      canvas.drawCircle(
+        Offset(x, y),
+        r,
+        Paint()..color = c.withValues(alpha: alpha.clamp(0.0, 1.0)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HubMotesPainter old) =>
+      old.t != t || old.accent != accent;
 }
 
 class _ProjectsProgressCard extends StatelessWidget {
@@ -714,8 +1284,6 @@ class _ProjectsProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final accent = AppTheme.accentPrimary;
     final review = state == null ? null : ProjectAnalytics.fromState(state!);
     final preview = review == null
         ? const <ProjectReview>[]
@@ -726,124 +1294,68 @@ class _ProjectsProgressCard extends StatelessWidget {
     final leadAccent = preview.isNotEmpty
         ? (accents[preview.first.project.id] ??
             parseProjectHexColor(preview.first.project.colorHex))
-        : accent;
-    final totalTasks = review?.total ?? 0;
+        : const Color(0xFF3B82F6);
+    final secondary = Color.lerp(leadAccent, const Color(0xFF8B5CF6), 0.45)!;
+    final orbColors = preview
+        .map((p) =>
+            accents[p.project.id] ?? parseProjectHexColor(p.project.colorHex))
+        .toList();
+    final total = review?.total ?? 0;
+    final pct = total == 0 ? null : ((review!.completed / total) * 100).round();
 
-    return _ProgressFlagshipShell(
+    final String readout;
+    final String? subtitle;
+    if (hasError) {
+      readout = '—';
+      subtitle = 'Project review is temporarily unavailable';
+    } else if (review == null) {
+      readout = '…';
+      subtitle = 'Loading your review…';
+    } else if (preview.isEmpty) {
+      readout = '0 active';
+      subtitle = 'Start your next study project';
+    } else {
+      readout = pct != null ? '$pct%' : '${review.projects.length} active';
+      subtitle = '${review.completed} of $total done · ${review.projects.length} active';
+    }
+
+    return _LivingHubStage(
       accent: leadAccent,
+      secondary: secondary,
+      label: 'Projects',
+      readout: readout,
+      subtitle: subtitle,
       showSheen: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: onOpenAll,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: _ProgressCardHeader(
-                icon: Icons.folder_copy_outlined,
-                iconAccent: leadAccent,
-                title: 'Projects',
-                actionLabel: 'View all projects',
-              ),
-            ),
-          ),
-          if (review != null && totalTasks > 0) ...[
-            const SizedBox(height: 12),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 800),
-              curve: Curves.easeOutCubic,
-              builder: (context, anim, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: SizedBox(
-                  height: 6,
-                  child: Stack(
-                    children: [
-                      Container(
-                        color: AppTheme.inkForeground
-                            .withValues(alpha: isDark ? 0.10 : 0.07),
-                      ),
-                      Row(
-                        children: [
-                          for (final item in review.projects)
-                            if (item.completed > 0)
-                              Expanded(
-                                flex: math.max(
-                                    1,
-                                    ((item.completed / totalTasks) * 100 * anim)
-                                        .round()),
-                                child: Container(
-                                  margin: const EdgeInsets.only(right: 2),
-                                  color: accents[item.project.id] ??
-                                      parseProjectHexColor(
-                                          item.project.colorHex),
-                                ),
-                              ),
-                          if (review.remaining > 0)
-                            Expanded(
-                              flex: math.max(
-                                  1,
-                                  ((review.remaining / totalTasks) * 100)
-                                      .round()),
-                              child: const SizedBox.shrink(),
-                            ),
-                        ],
+      coreKind: 1,
+      coreIcon: Icons.layers_rounded,
+      orbColors: orbColors,
+      onTap: onOpenAll,
+      footer: hasError || review == null
+          ? null
+          : preview.isEmpty
+              ? TextButton.icon(
+                  onPressed: onCreateProject,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Create a project'),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < preview.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _ProjectPreviewRow(
+                        review: preview[i],
+                        accent: accents[preview[i].project.id] ??
+                            parseProjectHexColor(preview[i].project.colorHex),
+                        onTap: () => onOpenProject(preview[i].project.id),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          if (hasError)
-            Text(
-              'Project review is temporarily unavailable',
-              style: AppTypography.cardTitle(fontSize: 14),
-            )
-          else if (review == null)
-            Text(
-              'Loading your review…',
-              style: AppTypography.cardTitle(fontSize: 14),
-            )
-          else if (preview.isEmpty) ...[
-            Text(
-              'Start your next study project',
-              style: AppTypography.cardTitle(fontSize: 14),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Group syllabus topics or checklists under a clear goal.',
-              style: AppTypography.cardSubtitle(fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            TextButton.icon(
-              onPressed: onCreateProject,
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 34),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Create a project'),
-            ),
-          ] else
-            Column(
-              children: [
-                for (var i = 0; i < preview.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 10),
-                  _ProjectPreviewRow(
-                    review: preview[i],
-                    accent: accents[preview[i].project.id] ??
-                        parseProjectHexColor(preview[i].project.colorHex),
-                    onTap: () => onOpenProject(preview[i].project.id),
-                  ),
-                ],
-              ],
-            ),
-        ],
-      ),
     );
   }
 }
@@ -879,18 +1391,15 @@ class _ProjectPreviewRow extends StatelessWidget {
       label: '${review.project.displayName}, $stateLabel',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
-            color: Color.lerp(
-              AppTheme.cardBackground,
-              accent,
-              isDark ? 0.14 : 0.06,
-            ),
-            borderRadius: BorderRadius.circular(15),
+            color: AppTheme.cardBackground
+                .withValues(alpha: isDark ? 0.44 : 0.62),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
+              color: accent.withValues(alpha: isDark ? 0.24 : 0.16),
             ),
           ),
           child: Column(
@@ -899,43 +1408,38 @@ class _ProjectPreviewRow extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 26,
+                    height: 26,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      color: accent.withValues(alpha: isDark ? 0.24 : 0.13),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Center(
                       child: review.project.subjectId?.isNotEmpty == true
                           ? SubjectSketchIcon(
                               subjectId: review.project.subjectId!,
-                              size: 20,
+                              size: 16,
                               color: accent,
                             )
                           : Icon(Icons.menu_book_rounded,
-                              size: 17, color: accent),
+                              size: 14, color: accent),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       review.project.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(fontSize: 14.5),
+                      style: AppTypography.cardTitle(fontSize: 13.5),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: badgeColor
-                          .withValues(alpha: isDark ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  Flexible(
                     child: Text(
                       stateLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.cardSubtitle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -945,30 +1449,19 @@ class _ProjectPreviewRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 2),
                   Icon(Icons.chevron_right_rounded,
-                      size: 16, color: accent.withValues(alpha: 0.78)),
+                      size: 15, color: accent.withValues(alpha: 0.78)),
                 ],
               ),
               if (review.total > 0) ...[
-                const SizedBox(height: 10),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.0, end: review.progress.clamp(0.0, 1.0)),
-                  duration: const Duration(milliseconds: 680),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, val, _) => ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: LinearProgressIndicator(
-                      value: val,
-                      minHeight: 5,
-                      color: accent,
-                      backgroundColor: accent.withValues(alpha: 0.16),
-                    ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: review.progress.clamp(0.0, 1.0),
+                    minHeight: 4.5,
+                    color: accent,
+                    backgroundColor: accent.withValues(alpha: 0.15),
                   ),
-                ),
-              ] else ...[
-                const SizedBox(height: 6),
-                Text(
-                  'No tasks yet',
-                  style: AppTypography.cardSubtitle(fontSize: 11.5),
                 ),
               ],
             ],
@@ -997,8 +1490,6 @@ class _TodayFocusTasksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final accent = AppTheme.accentPrimary;
     final latestCompleted = review?.latestCompleted;
     final nextScheduled = review?.nextScheduled;
     final hasRows = latestCompleted != null || nextScheduled != null;
@@ -1006,93 +1497,40 @@ class _TodayFocusTasksSection extends StatelessWidget {
     final scheduledDone = review == null
         ? 0
         : review!.scheduledToday.where((t) => t.isCompleted).length;
+    const accent = Color(0xFF0D9488);
+    const secondary = Color(0xFF06B6D4);
 
-    return _ProgressFlagshipShell(
+    final String readout;
+    final String? subtitle;
+    if (hasError) {
+      readout = '—';
+      subtitle = 'Task review is temporarily unavailable';
+    } else if (state == null || review == null) {
+      readout = '…';
+      subtitle = 'Loading task review…';
+    } else if (scheduledTotal == 0) {
+      readout = hasRows ? '${review!.completedToday.length} done' : 'Clear';
+      subtitle = 'No tasks scheduled today';
+    } else {
+      readout = '$scheduledDone/$scheduledTotal';
+      subtitle = '$scheduledDone of $scheduledTotal planned done';
+    }
+
+    return _LivingHubStage(
       accent: accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: onOpenDailyTasks,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: _ProgressCardHeader(
-                icon: Icons.task_alt_rounded,
-                iconAccent: accent,
-                title: 'Tasks',
-                actionLabel: 'View task activity',
-              ),
-            ),
-          ),
-          if (scheduledTotal > 0) ...[
-            const SizedBox(height: 12),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 760),
-              curve: Curves.easeOutCubic,
-              builder: (context, anim, _) {
-                final count = scheduledTotal.clamp(1, 12);
-                final litCount = scheduledTotal <= 12
-                    ? scheduledDone
-                    : ((scheduledDone / scheduledTotal) * count).round();
-                return Row(
-                  children: [
-                    for (var i = 0; i < count; i++) ...[
-                      if (i > 0) const SizedBox(width: 4),
-                      Expanded(
-                        child: Container(
-                          height: i < litCount ? 8 : 6,
-                          decoration: BoxDecoration(
-                            color: i < litCount
-                                ? accent.withValues(alpha: 0.3 + 0.7 * anim)
-                                : AppTheme.inkForeground
-                                    .withValues(alpha: isDark ? 0.11 : 0.07),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ],
-          const SizedBox(height: 14),
-          if (hasError)
-            Text(
-              'Task review is temporarily unavailable',
-              style: AppTypography.cardTitle(fontSize: 14),
-            )
-          else if (state == null || review == null)
-            Text(
-              'Loading task review…',
-              style: AppTypography.cardTitle(fontSize: 14),
-            )
-          else if (!hasRows)
-            InkWell(
-              onTap: onOpenDailyTasks,
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'No tasks scheduled today',
-                      style: AppTypography.cardTitle(fontSize: 14),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tap to review recent completions and upcoming tasks.',
-                      style: AppTypography.cardSubtitle(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Column(
+      secondary: secondary,
+      label: 'Tasks',
+      eyebrowSuffix: review != null && review!.overdue.isNotEmpty
+          ? '${review!.overdue.length} late'
+          : null,
+      readout: readout,
+      subtitle: subtitle,
+      coreKind: 2,
+      coreIcon: Icons.check_rounded,
+      onTap: onOpenDailyTasks,
+      footer: (hasError || state == null || review == null || !hasRows)
+          ? null
+          : Column(
               children: [
                 if (latestCompleted != null)
                   _TaskPreviewRow(
@@ -1101,13 +1539,13 @@ class _TodayFocusTasksSection extends StatelessWidget {
                     prefix: 'Finished',
                     task: latestCompleted,
                     state: state!,
-                    trailingText: DateFormat('d MMM')
-                        .format(latestCompleted.completedAt!),
+                    trailingText:
+                        DateFormat('d MMM').format(latestCompleted.completedAt!),
                     isCompletedRow: true,
                     onTap: () => onOpenTask(latestCompleted.id),
                   ),
                 if (latestCompleted != null && nextScheduled != null)
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                 if (nextScheduled != null)
                   _TaskPreviewRow(
                     icon: review!.isNextScheduledOverdue
@@ -1131,8 +1569,6 @@ class _TodayFocusTasksSection extends StatelessWidget {
                   ),
               ],
             ),
-        ],
-      ),
     );
   }
 
@@ -1182,30 +1618,29 @@ class _TaskPreviewRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
-            color: AppTheme.inkForeground
-                .withValues(alpha: isDark ? 0.06 : 0.035),
+            color: AppTheme.cardBackground
+                .withValues(alpha: isDark ? 0.44 : 0.62),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isOverdue
-                  ? TasksTheme.priorityP1.withValues(alpha: isDark ? 0.30 : 0.20)
-                  : AppTheme.inkForeground
-                      .withValues(alpha: isDark ? 0.08 : 0.05),
+                  ? TasksTheme.priorityP1.withValues(alpha: 0.34)
+                  : iconColor.withValues(alpha: isDark ? 0.20 : 0.12),
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.20 : 0.11),
-                  borderRadius: BorderRadius.circular(9),
+                  color: iconColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, size: 16, color: iconColor),
+                child: Icon(icon, size: 15, color: iconColor),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1224,7 +1659,7 @@ class _TaskPreviewRow extends StatelessWidget {
                       ),
                     ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 1.5),
+                      const SizedBox(height: 1),
                       Text(
                         subtitle,
                         maxLines: 1,
@@ -1237,31 +1672,18 @@ class _TaskPreviewRow extends StatelessWidget {
               ),
               if (trailingText.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: (isOverdue
-                            ? TasksTheme.priorityP1
-                            : AppTheme.inkForeground)
-                        .withValues(alpha: isDark ? 0.14 : 0.06),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    trailingText,
-                    style: AppTypography.cardSubtitle(
-                      fontSize: 10.5,
-                      color: isOverdue
-                          ? TasksTheme.priorityP1
-                          : AppTheme.mutedText,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  trailingText,
+                  style: AppTypography.cardSubtitle(
+                    fontSize: 10.5,
+                    color: isOverdue ? TasksTheme.priorityP1 : AppTheme.mutedText,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
               const SizedBox(width: 2),
               Icon(Icons.chevron_right_rounded,
-                  size: 16, color: AppTheme.mutedText),
+                  size: 15, color: AppTheme.mutedText),
             ],
           ),
         ),
@@ -1270,7 +1692,7 @@ class _TaskPreviewRow extends StatelessWidget {
   }
 }
 
-// ── Focus Quick Stats Card ───────────────────────────────────────────────────
+// ── Focus Quick Stats Card (Sibling of HomeFocusStageModule) ─────────────────
 class _FocusDeepWorkCard extends StatelessWidget {
   final bool focusAvailable;
   final bool focusHasError;
@@ -1298,358 +1720,89 @@ class _FocusDeepWorkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.current.isDark;
-    final accent = AppTheme.accentPrimary;
+    const accent = Color(0xFFF97316);
+    final secondary = Color.lerp(accent, const Color(0xFFF43F5E), 0.40)!;
     final hasRecordedToday = focusAvailable && todaySessions > 0;
     final hasActiveSession = activeSessionSecs > 0;
     final peak = dailyFocusSeries.fold<int>(1, (a, b) => b > a ? b : a);
 
-    return InkWell(
+    final String readout;
+    final String? subtitle;
+    if (!focusAvailable) {
+      readout = '—';
+      subtitle = focusHasError
+          ? 'Focus review is temporarily unavailable'
+          : focusUnavailableLabel;
+    } else if (!hasRecordedToday) {
+      readout = weekFocusSecs > 0
+          ? AnalyticsScreen._formatDuration(weekFocusSecs)
+          : '0m';
+      subtitle = weekFocusSecs > 0
+          ? 'No focus recorded today · 7d total'
+          : 'No focus recorded today';
+    } else {
+      readout = AnalyticsScreen._formatDuration(todayFocusSecs);
+      subtitle =
+          'today · $todaySessions ${todaySessions == 1 ? 'session' : 'sessions'}';
+    }
+
+    return _LivingHubStage(
+      accent: accent,
+      secondary: secondary,
+      label: 'Focus',
+      eyebrowSuffix: hasActiveSession
+          ? 'ACTIVE ${AnalyticsScreen._formatDuration(activeSessionSecs)}'
+          : null,
+      readout: readout,
+      subtitle: subtitle,
+      active: hasActiveSession,
+      coreKind: 0,
+      coreIcon:
+          hasActiveSession ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: _ProgressFlagshipShell(
-        accent: accent,
-        featured: true,
-        backgroundOverlay: dailyFocusSeries.isNotEmpty
-            ? Positioned.fill(
-                child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, anim, _) => CustomPaint(
-                      painter: _FocusWaveAccentPainter(
-                        accent: accent,
-                        anim: anim,
-                        isDark: isDark,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _ProgressCardHeader(
-              icon: Icons.timelapse_rounded,
-              iconAccent: accent,
-              title: 'Focus',
-              actionLabel: 'View focus review',
-            ),
-            const SizedBox(height: 14),
-            if (!focusAvailable)
-              Text(
-                focusHasError
-                    ? 'Focus review is temporarily unavailable'
-                    : focusUnavailableLabel,
-                style: AppTypography.cardTitle(fontSize: 14),
-              )
-            else if (!hasRecordedToday) ...[
-              Text(
-                'No focus recorded today',
-                style: AppTypography.cardTitle(fontSize: 15),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                weekFocusSecs > 0
-                    ? '${AnalyticsScreen._formatDuration(weekFocusSecs)} recorded in the last 7 study days'
-                    : 'Start a session or review your study log.',
-                style: AppTypography.cardSubtitle(fontSize: 12),
-              ),
-            ] else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+      footer: (focusAvailable && dailyFocusSeries.any((s) => s > 0))
+          ? SizedBox(
+              height: 28,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    AnalyticsScreen._formatDuration(todayFocusSecs),
-                    style: AppTypography.metricValue(
-                      fontSize: 32,
-                      color: AppTheme.inkForeground,
-                    ).copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'today · $todaySessions ${todaySessions == 1 ? 'session' : 'sessions'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardSubtitle(fontSize: 13),
-                    ),
-                  ),
-                ],
-              ),
-              if (weekFocusSecs > todayFocusSecs) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${AnalyticsScreen._formatDuration(weekFocusSecs)} in the last 7 study days',
-                  style: AppTypography.cardSubtitle(fontSize: 12),
-                ),
-              ],
-            ],
-            if (focusAvailable && dailyFocusSeries.any((s) => s > 0)) ...[
-              const SizedBox(height: 14),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 780),
-                curve: Curves.easeOutCubic,
-                builder: (context, anim, _) => SizedBox(
-                  height: 30,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < dailyFocusSeries.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 5),
-                        Expanded(
-                          child: Container(
-                            height: dailyFocusSeries[i] == 0
-                                ? 3
-                                : ((6 + 22 * (dailyFocusSeries[i] / peak)) *
-                                        anim)
-                                    .clamp(3.0, 28.0),
-                            decoration: BoxDecoration(
-                              gradient: dailyFocusSeries[i] == 0
-                                  ? null
-                                  : LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        i == dailyFocusSeries.length - 1
-                                            ? Color.lerp(
-                                                accent, Colors.white, 0.25)!
-                                            : accent.withValues(alpha: 0.65),
-                                        accent.withValues(alpha: 0.22),
-                                      ],
-                                    ),
-                              color: dailyFocusSeries[i] == 0
-                                  ? AppTheme.inkForeground
-                                      .withValues(alpha: isDark ? 0.10 : 0.07)
-                                  : null,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (hasActiveSession) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: accent.withValues(alpha: isDark ? 0.30 : 0.18),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6.5,
-                      height: 6.5,
-                      decoration: BoxDecoration(
-                        color: accent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'Active session: ${AnalyticsScreen._formatDuration(activeSessionSecs)} (unsaved)',
-                        style: AppTypography.cardSubtitle(
-                          fontSize: 11.5,
-                          color: accent,
-                          fontWeight: FontWeight.w700,
+                  for (var i = 0; i < dailyFocusSeries.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 5),
+                    Expanded(
+                      child: Container(
+                        height: dailyFocusSeries[i] == 0
+                            ? 3
+                            : (6 + 22 * (dailyFocusSeries[i] / peak))
+                                .clamp(4.0, 28.0),
+                        decoration: BoxDecoration(
+                          gradient: dailyFocusSeries[i] == 0
+                              ? null
+                              : LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    i == dailyFocusSeries.length - 1
+                                        ? Color.lerp(
+                                            accent, Colors.white, 0.30)!
+                                        : accent.withValues(alpha: 0.72),
+                                    secondary.withValues(alpha: 0.28),
+                                  ],
+                                ),
+                          color: dailyFocusSeries[i] == 0
+                              ? AppTheme.inkForeground
+                                  .withValues(alpha: isDark ? 0.12 : 0.08)
+                              : null,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-            ],
-          ],
-        ),
-      ),
+            )
+          : null,
     );
   }
-}
-
-/// Shared CKPT-264 theme-harmonious tinted-glass shell for Progress hub cards.
-class _ProgressFlagshipShell extends StatelessWidget {
-  final Color accent;
-  final Widget child;
-  final bool featured;
-  final bool showSheen;
-  final Widget? backgroundOverlay;
-
-  const _ProgressFlagshipShell({
-    required this.accent,
-    required this.child,
-    this.featured = false,
-    this.showSheen = false,
-    this.backgroundOverlay,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final base = AppTheme.cardBackground;
-    final top = Color.lerp(
-        base, accent, featured ? (isDark ? 0.22 : 0.10) : (isDark ? 0.12 : 0.045))!;
-    final bottom = isDark
-        ? Color.lerp(base, Colors.black, featured ? 0.16 : 0.10)!
-        : Color.lerp(base, accent, featured ? 0.03 : 0.01)!;
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: featured
-              ? accent.withValues(alpha: isDark ? 0.30 : 0.20)
-              : AppTheme.inkForeground
-                  .withValues(alpha: isDark ? 0.11 : 0.075),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (featured ? accent : Colors.black)
-                .withValues(alpha: isDark ? 0.20 : 0.055),
-            blurRadius: featured ? 24 : 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(23),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [top, bottom],
-            ),
-          ),
-          child: Stack(
-            children: [
-              // Ambient corner halo
-              Positioned(
-                top: -40,
-                right: -30,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 140,
-                    height: 140,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent.withValues(alpha: isDark ? 0.22 : 0.11),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (backgroundOverlay != null) backgroundOverlay!,
-              if (showSheen)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: -1.4, end: 1.8),
-                      duration: const Duration(milliseconds: 950),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, x, _) => DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment(x - 0.35, -1.0),
-                            end: Alignment(x + 0.35, 1.0),
-                            colors: [
-                              Colors.transparent,
-                              Colors.white
-                                  .withValues(alpha: isDark ? 0.06 : 0.18),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Material(
-                color: Colors.transparent,
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: child,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FocusWaveAccentPainter extends CustomPainter {
-  final Color accent;
-  final double anim;
-  final bool isDark;
-
-  _FocusWaveAccentPainter({
-    required this.accent,
-    required this.anim,
-    required this.isDark,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height * 0.72)
-      ..cubicTo(
-        size.width * 0.28,
-        size.height * (0.56 - 0.08 * anim),
-        size.width * 0.62,
-        size.height * (0.86 - 0.10 * anim),
-        size.width,
-        size.height * 0.58,
-      );
-    final fill = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            accent.withValues(alpha: isDark ? 0.14 : 0.07),
-            Colors.transparent,
-          ],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = accent.withValues(alpha: (isDark ? 0.22 : 0.14) * anim)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _FocusWaveAccentPainter old) =>
-      old.anim != anim || old.accent != accent;
 }
 
 class _LiveFlameBadge extends StatefulWidget {

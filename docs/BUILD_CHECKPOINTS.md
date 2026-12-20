@@ -2,6 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-271] Living Home-Focus-Stage Progress Hub Cards (`Pending Release Build`)
+- Replaced `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` with a shared living `_LivingHubStage` matching `HomeFocusStageModule` (`breathing dual nebula glows`, `dual harmonic flowing waves`, `floating ambient motes`, `diagonal glass sheen`, `circular arrow orb`, and continuous 60fps `AnimationController.repeat()` on devices with static test-frame fallback so `pumpAndSettle()` resolves).
+- Built 3 distinct `58×58` rotating orbital cores: project jewel beads + counter-rotating arcs (`Projects`), 8-notch pulsing rhythm ring (`Tasks`), and exact radar sweep (`Focus`, warm `#F97316 → #F43F5E` + 7-day mini bars); trimmed verbose `'View ...'` links while keeping all `TourTargetRegistry` keys, `CKPT-230` error states, and exact preview text matchers.
+- Updated `test/progress_overhaul_test.dart:278` to assert the 3 circular arrow orbs (`Icons.arrow_forward_rounded`).
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `22/22` tests passed across `progress_redesign_test` (`360px / 2×` dark), `progress_overhaul_test`, `progress_matrix_integration_test` (`360px / 2×`), and `progress_storage_failure_test`.
+
 ### [CKPT-270] Flagship Home-Style Progress Hub Cards (`Pending Release Build`)
 - Upgraded `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` onto a theme-harmonious tinted-glass `_ProgressFlagshipShell` matching the `CKPT-264` Home card system (corner ambient halo, one-shot `950ms` glass sheen on Projects, responsive `_ProgressCardHeader` icon medallions stacking cleanly above `1.35×` text scale).
 - Added animated per-card signature visuals (finite animations for test-safety): multi-project segmented progress strip + sculpted subject-accent project tiles on Projects, staggered task capsule strip + mini row cards on Tasks, and cubic harmonic wave backdrop + live active-session dot + 7-day mini focus bars on Focus. Preserved all `TourTargetRegistry` keys, `CKPT-230` error states, and exact preview copy.

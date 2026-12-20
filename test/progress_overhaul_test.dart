@@ -275,7 +275,7 @@ void main() {
 
       // Focus card
       expect(find.text('Focus'), findsOneWidget);
-      expect(find.text('View focus review'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_forward_rounded), findsNWidgets(3));
 
       // Daily Tasks (Renamed to Task analytics)
       expect(find.text('Tasks'), findsOneWidget);
