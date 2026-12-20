@@ -2,6 +2,13 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-266] Minimal Borderless Drafting-Line Inline Task Composer (`Pending Release Build — Hot Reloaded Live on Oppo`)
+- Replaced the boxed editing state in `lib/widgets/tasks/inline_task_entry.dart` with a minimal, borderless drafting-line composer: open task-ring anchor (fills with accent dot as you type), transparent `TextField`, animated center-out hairline laser underline (`0.22 → 1.0`), quiet `×` dismiss icon, and a constant-hitbox `IconButton` send orb with spring `AnimatedScale` (`0.76 → 1.0`) + `AnimatedOpacity` (`0.28 → 1.0`).
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `11/11` tests passed in `test/projects_hub_and_completed_tasks_test.dart` (caught and fixed `AnimatedScale(0.0)` frame-0 hit-test miss); pushed live via `r` hot reload on Oppo `CPH2691` (`ba009d81`).
+
+### [CKPT-265] Fix Daily Study Goal Popup Transparency (`Pending Release Build`)
+- Wrapped `StudyGoalSheet` in an opaque `Material` base and pre-blended the radial accent wash via `Color.lerp(opaqueBase, accent, ...)` so `BoxDecoration.gradient` no longer creates a semi-transparent backdrop bleed. Verified via `flutter analyze` (`0` issues) and live hot restart (`9,663ms`) on Oppo `CPH2691`.
+
 ### [CKPT-264] Theme-Harmonious Contrast Refinement Across All 4 Flagship Home Cards (`Pending Release Build — Hot Reloaded Live on Oppo`)
 - Replaced hardcoded dark `#0F172A → #090D16` obsidian slabs on `StudyDeskClock`, `HomeSyllabusPulseModule`, `HomeFocusStageModule`, and `ProjectOverviewCard` with theme-harmonious atmospheric tinted glass surfaces (`Color.lerp(cardBackground, accent, ...)`), soft hairline borders, reduced shadow opacity, and adaptive ink/muted typography across every light and dark Theme Studio palette.
 - Preserved every animation and interaction intact (chronograph bezel & sweep trail, orbital atlas rings & floating `SubjectSketchIcon` tiles, breathing Focus nebula/wave/radar, rotating project orbital halo & sheen sweep).

@@ -153,144 +153,185 @@ class _InlineTaskEntryState extends ConsumerState<InlineTaskEntry> {
             );
           },
           child: _editing
-              ? Container(
+              ? Padding(
                   key: ValueKey('composer_$_morphGen'),
-                  padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : accent.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: _error != null
-                          ? const Color(0xFFEF4444)
-                          : accent.withValues(alpha: hasText ? 0.65 : 0.32),
-                      width: hasText ? 1.5 : 1.1,
-                    ),
-                    boxShadow: hasText
-                        ? [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.16),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                  padding: const EdgeInsets.fromLTRB(4, 2, 2, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent.withValues(alpha: hasText ? 0.18 : 0.10),
-                        ),
-                        child: Icon(
-                          Icons.edit_rounded,
-                          size: 13,
-                          color: accent,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Semantics(
-                          label: 'Task title',
-                          child: TextField(
-                            controller: _title,
-                            autofocus: true,
-                            readOnly: _saving,
-                            maxLength: 120,
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: TextInputAction.done,
-                            onChanged: (_) => setState(() => _error = null),
-                            onSubmitted: (_) => _save(),
-                            style: TextStyle(
-                              color: AppTheme.inkForeground,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: widget.projectName == null
-                                  ? 'What needs doing?'
-                                  : 'Add to ${widget.projectName}…',
-                              hintStyle: TextStyle(
-                                color: AppTheme.mutedText.withValues(alpha: 0.65),
-                                fontWeight: FontWeight.w500,
-                                fontSize: 14,
-                              ),
-                              errorText: _error,
-                              errorMaxLines: 2,
-                              counterText: '',
-                              filled: false,
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 10,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // Open task-ring anchor so typing feels inline with real tasks
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            width: 19,
+                            height: 19,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _error != null
+                                    ? const Color(0xFFEF4444)
+                                    : (hasText
+                                        ? accent
+                                        : AppTheme.mutedText
+                                            .withValues(alpha: 0.45)),
+                                width: hasText ? 2.0 : 1.5,
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Cancel',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _saving ? null : _closeEditor,
-                        color: AppTheme.mutedText,
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                      ),
-                      const SizedBox(width: 2),
-                      Tooltip(
-                        message: 'Save task',
-                        child: AnimatedScale(
-                          scale: hasText ? 1.0 : 0.86,
-                          duration: const Duration(milliseconds: 220),
-                          curve: const Cubic(0.175, 0.885, 0.32, 1.275),
-                          child: ApplePressable(
-                            pressedScale: 0.88,
-                            onTap: _saving || !hasText ? null : _save,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: hasText
-                                    ? accent
-                                    : AppTheme.mutedText.withValues(alpha: 0.16),
-                                boxShadow: hasText
-                                    ? [
-                                        BoxShadow(
-                                          color: accent.withValues(alpha: 0.34),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: _saving
-                                  ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
+                            child: hasText
+                                ? Center(
+                                    child: Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: accent,
                                       ),
-                                    )
-                                  : Icon(
-                                      Icons.arrow_upward_rounded,
-                                      size: 18,
-                                      color: hasText
-                                          ? Colors.white
-                                          : AppTheme.mutedText,
                                     ),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Semantics(
+                              label: 'Task title',
+                              child: TextField(
+                                controller: _title,
+                                autofocus: true,
+                                readOnly: _saving,
+                                maxLength: 120,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                textInputAction: TextInputAction.done,
+                                onChanged: (_) => setState(() => _error = null),
+                                onSubmitted: (_) => _save(),
+                                style: TextStyle(
+                                  color: AppTheme.inkForeground,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.1,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: widget.projectName == null
+                                      ? 'Type a task…'
+                                      : 'Add to ${widget.projectName}…',
+                                  hintStyle: TextStyle(
+                                    color: AppTheme.mutedText
+                                        .withValues(alpha: 0.55),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14.5,
+                                  ),
+                                  counterText: '',
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Cancel',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _saving ? null : _closeEditor,
+                            color: AppTheme.mutedText.withValues(alpha: 0.72),
+                            icon: const Icon(Icons.close_rounded, size: 17),
+                          ),
+                          AnimatedScale(
+                            scale: (hasText || _saving) ? 1.0 : 0.76,
+                            duration: const Duration(milliseconds: 220),
+                            curve: const Cubic(0.175, 0.885, 0.32, 1.275),
+                            child: AnimatedOpacity(
+                              opacity: (hasText || _saving) ? 1.0 : 0.28,
+                              duration: const Duration(milliseconds: 180),
+                              child: IconButton(
+                                tooltip: 'Save task',
+                                visualDensity: VisualDensity.compact,
+                                onPressed:
+                                    _saving || !hasText ? null : _save,
+                                icon: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: (hasText || _saving)
+                                        ? accent
+                                        : AppTheme.mutedText
+                                            .withValues(alpha: 0.22),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: _saving
+                                      ? const SizedBox(
+                                          width: 13,
+                                          height: 13,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : Icon(
+                                          Icons.arrow_upward_rounded,
+                                          size: 16,
+                                          color: hasText
+                                              ? Colors.white
+                                              : AppTheme.mutedText,
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      // Animated laser hairline drawing outward as you type
+                      SizedBox(
+                        height: 2,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              height: 1,
+                              color: AppTheme.borderLight.withValues(alpha: 0.7),
+                            ),
+                            TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                end: _error != null || hasText ? 1.0 : 0.22,
+                              ),
+                              duration: const Duration(milliseconds: 280),
+                              curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+                              builder: (_, factor, __) => FractionallySizedBox(
+                                widthFactor: factor,
+                                child: Container(
+                                  height: 1.8,
+                                  decoration: BoxDecoration(
+                                    color: _error != null
+                                        ? const Color(0xFFEF4444)
+                                        : accent,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5, left: 31),
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFEF4444),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 )
