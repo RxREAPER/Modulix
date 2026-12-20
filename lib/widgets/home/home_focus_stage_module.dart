@@ -94,16 +94,39 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
         : const Color(0xFFF97316);
     final secondary = Color.lerp(accent, const Color(0xFFF43F5E), 0.35)!;
 
-    final readout = isLive
-        ? _fmtLive(timer.focusSecondsElapsed)
-        : (hasRecent
-            ? _fmtDuration(latest.durationSecs)
-            : _fmtDuration(analytics.todaySeconds));
-    final title = isLive
-        ? (timer.topicTitle.trim().isNotEmpty ? timer.topicTitle : 'Focus')
-        : (hasRecent && latest.topicTitle.trim().isNotEmpty
-            ? latest.topicTitle
-            : 'Focus');
+    final String eyebrow;
+    final Color eyebrowDot;
+    final String readout;
+    final String? subtitle;
+    if (isLive) {
+      eyebrow = timer.isRunning ? 'ACTIVE' : 'PAUSED';
+      eyebrowDot =
+          timer.isRunning ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+      readout = _fmtLive(timer.focusSecondsElapsed);
+      final cleanTopic = timer.topicTitle.trim();
+      subtitle = (cleanTopic.isNotEmpty &&
+              cleanTopic.toLowerCase() != 'focus' &&
+              cleanTopic.toLowerCase() != 'general focus')
+          ? cleanTopic
+          : null;
+    } else if (hasRecent) {
+      eyebrow = 'LAST SESSION';
+      eyebrowDot = accent;
+      readout = _fmtDuration(latest.durationSecs);
+      final cleanTopic = latest.topicTitle.trim();
+      subtitle = (cleanTopic.isNotEmpty &&
+              cleanTopic.toLowerCase() != 'focus' &&
+              cleanTopic.toLowerCase() != 'general focus')
+          ? cleanTopic
+          : (latest.subjectId != 'general'
+              ? subjectMeta(latest.subjectId).displayName
+              : null);
+    } else {
+      eyebrow = 'TODAY';
+      eyebrowDot = accent;
+      readout = _fmtDuration(analytics.todaySeconds);
+      subtitle = null;
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -232,17 +255,40 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white.withValues(alpha: 0.72),
-                                  ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: eyebrowDot,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: eyebrowDot
+                                                .withValues(alpha: 0.65),
+                                            blurRadius: 6,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      eyebrow,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.25,
+                                        color:
+                                            Colors.white.withValues(alpha: 0.68),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 1),
+                                const SizedBox(height: 3),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
@@ -257,6 +303,20 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                     ),
                                   ),
                                 ),
+                                if (subtitle != null) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.62),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

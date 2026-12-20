@@ -87,7 +87,8 @@ void main() {
         child: Column(children: [HomeTasksCard(), HomeProjectsCard()]),
       ))),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     final todayCard = find.byType(HomeTasksCard);
     final projectCard = find.byType(HomeProjectsCard);
@@ -105,10 +106,10 @@ void main() {
     final add = find.text('Add task to Neurology');
     await tester.ensureVisible(add);
     await tester.tap(add);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.enterText(find.byType(TextField), 'Review the brainstem');
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(notifier.addedTasks.single.projectId, 'Neurology');
   });
 
@@ -134,7 +135,8 @@ void main() {
         serialNumber: int.parse(key.id.substring(1)), durationMins: 22, durationSecs: 30,
       ))),
     ], child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: Column(children: [HomeTasksCard(), HomeProjectsCard()]))))));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Lecture 1'), findsOneWidget);
     expect(find.text('Lecture 2'), findsOneWidget);
     expect(find.descendant(of: find.byType(HomeTasksCard), matching: find.text('Lecture 1')), findsNothing);
@@ -409,7 +411,8 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Completed Tasks'), findsOneWidget);
       expect(find.text('Pathology Quiz 1'), findsOneWidget);
@@ -455,7 +458,8 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Projects'), findsOneWidget);
       expect(find.text('Your projects'), findsOneWidget);
