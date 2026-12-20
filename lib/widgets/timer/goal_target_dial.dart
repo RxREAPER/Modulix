@@ -181,24 +181,21 @@ class _GoalTargetDialState extends State<GoalTargetDial>
                   ),
                 ),
               ),
-              AnimatedSwitcher(
+              AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                child: Container(
-                  key: ValueKey(isOpen),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: isOpen ? 0.10 : 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    isOpen ? 'NO LIMIT' : 'DRAG ARC',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: accent,
-                    ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isOpen ? 0.10 : 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  isOpen ? 'NO LIMIT' : 'DRAG ARC',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: accent,
                   ),
                 ),
               ),
@@ -275,76 +272,59 @@ class _GoalTargetDialState extends State<GoalTargetDial>
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        AnimatedSwitcher(
+                                        AnimatedCrossFade(
                                           duration:
-                                              const Duration(milliseconds: 220),
-                                          transitionBuilder: (child, anim) =>
-                                              FadeTransition(
-                                            opacity: anim,
-                                            child: ScaleTransition(
-                                              scale: Tween<double>(
-                                                begin: 0.90,
-                                                end: 1.0,
-                                              ).animate(anim),
-                                              child: child,
-                                            ),
-                                          ),
-                                          child: isOpen
-                                              ? Column(
-                                                  key: const ValueKey('open'),
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.all_inclusive_rounded,
-                                                      size: 28,
-                                                      color: accent,
-                                                    ),
-                                                    const SizedBox(height: 2),
-                                                    Text(
-                                                      'Open-ended',
-                                                      maxLines: 1,
-                                                      style: AppTheme
-                                                          .headingStyle(
-                                                        fontSize: 15,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color:
-                                                            theme.inkForeground,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : Column(
-                                                  key: const ValueKey('timed'),
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    RollingDigitText(
-                                                      text:
-                                                          _formatDuration(mins),
-                                                      style: TextStyle(
-                                                        fontSize: 22,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        letterSpacing: -0.6,
-                                                        color:
-                                                            theme.inkForeground,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 2),
-                                                    Text(
-                                                      'target focus',
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: theme.mutedText,
-                                                      ),
-                                                    ),
-                                                  ],
+                                              const Duration(milliseconds: 200),
+                                          crossFadeState: isOpen
+                                              ? CrossFadeState.showFirst
+                                              : CrossFadeState.showSecond,
+                                          alignment: Alignment.center,
+                                          firstChild: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.all_inclusive_rounded,
+                                                size: 28,
+                                                color: accent,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                'Open-ended',
+                                                maxLines: 1,
+                                                style: AppTheme.headingStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: theme.inkForeground,
                                                 ),
+                                              ),
+                                            ],
+                                          ),
+                                          secondChild: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              RollingDigitText(
+                                                text: _formatDuration(
+                                                  mins ?? 15,
+                                                ),
+                                                style: TextStyle(
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: -0.6,
+                                                  color: theme.inkForeground,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                'target focus',
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: theme.mutedText,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -651,18 +631,14 @@ class _ProjectionTile extends StatelessWidget {
                     color: theme.mutedText,
                   ),
                 ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: Text(
-                    value,
-                    key: ValueKey(value),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: theme.inkForeground,
-                    ),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: theme.inkForeground,
                   ),
                 ),
               ],

@@ -15,7 +15,27 @@ import 'package:modulix/widgets/home/home_focus_stage_module.dart';
 import 'package:modulix/widgets/home/home_study_goal_module.dart';
 import 'package:modulix/widgets/home/home_syllabus_pulse_module.dart';
 import 'package:modulix/widgets/profile/academic_journey_selector.dart';
+import 'package:modulix/widgets/timer/goal_target_dial.dart';
 import 'package:modulix/widgets/timer/study_goal_sheet.dart';
+
+class StudyGoalSheetTestHost extends StatelessWidget {
+  final int? targetMinutes;
+  final ValueChanged<int?> onChanged;
+  const StudyGoalSheetTestHost({
+    super.key,
+    required this.targetMinutes,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GoalTargetDial(
+      targetMinutes: targetMinutes,
+      accent: const Color(0xFF2563EB),
+      onChanged: onChanged,
+    );
+  }
+}
 
 class _FakeAppStateNotifier extends AppStateNotifier {
   @override
@@ -94,6 +114,37 @@ void main() {
       expect(find.text('Daily Study Goal'), findsOneWidget);
       expect(find.text('TARGET TIME DIAL'), findsOneWidget);
       expect(find.text('SUBJECT FOCUS'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GoalTargetDial handles rapid scrubbing without duplicate keys',
+        (tester) async {
+      final target = ValueNotifier<int?>(375);
+      addTearDown(target.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ValueListenableBuilder<int?>(
+                valueListenable: target,
+                builder: (_, mins, __) => StudyGoalSheetTestHost(
+                  targetMinutes: mins,
+                  onChanged: (next) => target.value = next,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Reproduces the exact ~15 × 25m → ~14 × 25m → ~15 × 25m scrub inside 180ms
+      for (final m in <int?>[375, 345, 375, null, 15, null, 375]) {
+        target.value = m;
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
     });
 

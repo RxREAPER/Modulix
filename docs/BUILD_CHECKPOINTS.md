@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-260] Fix GoalTargetDial Duplicate-Key Crash on Rapid Scrub (`Pending Release Build`)
+- Replaced all 3 `AnimatedSwitcher` sites in `lib/widgets/timer/goal_target_dial.dart` (`NO LIMIT`/`DRAG ARC` badge, dial center readout, and `_ProjectionTile` value) with `AnimatedContainer`, `AnimatedCrossFade`, and direct `Text` updates to eliminate the `Duplicate keys found` exception (and cascading layout/NaN assertions) triggered when scrubbing the radial dial back to a value within `180ms`.
+- Added rapid-scrubbing regression test (`375 → 345 → 375 → null → 15 → null → 375` at `30ms` intervals) in `test/redesign_components_test.dart`.
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `4/4` tests passed in `redesign_components_test.dart`. Pending device re-attach/rebuild after Oppo disconnected.
+
 ### [CKPT-259] Daily Study Goal Redesign, Subjects Link Card & Reactive Top Session Strip (`Pending Release Build — Hot Restarted Live on Oppo`)
 - Converted **Study Goal** into a title-free designated daily study time goal backed by `personalizationProvider.dailyFocusTargetMins` (counts ALL recorded `time_logs` today across every project, task, solo session, and syllabus item + live running timer seconds). Simplified `StudyGoalSheet` to just the draggable 270° `GoalTargetDial` + today's total strip, updated `HomeStudyGoalModule` with a live radial progress ring & `RollingDigitText`, updated `TaskPickerSheet` to `Daily goal`, and added `_DailyGoalFocusPill` live analytics readout directly inside `FocusTimerScreen`.
 - Replaced the `MBBS SNAPSHOT` box in `HomeSyllabusPulseModule` with a clean editorial `Subjects` card (layered `SubjectSketchIcon` medallions) linking straight to `/curriculum`.
