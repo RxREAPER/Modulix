@@ -38,10 +38,8 @@ dynamic `HomeScreen` composition, SQLite v10, Supabase migrations
   `assets/images/catalogue-*.webp`). `lib/screens/timer/focus_timer_screen.dart`
   is left unstaged because it contains both the onboarding `preview` WIP diff and
   the two Phase 2 hooks (`noteOverride` + `selectGoalTarget`).
-- **Open / Pending:** Physical Oppo debug APK build & verification (`v8 → v9 → v10`
-  upgrade, `YearTag` on Leaderboard, `StudyStyleStudioScreen`, and `Just study`
-  flow) once device is connected; light-theme Progress inspection; next phase is
-  the architecture/data-model spec and new onboarding setup flow.
+- **Device verified (2026-12-20):** Debug APK (`245M`, SHA-256 `eadc8a2d…`, both cloud defines enabled) installed over wired USB on Oppo `CPH2691` (`ba009d81`). SQLite migrated `v8 → v10` preserving `4` projects, `22` tasks, and `22` time logs; `study_goals`, `personalization_state`, `personalization_snapshot`, `track_study_goals_*` triggers, and `time_logs.{task_id,goal_id}` confirmed. Home adaptive banner (`Try Planner First?`), `StudyGoal` card, `ProfileEditScreen`, `StudyStyleStudioScreen`, `SyllabusEditionScreen` (`Self-Study` notice), `LeaderboardScreen` (zero levels/chips), and `TaskPickerSheet` (`[Just study] [Set goal]` strip) visually verified with zero Flutter/SQLite/Sync errors.
+- **Open / Pending:** Minor polish items noted on device (style card 2-line blurb ellipsis truncation; `Edition 8` `"Activate"` pill wrap); pushing local commit `2f98cc6` to `origin/main`; deploying `modulix_landing_page`; optional RLS decision for pre-existing `modulix_private.leaderboard_offsets`; next phase is the architecture/data-model spec and new onboarding setup flow.
 
 ## Current onboarding work — 2026-12-14
 
