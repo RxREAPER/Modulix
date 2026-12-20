@@ -9,14 +9,16 @@ import '../../models/task_item.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/tasks_hub_provider.dart';
 import '../../providers/time_log_provider.dart';
+import '../../services/metrics_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
+import '../../widgets/analytics/analytics_kit.dart';
 import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/feedback/modulix_toast.dart';
 import '../../widgets/timer/task_timer_launcher.dart';
 import 'analytics_navigation.dart';
 
-/// Dedicated Project Insights page reachable from Progress, Projects review,
+/// Minimalistic Project Insights page reachable from Progress, Projects review,
 /// Task details, and linked Focus sessions.
 class ProjectInsightsPage extends ConsumerStatefulWidget {
   final String projectId;
@@ -61,21 +63,20 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
     final focusReady = ref.watch(focusLogsReadyProvider);
     final dayStart = ref.watch(appStateProvider).valueOrNull?.dayStartHour ?? 5;
 
-    return Scaffold(
-      backgroundColor: TasksTheme.background,
-      appBar: AppBar(
-        backgroundColor: TasksTheme.background,
-        surfaceTintColor: Colors.transparent,
-        title: Text('Project insights', style: AppTypography.pageTitle()),
-        actions: [
-          if (GoRouter.maybeOf(context) != null)
-            TextButton(
-              onPressed: () => AnalyticsNavigation.openProjectWorkspace(
-                  context, widget.projectId),
-              child: const Text('Workspace'),
+    return AnalyticsScaffold(
+      title: 'Project insights',
+      actions: [
+        if (GoRouter.maybeOf(context) != null)
+          IconButton(
+            tooltip: 'Open project',
+            icon: Icon(Icons.open_in_new_rounded,
+                size: 20, color: AppTheme.inkForeground),
+            onPressed: () => AnalyticsNavigation.openProjectWorkspace(
+              context,
+              widget.projectId,
             ),
-        ],
-      ),
+          ),
+      ],
       body: hubAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(
@@ -113,32 +114,19 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
 
           if (review == null) {
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
               children: [
-                _Surface(
+                AnalyticsSurface(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Project unavailable',
                           style: AppTypography.sectionHeading()),
-                      const SizedBox(height: 8),
-                      Text(
-                        'This project is no longer active in your workspace.',
-                        style: TasksTheme.bodySmall,
-                      ),
                       if (focusSeconds != null && focusSeconds > 0) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         Text(
-                          '${FocusAnalytics.formatDuration(focusSeconds)} recorded in focus history.',
-                          style: TasksTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => AnalyticsNavigation.openFocusHistory(
-                              context,
-                              projectId: widget.projectId),
-                          icon: const Icon(Icons.history_rounded),
-                          label: const Text('View project focus history'),
+                          '${FocusAnalytics.formatDuration(focusSeconds)} recorded',
+                          style: TasksTheme.bodySmall,
                         ),
                       ],
                     ],
@@ -148,177 +136,284 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
             );
           }
 
+          final accents = analyticsProjectAccents(state.projects);
+          final accent = accents[review.project.id] ??
+              parseProjectHexColor(review.project.colorHex);
+          final daily7 = review.dailyCompletions(7);
           final recentEvents = ProjectAnalytics.recentActivityForProject(
             widget.projectId,
             state,
             focus,
-            limit: 6,
+            limit: 4,
           );
-          final undatedCompletedCount = review.tasks
-              .where((t) => t.isCompleted && t.completedAt == null)
-              .length;
-          final pendingTasks =
-              review.tasks.where((t) => !t.isCompleted).toList();
-          final paceExplanation = _paceExplanation(review);
+          final pct = review.total == 0
+              ? 0
+              : (review.progress * 100).round();
+          final isDark = AppTheme.current.isDark;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              8,
+              18,
+              MediaQuery.paddingOf(context).bottom + 36,
+            ),
             children: [
-              _Surface(
+              // ── Minimal Hero Surface ──────────────────────────────────
+              AnalyticsSurface(
+                featured: true,
+                accent: accent,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _ProjectIdentity(review: review),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        _StatusBadge(
-                          label: review.statusLabel,
-                          color: review.attentionLevel == 0
-                              ? TasksTheme.priorityP1
-                              : TasksTheme.accent,
-                        ),
-                        if (review.project.isArchived)
-                          _StatusBadge(
-                            label: 'Archived',
-                            color: TasksTheme.textSecondary,
-                          ),
-                      ],
-                    ),
-                    if (review.project.deadline != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        'Deadline · ${DateFormat('d MMM yyyy').format(review.project.deadline!)} · ${review.deadlineLabel}',
-                        style: TasksTheme.bodySmall,
-                      ),
-                    ] else if (!review.isComplete) ...[
-                      const SizedBox(height: 10),
-                      Text('No deadline set', style: TasksTheme.bodySmall),
-                    ],
-                    if (paceExplanation != null) ...[
-                      const SizedBox(height: 6),
-                      Text(paceExplanation, style: TasksTheme.bodySmall),
-                    ],
-                    const SizedBox(height: 18),
-                    if (review.total > 0) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: review.progress,
-                          minHeight: 7,
-                          color: TasksTheme.accent,
-                          backgroundColor: TasksTheme.accentLight,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: TasksTheme.accent.withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Wrap(
-                        spacing: 24,
-                        runSpacing: 12,
-                        children: [
-                          _Metric(
-                            value: '${review.completed}/${review.total}',
-                            label: 'Tasks done',
-                          ),
-                          _Metric(
-                            value: '${review.remaining}',
-                            label: 'Remaining',
-                          ),
-                          InkWell(
-                            onTap: (focusSeconds ?? 0) > 0
-                                ? () => AnalyticsNavigation.openFocusHistory(
-                                      context,
-                                      projectId: review.project.id,
-                                    )
-                                : null,
-                            borderRadius: BorderRadius.circular(10),
-                            child: _Metric(
-                              value: focusSeconds == null
-                                  ? '—'
-                                  : FocusAnalytics.formatDuration(focusSeconds),
-                              label: focusSessions == null
-                                  ? 'Recorded focus'
-                                  : 'Focus · $focusSessions ${focusSessions == 1 ? 'session' : 'sessions'}',
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(
+                                alpha: isDark ? 0.22 : 0.12),
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: accent.withValues(
+                                  alpha: isDark ? 0.34 : 0.20),
                             ),
                           ),
-                        ],
-                      ),
+                          child: Center(
+                            child: review.project.subjectId?.isNotEmpty == true
+                                ? SubjectSketchIcon(
+                                    subjectId: review.project.subjectId!,
+                                    size: 26,
+                                    color: accent,
+                                  )
+                                : Icon(Icons.menu_book_rounded,
+                                    color: accent, size: 22),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    review.modeLabel.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.7,
+                                      color: accent,
+                                    ),
+                                  ),
+                                  if (review.project.subjectName
+                                          ?.trim()
+                                          .isNotEmpty ==
+                                      true)
+                                    Text(
+                                      review.project.subjectName!.trim(),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.mutedText,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                review.project.displayName,
+                                style:
+                                    AppTypography.sectionHeading(fontSize: 19),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    if (focusSeconds == 0 && review.total > 0) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'No linked focus sessions yet. Task completion and study time are tracked separately.',
-                        style: TasksTheme.bodySmall,
-                      ),
-                    ],
+                    const SizedBox(height: 18),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final textScale = MediaQuery.textScalerOf(context)
+                            .scale(1)
+                            .clamp(1.0, 2.0);
+                        final ringSize = 104.0 + 30.0 * (textScale - 1.0);
+                        final ring = AnalyticsRadialRing(
+                          size: ringSize,
+                          strokeWidth: 9.0,
+                          progress: review.progress,
+                          color: accent,
+                          center: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              review.total == 0 ? '—' : '$pct%',
+                              style: AppTypography.metricValue(fontSize: 22)
+                                  .copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+
+                        final badges = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                _PillBadge(
+                                  label: review.statusLabel,
+                                  color: review.attentionLevel == 0
+                                      ? TasksTheme.priorityP1
+                                      : accent,
+                                ),
+                                if (review.project.isArchived)
+                                  _PillBadge(
+                                    label: 'Archived',
+                                    color: AppTheme.mutedText,
+                                  ),
+                              ],
+                            ),
+                            if (review.project.deadline != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                DateFormat('d MMM yyyy')
+                                    .format(review.project.deadline!),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.mutedText,
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+
+                        if (constraints.maxWidth < 300 || textScale > 1.35) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ring,
+                              const SizedBox(height: 14),
+                              badges,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            ring,
+                            const SizedBox(width: 18),
+                            Expanded(child: badges),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final colW = (constraints.maxWidth - 16) / 3;
+                        final compact = constraints.maxWidth < 300;
+                        final tiles = [
+                          AnalyticsKpiTile(
+                            value: '${review.completed}/${review.total}',
+                            label: 'Done',
+                          ),
+                          AnalyticsKpiTile(
+                            value: '${review.remaining}',
+                            label: 'Left',
+                          ),
+                          AnalyticsKpiTile(
+                            value: focusSeconds == null
+                                ? '—'
+                                : FocusAnalytics.formatDuration(focusSeconds),
+                            label: focusSessions != null && focusSessions > 0
+                                ? '$focusSessions ${focusSessions == 1 ? 'session' : 'sessions'}'
+                                : 'Focus',
+                          ),
+                        ];
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final t in tiles)
+                              SizedBox(
+                                width: compact
+                                    ? (constraints.maxWidth - 8) / 2
+                                    : colW,
+                                child: t,
+                              ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
+
+              if (review.total > 0) ...[
+                const SizedBox(height: 16),
+                AnalyticsSurface(
+                  accent: accent,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '7-day activity',
+                        style: AppTypography.sectionHeading(fontSize: 16),
+                      ),
+                      const SizedBox(height: 12),
+                      KineticActivityChart(
+                        values: daily7,
+                        today: MetricsService.studyDayStart(dayStart),
+                        accent: accent,
+                        keyPrefix: 'project-day',
+                        valueFormatter: (v) => '$v done',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 16),
-              _Surface(
+
+              // ── Next Step / Complete Action ───────────────────────────
+              AnalyticsSurface(
+                accent: accent,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      review.isComplete
-                          ? 'What you finished'
-                          : 'Your next step',
-                      style: AppTypography.sectionHeading(),
-                    ),
-                    const SizedBox(height: 10),
-                    if (review.total == 0)
-                      Text(
-                        'Add the first task so this project has a clear starting point.',
-                        style: TasksTheme.bodySmall,
-                      )
-                    else if (review.isComplete) ...[
-                      Text(
-                        '${review.total == 1 ? 'Your task is' : 'All ${review.total} tasks are'} complete.',
-                        style: AppTypography.cardTitle(fontSize: 16),
-                      ),
-                      if (review.lastCompleted != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Last completed ${DateFormat('d MMM').format(review.lastCompleted!)}',
-                          style: TasksTheme.bodySmall,
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      for (final task in review.tasks.take(5))
-                        _TaskLinkRow(
-                          task: task,
-                          leadingIcon: Icons.check_rounded,
-                          leadingColor: TasksTheme.accent,
-                        ),
-                      if (review.total > 5)
-                        Text('+ ${review.total - 5} more in this project',
-                            style: TasksTheme.bodySmall),
-                    ] else if (review.nextTask != null) ...[
-                      _TaskLinkRow(
+                    if (review.nextTask != null) ...[
+                      _TaskRowCompact(
                         task: review.nextTask!,
-                        leadingIcon: review.nextTask!
+                        icon: review.nextTask!
                                 .isOverdue(review.dayStartHour, review.now)
                             ? Icons.flag_outlined
                             : Icons.radio_button_unchecked_rounded,
-                        leadingColor: review.nextTask!
+                        color: review.nextTask!
                                 .isOverdue(review.dayStartHour, review.now)
                             ? TasksTheme.priorityP1
-                            : TasksTheme.accent,
+                            : accent,
                       ),
+                      const SizedBox(height: 12),
+                    ] else if (review.isComplete &&
+                        review.lastCompleted != null) ...[
+                      Text(
+                        'Finished ${DateFormat('d MMM').format(review.lastCompleted!)}',
+                        style: TasksTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
                     ],
-                    const SizedBox(height: 18),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.accentPrimary,
+                        backgroundColor: accent,
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(48),
                         shape: RoundedRectangleBorder(
@@ -349,84 +444,36 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
                                 : 'Open project',
                       ),
                     ),
-                    if (GoRouter.maybeOf(context) != null &&
-                        (review.isComplete ||
-                            review.nextTask != null ||
-                            (review.total == 0 &&
-                                review.project.isSelfStudy))) ...[
-                      const SizedBox(height: 6),
-                      Center(
-                        child: TextButton(
-                          onPressed: () =>
-                              AnalyticsNavigation.openProjectWorkspace(
-                                  context, review.project.id),
-                          child: const Text('Open project'),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              _Surface(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('Recent activity',
-                              style: AppTypography.sectionHeading()),
-                        ),
-                        if ((focusSeconds ?? 0) > 0)
-                          TextButton(
-                            onPressed: () =>
-                                AnalyticsNavigation.openFocusHistory(context,
-                                    projectId: review.project.id),
-                            child: const Text('Focus history'),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (recentEvents.isEmpty)
-                      Text(
-                        'No dated completions or focus sessions recorded for this project yet.',
-                        style: TasksTheme.bodySmall,
-                      )
-                    else
-                      for (final event in recentEvents)
-                        _ActivityRow(event: event),
-                    if (undatedCompletedCount > 0) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '$undatedCompletedCount completed ${undatedCompletedCount == 1 ? 'task has' : 'tasks have'} no completion date and ${undatedCompletedCount == 1 ? 'is' : 'are'} omitted from dated activity.',
-                        style: TasksTheme.bodySmall,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (pendingTasks.length > 1) ...[
+
+              if (recentEvents.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                _Surface(
+                AnalyticsSurface(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  accent: accent,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Open tasks (${pendingTasks.length})',
-                          style: AppTypography.sectionHeading()),
+                      Text(
+                        'Recent',
+                        style: AppTypography.sectionHeading(fontSize: 16),
+                      ),
                       const SizedBox(height: 8),
-                      for (final task in pendingTasks.take(6))
-                        _TaskLinkRow(
-                          task: task,
-                          leadingIcon:
-                              task.isOverdue(review.dayStartHour, review.now)
-                                  ? Icons.flag_outlined
-                                  : Icons.radio_button_unchecked_rounded,
-                          leadingColor:
-                              task.isOverdue(review.dayStartHour, review.now)
-                                  ? TasksTheme.priorityP1
-                                  : TasksTheme.textSecondary,
+                      for (var i = 0; i < recentEvents.length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            color:
+                                AppTheme.inkForeground.withValues(alpha: 0.06),
+                          ),
+                        _ActivityRowCompact(
+                          event: recentEvents[i],
+                          accent: accent,
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -437,101 +484,53 @@ class _ProjectInsightsPageState extends ConsumerState<ProjectInsightsPage> {
       ),
     );
   }
-
-  String? _paceExplanation(ProjectReview review) {
-    if (review.isComplete || review.remaining == 0) return null;
-    final days = review.daysUntilDeadline;
-    if (days == null) return null;
-    if (days < 0) {
-      return 'Deadline passed · ${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} still open';
-    }
-    final pace = review.suggestedTasksPerDay;
-    if (pace == null) return null;
-    if (days == 0) {
-      return 'Aim to finish ${review.remaining} ${review.remaining == 1 ? 'task' : 'tasks'} today to meet your deadline.';
-    }
-    final totalDays = days + 1;
-    return 'Aim for $pace ${pace == 1 ? 'task' : 'tasks'} a day across the remaining $totalDays days.';
-  }
 }
 
-class _ActivityRow extends StatelessWidget {
-  final ProjectActivityItem event;
-  const _ActivityRow({required this.event});
+class _PillBadge extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _PillBadge({required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    final isFocus = event.kind == ProjectActivityKind.focusSession;
-    final log = event.log;
-    final task = event.task;
-    final title = isFocus
-        ? (log!.topicTitle.isEmpty ? 'Focus session' : log.topicTitle)
-        : task!.title;
-    final subtitle = isFocus
-        ? 'Focus · ${FocusAnalytics.formatDuration(log!.durationSecs)} · ${DateFormat('d MMM, h:mm a').format(event.timestamp)}'
-        : 'Completed · ${DateFormat('d MMM, h:mm a').format(event.timestamp)}';
-    final taskId = isFocus ? log!.taskId ?? (log.topicType == 'task' ? log.topicId : null) : task!.id;
-
-    return InkWell(
-      onTap: taskId != null && taskId.isNotEmpty
-          ? () => AnalyticsNavigation.openTaskDetails(context, taskId)
-          : (isFocus && log?.projectId != null
-              ? () => AnalyticsNavigation.openFocusHistory(context,
-                  projectId: log!.projectId)
-              : null),
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              isFocus ? Icons.timer_outlined : Icons.check_circle_outline_rounded,
-              size: 18,
-              color: isFocus ? TasksTheme.accent : TasksTheme.textSecondary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TasksTheme.bodyMedium),
-                  Text(subtitle, style: TasksTheme.bodySmall),
-                ],
-              ),
-            ),
-            if (taskId != null && taskId.isNotEmpty)
-              Icon(Icons.chevron_right_rounded,
-                  size: 18, color: TasksTheme.textSecondary),
-          ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: AppTheme.current.isDark ? 0.22 : 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
       ),
     );
   }
 }
 
-class _TaskLinkRow extends StatelessWidget {
+class _TaskRowCompact extends StatelessWidget {
   final TaskItem task;
-  final IconData leadingIcon;
-  final Color leadingColor;
-  const _TaskLinkRow({
+  final IconData icon;
+  final Color color;
+  const _TaskRowCompact({
     required this.task,
-    required this.leadingIcon,
-    required this.leadingColor,
+    required this.icon,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => AnalyticsNavigation.openTaskDetails(context, task.id),
       borderRadius: BorderRadius.circular(12),
+      onTap: () => AnalyticsNavigation.openTaskDetails(context, task.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(leadingIcon, size: 18, color: leadingColor),
+            Icon(icon, size: 19, color: color),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -541,9 +540,8 @@ class _TaskLinkRow extends StatelessWidget {
                 style: AppTypography.cardTitle(fontSize: 15),
               ),
             ),
-            const SizedBox(width: 6),
             Icon(Icons.chevron_right_rounded,
-                size: 18, color: TasksTheme.textSecondary),
+                size: 18, color: AppTheme.mutedText),
           ],
         ),
       ),
@@ -551,113 +549,58 @@ class _TaskLinkRow extends StatelessWidget {
   }
 }
 
-class _Surface extends StatelessWidget {
-  final Widget child;
-  const _Surface({required this.child});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: TasksTheme.surface,
-          borderRadius: BorderRadius.circular(TasksTheme.radiusCard),
-          border: Border.all(color: TasksTheme.border),
-          boxShadow: TasksTheme.cardShadow,
-        ),
-        child: Material(color: Colors.transparent, child: child),
-      );
-}
-
-class _ProjectIdentity extends StatelessWidget {
-  final ProjectReview review;
-  const _ProjectIdentity({required this.review});
+class _ActivityRowCompact extends StatelessWidget {
+  final ProjectActivityItem event;
+  final Color accent;
+  const _ActivityRowCompact({required this.event, required this.accent});
 
   @override
   Widget build(BuildContext context) {
-    final hex = review.project.colorHex.replaceAll('#', '');
-    final parsed = hex.length == 6 ? int.tryParse('FF$hex', radix: 16) : null;
-    final color = parsed == null ? TasksTheme.accent : Color(parsed);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .1),
-            borderRadius: BorderRadius.circular(14),
+    final isFocus = event.kind == ProjectActivityKind.focusSession;
+    final log = event.log;
+    final task = event.task;
+    final title = isFocus
+        ? (log!.topicTitle.isEmpty ? 'Focus session' : log.topicTitle)
+        : task!.title;
+    final stamp = DateFormat('d MMM, h:mm a').format(event.timestamp);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: [
+          Icon(
+            isFocus ? Icons.timer_outlined : Icons.check_rounded,
+            size: 17,
+            color: isFocus ? accent : AppTheme.mutedText,
           ),
-          child: Center(
-            child: review.project.subjectId?.isNotEmpty == true
-                ? SubjectSketchIcon(
-                    subjectId: review.project.subjectId!,
-                    size: 30,
-                    color: color,
-                  )
-                : Icon(Icons.menu_book_rounded, color: color, size: 24),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (review.project.subjectName?.trim().isNotEmpty == true) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  review.project.subjectName!.trim(),
-                  style: AppTypography.cardSubtitle(fontSize: 11),
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TasksTheme.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const SizedBox(height: 3),
+                Text(stamp, style: TasksTheme.bodySmall),
               ],
-              Text(
-                review.project.displayName,
-                style: AppTypography.sectionHeading(fontSize: 20),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+          if (isFocus)
+            Text(
+              FocusAnalytics.formatDuration(log!.durationSecs),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: accent,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+        ],
+      ),
     );
   }
-}
-
-class _StatusBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _StatusBadge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.cardSubtitle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
-}
-
-class _Metric extends StatelessWidget {
-  final String value;
-  final String label;
-  const _Metric({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(value, style: AppTypography.metricValue(fontSize: 20)),
-          const SizedBox(height: 3),
-          Text(label, style: TasksTheme.bodySmall.copyWith(fontSize: 11)),
-        ],
-      );
 }

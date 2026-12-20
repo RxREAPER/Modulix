@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/focus_analytics.dart';
-import '../../models/personalization_profile.dart';
 import '../../models/task_item.dart';
 import '../../models/task_project.dart';
 import '../../models/time_log.dart';
@@ -32,7 +31,6 @@ class FocusTimerAnalyticsPage extends ConsumerStatefulWidget {
 class _FocusTimerAnalyticsPageState
     extends ConsumerState<FocusTimerAnalyticsPage> {
   int _days = 7;
-  bool _cumulative = false;
   static const int _recentLimit = 3;
 
   @override
@@ -46,7 +44,6 @@ class _FocusTimerAnalyticsPageState
     final targetMins = profile?.dailyFocusTargetMins;
     final preferredDays =
         (profile?.preferredStudyDays ?? const [1, 2, 3, 4, 5, 6, 7]).toSet();
-    final chronotype = profile?.chronotype ?? Chronotype.standard;
 
     final hub = ref.watch(tasksHubProvider).valueOrNull;
     final tasksById = <String, TaskItem>{
@@ -106,9 +103,6 @@ class _FocusTimerAnalyticsPageState
             MediaQuery.paddingOf(context).bottom + 36,
           ),
           children: [
-            const AnalyticsModeSwitcher(active: AnalyticsMode.focus),
-            const SizedBox(height: 16),
-
             // ── Hero Daily Study Target + KPIs ──────────────────────────
             AnalyticsSurface(
               featured: true,
@@ -286,7 +280,7 @@ class _FocusTimerAnalyticsPageState
 
             const SizedBox(height: 16),
 
-            // ── Interactive Trend / Bar Chart ───────────────────────────
+            // ── Interactive Bar Chart ───────────────────────────────────
             AnalyticsSurface(
               accent: accent,
               child: Column(
@@ -311,30 +305,19 @@ class _FocusTimerAnalyticsPageState
                         onChanged: (d) => setState(() => _days = d),
                         accent: accent,
                       ),
-                      AnalyticsRangeRail<bool>(
-                        options: const [
-                          (value: false, label: 'Bars'),
-                          (value: true, label: 'Trend'),
-                        ],
-                        selected: _cumulative,
-                        onChanged: (c) => setState(() => _cumulative = c),
-                        accent: accent,
-                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   KineticActivityChart(
                     values: activity,
                     today: review.todayStart,
-                    cumulative: _cumulative,
+                    animationSeed: _days,
                     accent: accent,
                     keyPrefix: 'focus-day',
                     thresholdValue:
                         targetSecs > 0 ? targetSecs.toDouble() : null,
                     thresholdLabel: targetMins != null
-                        ? _cumulative
-                            ? 'Target pace'
-                            : '${FocusAnalytics.formatDuration(targetSecs)} goal'
+                        ? '${FocusAnalytics.formatDuration(targetSecs)} goal'
                         : null,
                     restDayWeekdays: [
                       for (var d = 1; d <= 7; d++)
@@ -342,13 +325,6 @@ class _FocusTimerAnalyticsPageState
                     ],
                     valueFormatter: FocusAnalytics.formatDuration,
                     detailFormatter: (i, val) {
-                      if (_cumulative) {
-                        var sum = 0;
-                        for (var j = 0; j <= i; j++) {
-                          sum += activity[j];
-                        }
-                        return '${FocusAnalytics.formatDuration(sum)} total';
-                      }
                       final c = sessionCounts[i];
                       final suffix =
                           c > 0 ? ' · $c ${c == 1 ? 'session' : 'sessions'}' : '';
@@ -364,13 +340,12 @@ class _FocusTimerAnalyticsPageState
 
             const SizedBox(height: 16),
 
-            // ── 24h Study-Day Rhythm ────────────────────────────────────
+            // ── 24h Study-Day Rhythm (no persona tags) ──────────────────
             AnalyticsSurface(
               accent: accent,
               child: HourlyRhythmCurve(
                 hourlySeconds: review.hourlySeconds(_days),
                 dayStartHour: dayStart,
-                chronotype: chronotype,
                 formatDuration: FocusAnalytics.formatDuration,
                 accent: accent,
               ),

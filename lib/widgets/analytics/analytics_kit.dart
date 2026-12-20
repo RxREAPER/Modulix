@@ -6,23 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/app_state.dart';
-import '../../models/personalization_profile.dart';
 import '../../models/task_project.dart';
 import '../../theme/app_theme.dart';
 import '../animations/filmic_metal_mesh_background.dart';
 import '../tasks/project_overview_card.dart';
-
-/// Modes in the unified Progress deep-dive switcher.
-enum AnalyticsMode {
-  focus('Focus', '/analytics/focus-analytics', Icons.timer_outlined),
-  projects('Projects', '/analytics/plan-insights', Icons.folder_outlined),
-  tasks('Tasks', '/analytics/tasks-analytics', Icons.check_circle_outline);
-
-  final String label;
-  final String route;
-  final IconData icon;
-  const AnalyticsMode(this.label, this.route, this.icon);
-}
 
 /// Shared color resolution keeping analytics aligned with Home/Project cards.
 Color parseProjectHexColor(String colorHex, {Color? fallback}) {
@@ -123,14 +110,12 @@ class AnalyticsSurface extends StatelessWidget {
     final base = AppTheme.cardBackground;
     final topColor = featured
         ? Color.lerp(base, tint, isDark ? 0.22 : 0.10)!
-        : Color.lerp(base, tint, isDark ? 0.08 : 0.03)!;
+        : Color.lerp(base, tint, isDark ? 0.09 : 0.035)!;
     final bottomColor = featured
         ? (isDark
-            ? Color.lerp(base, Colors.black, 0.14)!
+            ? Color.lerp(base, Colors.black, 0.15)!
             : Color.lerp(base, tint, 0.03)!)
-        : (isDark
-            ? Color.lerp(base, Colors.black, 0.08)!
-            : base);
+        : (isDark ? Color.lerp(base, Colors.black, 0.09)! : base);
 
     return Container(
       width: double.infinity,
@@ -144,7 +129,7 @@ class AnalyticsSurface extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: featured
-              ? tint.withValues(alpha: isDark ? 0.28 : 0.18)
+              ? tint.withValues(alpha: isDark ? 0.30 : 0.20)
               : AppTheme.inkForeground
                   .withValues(alpha: isDark ? 0.10 : 0.07),
           width: 1.0,
@@ -152,142 +137,13 @@ class AnalyticsSurface extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (featured ? tint : Colors.black)
-                .withValues(alpha: isDark ? 0.18 : 0.05),
-            blurRadius: featured ? 22 : 16,
+                .withValues(alpha: isDark ? 0.20 : 0.06),
+            blurRadius: featured ? 24 : 16,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Material(color: Colors.transparent, child: child),
-    );
-  }
-}
-
-/// Top sliding segmented switcher unifying Focus, Projects, and Tasks reviews.
-class AnalyticsModeSwitcher extends StatelessWidget {
-  final AnalyticsMode active;
-  final ValueChanged<AnalyticsMode>? onSelect;
-
-  const AnalyticsModeSwitcher({
-    super.key,
-    required this.active,
-    this.onSelect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final accent = AppTheme.accentPrimary;
-    const modes = AnalyticsMode.values;
-    final activeIndex = modes.indexOf(active).clamp(0, modes.length - 1);
-    final alignX = -1.0 + (2.0 * activeIndex / (modes.length - 1));
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Color.lerp(
-          AppTheme.cardBackground,
-          AppTheme.inkForeground,
-          isDark ? 0.08 : 0.04,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.inkForeground.withValues(alpha: isDark ? 0.10 : 0.07),
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final slotWidth = constraints.maxWidth / modes.length;
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: AnimatedAlign(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment(alignX, 0),
-                  child: Container(
-                    width: slotWidth,
-                    height: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Color.lerp(
-                        AppTheme.cardBackground,
-                        accent,
-                        isDark ? 0.24 : 0.12,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: accent.withValues(alpha: isDark ? 0.36 : 0.22),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final mode in modes)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: mode == active,
-                        label: mode.label,
-                        child: InkWell(
-                          key: ValueKey('analytics-tab-${mode.name}'),
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            if (mode == active) return;
-                            HapticFeedback.selectionClick();
-                            if (onSelect != null) {
-                              onSelect!(mode);
-                            } else {
-                              final router = GoRouter.maybeOf(context);
-                              if (router != null) {
-                                router.pushReplacement(mode.route);
-                              }
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 9, horizontal: 6),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    mode.icon,
-                                    size: 15,
-                                    color: mode == active
-                                        ? accent
-                                        : AppTheme.mutedText,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    mode.label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: mode == active
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                      color: mode == active
-                                          ? AppTheme.inkForeground
-                                          : AppTheme.mutedText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }
@@ -341,7 +197,7 @@ class AnalyticsRangeRail<T> extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: AnimatedAlign(
-                  duration: const Duration(milliseconds: 220),
+                  duration: const Duration(milliseconds: 240),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment(alignX, 0),
                   child: Container(
@@ -585,8 +441,8 @@ class AnalyticsKpiTile extends StatelessWidget {
   }
 }
 
-/// Finite-animated custom radial gauge with optional watch ticks, live/bonus
-/// secondary arc, and theme-harmonious luminous cap.
+/// Finite-animated custom radial gauge with sweeping micro-ticks, ambient halo,
+/// multi-stop gradient arc, leading jewel tip bead, and optional secondary arc.
 class AnalyticsRadialRing extends StatelessWidget {
   final double progress;
   final double secondaryProgress;
@@ -603,7 +459,7 @@ class AnalyticsRadialRing extends StatelessWidget {
     required this.progress,
     this.secondaryProgress = 0,
     this.size = 112,
-    this.strokeWidth = 9,
+    this.strokeWidth = 9.5,
     this.color,
     this.secondaryColor,
     this.segments,
@@ -614,12 +470,13 @@ class AnalyticsRadialRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = color ?? AppTheme.accentPrimary;
-    final secondaryTint = secondaryColor ?? tint.withValues(alpha: 0.45);
+    final secondaryTint = secondaryColor ?? tint.withValues(alpha: 0.42);
+    final isDark = AppTheme.current.isDark;
     final trackColor =
-        AppTheme.inkForeground.withValues(alpha: AppTheme.current.isDark ? 0.10 : 0.08);
+        AppTheme.inkForeground.withValues(alpha: isDark ? 0.11 : 0.08);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
       builder: (context, anim, child) {
         return SizedBox(
@@ -636,6 +493,7 @@ class AnalyticsRadialRing extends StatelessWidget {
               segments: segments,
               animFactor: anim,
               showTicks: showTicks,
+              isDark: isDark,
             ),
             child: Center(child: child),
           ),
@@ -656,6 +514,7 @@ class _RadialRingPainter extends CustomPainter {
   final List<({double fraction, Color color})>? segments;
   final double animFactor;
   final bool showTicks;
+  final bool isDark;
 
   _RadialRingPainter({
     required this.progress,
@@ -667,28 +526,44 @@ class _RadialRingPainter extends CustomPainter {
     required this.segments,
     required this.animFactor,
     required this.showTicks,
+    required this.isDark,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2 - 4;
     final rect = Rect.fromCircle(center: center, radius: radius);
     const startAngle = -math.pi / 2;
 
+    // Soft ambient radial inner bloom
+    final bloom = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: (isDark ? 0.16 : 0.08) * animFactor),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: radius + 12));
+    canvas.drawCircle(center, radius + 12, bloom);
+
     if (showTicks) {
       final tickPaint = Paint()
-        ..strokeWidth = 1.2
+        ..strokeWidth = 1.3
         ..strokeCap = StrokeCap.round;
-      final outer = radius + strokeWidth / 2 + 1.5;
-      final inner = outer - 3.5;
-      for (var i = 0; i < 36; i++) {
-        final angle = startAngle + (2 * math.pi * i / 36);
-        final major = i % 9 == 0;
-        tickPaint.color = trackColor.withValues(alpha: major ? 0.55 : 0.25);
+      final outer = radius + strokeWidth / 2 + 4.5;
+      for (var i = 0; i < 40; i++) {
+        final t = i / 40.0;
+        final revealed = animFactor >= t ? 1.0 : 0.18;
+        final angle = startAngle + (2 * math.pi * t);
+        final major = i % 10 == 0;
+        final inner = outer - (major ? 5.2 : 3.0);
+        final lit = progress > 0 && t <= progress;
+        tickPaint.color = lit
+            ? color.withValues(alpha: (major ? 0.85 : 0.45) * revealed)
+            : trackColor.withValues(alpha: (major ? 0.65 : 0.30) * revealed);
         canvas.drawLine(
-          Offset(center.dx + math.cos(angle) * (major ? inner - 1.5 : inner),
-              center.dy + math.sin(angle) * (major ? inner - 1.5 : inner)),
+          Offset(center.dx + math.cos(angle) * inner,
+              center.dy + math.sin(angle) * inner),
           Offset(center.dx + math.cos(angle) * outer,
               center.dy + math.sin(angle) * outer),
           tickPaint,
@@ -696,60 +571,124 @@ class _RadialRingPainter extends CustomPainter {
       }
     }
 
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, trackPaint);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round,
+    );
 
     if (segments != null && segments!.isNotEmpty) {
       var cursor = startAngle;
-      final totalFraction =
-          segments!.fold<double>(0, (sum, s) => sum + s.fraction);
-      final gap = segments!.length > 1 ? 0.05 : 0.0;
+      final gap = segments!.length > 1 ? 0.06 : 0.0;
       for (final seg in segments!) {
         if (seg.fraction <= 0) continue;
-        final rawSweep = (2 * math.pi * seg.fraction * animFactor) - gap;
-        if (rawSweep <= 0.01) continue;
-        final paint = Paint()
-          ..color = seg.color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeCap = StrokeCap.round;
-        canvas.drawArc(rect, cursor + gap / 2, rawSweep, false, paint);
-        cursor += 2 * math.pi * seg.fraction * animFactor;
+        final sweep = 2 * math.pi * seg.fraction * animFactor;
+        final drawSweep = sweep - gap;
+        if (drawSweep <= 0.015) {
+          cursor += sweep;
+          continue;
+        }
+        canvas.drawArc(
+          rect,
+          cursor + gap / 2,
+          drawSweep,
+          false,
+          Paint()
+            ..color = seg.color.withValues(alpha: 0.28)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = strokeWidth + 5
+            ..strokeCap = StrokeCap.round
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        );
+        canvas.drawArc(
+          rect,
+          cursor + gap / 2,
+          drawSweep,
+          false,
+          Paint()
+            ..color = seg.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = strokeWidth
+            ..strokeCap = StrokeCap.round,
+        );
+        cursor += sweep;
       }
-      if (totalFraction < 0.99 && segments!.isEmpty) return;
       return;
     }
 
     if (secondaryProgress > 0.002) {
-      final secPaint = Paint()
-        ..color = secondaryColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
       canvas.drawArc(
-          rect, startAngle, 2 * math.pi * secondaryProgress, false, secPaint);
+        rect,
+        startAngle,
+        2 * math.pi * secondaryProgress,
+        false,
+        Paint()
+          ..color = secondaryColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round,
+      );
     }
 
     if (progress > 0.002) {
-      final glowPaint = Paint()
-        ..color = color.withValues(alpha: 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth + 4
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
       final sweep = 2 * math.pi * progress;
-      canvas.drawArc(rect, startAngle, sweep, false, glowPaint);
+      final bright = Color.lerp(color, Colors.white, isDark ? 0.34 : 0.16)!;
+      final deep = Color.lerp(color, Colors.black, isDark ? 0.12 : 0.06)!;
 
-      final arcPaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(rect, startAngle, sweep, false, arcPaint);
+      // Multi-layer glow
+      canvas.drawArc(
+        rect,
+        startAngle,
+        sweep,
+        false,
+        Paint()
+          ..color = color.withValues(alpha: isDark ? 0.38 : 0.24)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 7
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+
+      final grad = SweepGradient(
+        startAngle: 0,
+        endAngle: math.max(0.1, sweep),
+        colors: [deep, color, bright],
+        transform: const GradientRotation(startAngle),
+      );
+      canvas.drawArc(
+        rect,
+        startAngle,
+        sweep,
+        false,
+        Paint()
+          ..shader = grad.createShader(rect)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round,
+      );
+
+      // Leading luminous jewel tip bead
+      final tipAngle = startAngle + sweep;
+      final tip = Offset(
+        center.dx + math.cos(tipAngle) * radius,
+        center.dy + math.sin(tipAngle) * radius,
+      );
+      canvas.drawCircle(
+        tip,
+        strokeWidth * 0.72,
+        Paint()
+          ..color = bright.withValues(alpha: 0.45)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+      canvas.drawCircle(
+        tip,
+        strokeWidth * 0.30,
+        Paint()..color = Colors.white,
+      );
     }
   }
 
@@ -763,8 +702,10 @@ class _RadialRingPainter extends CustomPainter {
       old.segments != segments;
 }
 
-/// Interactive scrubbable bar / cumulative velocity chart supporting 7D, 14D,
-/// and 30D with an optional dashed threshold line (Daily Goal or Average).
+/// Heavy, ultra-smooth interactive scrubbable bar chart supporting 7D, 14D,
+/// and 30D with staggered spring-wave entrance, ambient floor reflections,
+/// vertical spotlight beam, specular top caps, and animated dashed threshold line.
+/// Pure bars only (no trend toggle).
 class KineticActivityChart extends StatefulWidget {
   final List<int> values;
   final DateTime today;
@@ -772,10 +713,10 @@ class KineticActivityChart extends StatefulWidget {
   final String Function(int index, int value)? detailFormatter;
   final double? thresholdValue;
   final String? thresholdLabel;
-  final bool cumulative;
   final Color? accent;
   final String keyPrefix;
-  final List<int>? restDayWeekdays; // ISO weekdays treated as grace days
+  final List<int>? restDayWeekdays;
+  final Object? animationSeed;
 
   const KineticActivityChart({
     super.key,
@@ -785,23 +726,46 @@ class KineticActivityChart extends StatefulWidget {
     this.detailFormatter,
     this.thresholdValue,
     this.thresholdLabel,
-    this.cumulative = false,
     this.accent,
     this.keyPrefix = 'activity-day',
     this.restDayWeekdays,
+    this.animationSeed,
   });
 
   @override
   State<KineticActivityChart> createState() => _KineticActivityChartState();
 }
 
-class _KineticActivityChartState extends State<KineticActivityChart> {
+class _KineticActivityChartState extends State<KineticActivityChart>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entry;
   int? _selected;
 
-  List<int> get _series {
-    if (!widget.cumulative) return widget.values;
-    var sum = 0;
-    return [for (final v in widget.values) sum += v];
+  @override
+  void initState() {
+    super.initState();
+    _entry = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 820),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant KineticActivityChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.values.length != widget.values.length ||
+        oldWidget.animationSeed != widget.animationSeed) {
+      _selected = null;
+      _entry
+        ..reset()
+        ..forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entry.dispose();
+    super.dispose();
   }
 
   void _selectIndex(int i) {
@@ -817,22 +781,18 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
     final count = widget.values.length;
     if (count == 0) return const SizedBox.shrink();
     final tint = widget.accent ?? AppTheme.accentPrimary;
-    final series = _series;
     final activeIndex =
         _selected != null && _selected! < count ? _selected! : count - 1;
     final date = widget.today.subtract(Duration(days: count - 1 - activeIndex));
-    final selectedVal = series[activeIndex];
-    final targetLine = widget.cumulative && widget.thresholdValue != null
-        ? widget.thresholdValue! * count
-        : widget.thresholdValue;
-    final rawMax = series.fold<double>(0, (a, b) => b > a ? b.toDouble() : a);
-    final peak = math.max(
-      1.0,
-      math.max(rawMax, (targetLine ?? 0) * 1.08),
-    );
+    final selectedVal = widget.values[activeIndex];
+    final targetLine = widget.thresholdValue;
+    final rawMax =
+        widget.values.fold<double>(0, (a, b) => b > a ? b.toDouble() : a);
+    final peak = math.max(1.0, math.max(rawMax, (targetLine ?? 0) * 1.12));
     final isDark = AppTheme.current.isDark;
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final chartHeight = 132.0 + 18.0 * (textScale - 1.0);
+    final chartHeight = 160.0 + 18.0 * (textScale - 1.0);
+    final plotHeight = chartHeight - 28.0;
     final labelStep = count <= 7
         ? 1
         : count <= 14
@@ -840,7 +800,7 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
             : 5;
 
     final detailText = widget.detailFormatter != null
-        ? widget.detailFormatter!(activeIndex, widget.values[activeIndex])
+        ? widget.detailFormatter!(activeIndex, selectedVal)
         : widget.valueFormatter(selectedVal);
 
     return Column(
@@ -848,7 +808,7 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
       children: [
         Wrap(
           spacing: 10,
-          runSpacing: 4,
+          runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
@@ -859,23 +819,30 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
                 color: AppTheme.mutedText,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
               decoration: BoxDecoration(
-                color: tint.withValues(alpha: isDark ? 0.20 : 0.10),
-                borderRadius: BorderRadius.circular(8),
+                color: tint.withValues(alpha: isDark ? 0.24 : 0.12),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: tint.withValues(alpha: isDark ? 0.34 : 0.20),
+                ),
               ),
               child: Text(
                 detailText,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   color: tint,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
-            if (widget.thresholdLabel != null && targetLine != null && targetLine > 0)
+            if (widget.thresholdLabel != null &&
+                targetLine != null &&
+                targetLine > 0)
               Text(
                 widget.thresholdLabel!,
                 style: TextStyle(
@@ -886,72 +853,71 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
               ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
             final plotWidth = constraints.maxWidth;
             final slotW = plotWidth / count;
-            final thresholdY = targetLine != null && targetLine > 0 && !widget.cumulative
-                ? ((1 - (targetLine / peak)).clamp(0.05, 0.95) *
-                    (chartHeight - 28))
-                : null;
 
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onHorizontalDragUpdate: (details) {
-                final i = (details.localPosition.dx / slotW).floor();
-                _selectIndex(i);
-              },
+              onHorizontalDragStart: (d) =>
+                  _selectIndex((d.localPosition.dx / slotW).floor()),
+              onHorizontalDragUpdate: (d) =>
+                  _selectIndex((d.localPosition.dx / slotW).floor()),
               child: SizedBox(
                 height: chartHeight,
-                child: widget.cumulative
-                    ? _CumulativeAreaCanvas(
-                        series: series,
-                        peak: peak,
-                        selected: activeIndex,
-                        accent: tint,
-                        targetEndValue: targetLine,
-                        today: widget.today,
-                        labelStep: labelStep,
-                        onSelect: _selectIndex,
-                        keyPrefix: widget.keyPrefix,
-                      )
-                    : Stack(
-                        children: [
-                          if (thresholdY != null)
-                            Positioned(
-                              top: thresholdY,
-                              left: 0,
-                              right: 0,
-                              child: CustomPaint(
-                                size: Size(plotWidth, 1),
-                                painter: _DashedLinePainter(
-                                  color: tint.withValues(
-                                      alpha: isDark ? 0.55 : 0.45),
+                child: AnimatedBuilder(
+                  animation: _entry,
+                  builder: (context, _) {
+                    final master = _entry.value;
+                    final lineProgress =
+                        Curves.easeOutCubic.transform(master.clamp(0.0, 1.0));
+                    return Stack(
+                      children: [
+                        // Grid rails, spotlight beam, floor reflection & threshold line
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: plotHeight,
+                          child: CustomPaint(
+                            painter: _KineticBarsBackdropPainter(
+                              values: widget.values,
+                              peak: peak,
+                              selectedIndex: activeIndex,
+                              accent: tint,
+                              thresholdValue: targetLine,
+                              lineProgress: lineProgress,
+                              isDark: isDark,
+                            ),
+                          ),
+                        ),
+                        // Interactive staggered bars + X labels
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (var i = 0; i < count; i++)
+                              Expanded(
+                                child: _buildBarCell(
+                                  i: i,
+                                  count: count,
+                                  value: widget.values[i],
+                                  peak: peak,
+                                  plotHeight: plotHeight,
+                                  selected: i == activeIndex,
+                                  accent: tint,
+                                  labelStep: labelStep,
+                                  isDark: isDark,
+                                  master: master,
                                 ),
                               ),
-                            ),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              for (var i = 0; i < count; i++)
-                                Expanded(
-                                  child: _buildBarCell(
-                                    i: i,
-                                    count: count,
-                                    value: widget.values[i],
-                                    peak: peak,
-                                    plotHeight: chartHeight - 28,
-                                    selected: i == activeIndex,
-                                    accent: tint,
-                                    labelStep: labelStep,
-                                    isDark: isDark,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             );
           },
@@ -970,6 +936,7 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
     required Color accent,
     required int labelStep,
     required bool isDark,
+    required double master,
   }) {
     final day = widget.today.subtract(Duration(days: count - 1 - i));
     final isRest = value == 0 &&
@@ -977,19 +944,29 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
         widget.restDayWeekdays!.contains(day.weekday);
     final isLast = i == count - 1;
     final showLabel = isLast || i % labelStep == 0;
-    final barHeight = value == 0
+
+    // Staggered spring rise wave across columns (clamped to keep layout safe)
+    final startFrac = (i / math.max(1, count)) * 0.34;
+    final endFrac = math.min(1.0, startFrac + 0.66);
+    final localT = ((master - startFrac) / (endFrac - startFrac)).clamp(0.0, 1.0);
+    final rise = Curves.easeOutBack.transform(localT).clamp(0.0, 1.07);
+    final opacity = Curves.easeOut.transform(localT).clamp(0.0, 1.0);
+
+    final targetH = value == 0
         ? 4.0
-        : (8.0 + (plotHeight - 16.0) * (value / peak)).clamp(8.0, plotHeight - 4);
+        : (12.0 + (plotHeight - 28.0) * (value / peak))
+            .clamp(12.0, plotHeight - 16.0);
+    final animH = value == 0 ? 4.0 : (targetH * rise).clamp(4.0, plotHeight - 10);
     final hPad = count <= 7
         ? 6.0
         : count <= 14
             ? 3.0
             : 1.4;
     final radius = count <= 7
-        ? 7.0
+        ? 8.0
         : count <= 14
-            ? 5.0
-            : 3.0;
+            ? 5.5
+            : 3.2;
     final label = !showLabel
         ? ''
         : isLast
@@ -998,67 +975,104 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
                 ? DateFormat('EE').format(day).substring(0, 2)
                 : DateFormat('d').format(day);
 
+    final bright = Color.lerp(accent, Colors.white, isDark ? 0.34 : 0.14)!;
+    final deep = Color.lerp(accent, Colors.black, isDark ? 0.18 : 0.04)!;
+
     return Semantics(
       button: true,
       selected: selected,
-      label: '${DateFormat('EEE d MMM').format(day)}: ${widget.valueFormatter(value)}',
+      label:
+          '${DateFormat('EEE d MMM').format(day)}: ${widget.valueFormatter(value)}',
       child: InkWell(
         key: ValueKey('${widget.keyPrefix}-$i'),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         onTap: () => _selectIndex(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             if (selected && value > 0)
-              Container(
-                width: 4.5,
-                height: 4.5,
-                margin: const EdgeInsets.only(bottom: 3),
-                decoration: BoxDecoration(
-                  color: accent,
-                  shape: BoxShape.circle,
+              Opacity(
+                opacity: opacity,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(bottom: 4),
+                  decoration: BoxDecoration(
+                    color: bright,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: 0.72),
+                        blurRadius: 8,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              height: barHeight,
-              margin: EdgeInsets.symmetric(horizontal: hPad),
-              decoration: BoxDecoration(
-                gradient: value == 0
-                    ? null
-                    : LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: selected
-                            ? [
-                                Color.lerp(accent, Colors.white,
-                                    isDark ? 0.25 : 0.08)!,
-                                accent.withValues(alpha: 0.78),
-                              ]
-                            : [
-                                accent.withValues(alpha: isDark ? 0.56 : 0.45),
-                                accent.withValues(alpha: isDark ? 0.26 : 0.20),
-                              ],
-                      ),
-                color: value == 0
-                    ? (isRest
-                        ? Colors.transparent
-                        : AppTheme.inkForeground
-                            .withValues(alpha: isDark ? 0.14 : 0.10))
-                    : null,
-                border: value == 0 && isRest
-                    ? Border.all(
-                        color: AppTheme.mutedText.withValues(alpha: 0.35),
-                        width: 0.9,
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(radius),
+            Opacity(
+              opacity: value == 0 ? 1.0 : opacity,
+              child: Container(
+                height: animH,
+                margin: EdgeInsets.symmetric(horizontal: hPad),
+                decoration: BoxDecoration(
+                  gradient: value == 0
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.45, 1.0],
+                          colors: selected
+                              ? [bright, accent, deep.withValues(alpha: 0.88)]
+                              : [
+                                  accent.withValues(
+                                      alpha: isDark ? 0.64 : 0.50),
+                                  accent.withValues(
+                                      alpha: isDark ? 0.36 : 0.28),
+                                  accent.withValues(
+                                      alpha: isDark ? 0.16 : 0.12),
+                                ],
+                        ),
+                  color: value == 0
+                      ? (isRest
+                          ? Colors.transparent
+                          : AppTheme.inkForeground
+                              .withValues(alpha: isDark ? 0.14 : 0.10))
+                      : null,
+                  border: value == 0 && isRest
+                      ? Border.all(
+                          color: AppTheme.mutedText.withValues(alpha: 0.35),
+                          width: 0.9,
+                        )
+                      : (selected && value > 0
+                          ? Border(
+                              top: BorderSide(
+                                color: Colors.white.withValues(
+                                    alpha: isDark ? 0.78 : 0.62),
+                                width: 1.5,
+                              ),
+                            )
+                          : null),
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(radius),
+                    bottom: Radius.circular(math.max(2.0, radius * 0.45)),
+                  ),
+                  boxShadow: selected && value > 0
+                      ? [
+                          BoxShadow(
+                            color: accent.withValues(
+                                alpha: isDark ? 0.48 : 0.28),
+                            blurRadius: 14,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             SizedBox(
-              height: 16,
+              height: 18,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -1078,229 +1092,121 @@ class _KineticActivityChartState extends State<KineticActivityChart> {
   }
 }
 
-class _CumulativeAreaCanvas extends StatelessWidget {
-  final List<int> series;
+class _KineticBarsBackdropPainter extends CustomPainter {
+  final List<int> values;
   final double peak;
-  final int selected;
+  final int selectedIndex;
   final Color accent;
-  final double? targetEndValue;
-  final DateTime today;
-  final int labelStep;
-  final ValueChanged<int> onSelect;
-  final String keyPrefix;
+  final double? thresholdValue;
+  final double lineProgress;
+  final bool isDark;
 
-  const _CumulativeAreaCanvas({
-    required this.series,
+  _KineticBarsBackdropPainter({
+    required this.values,
     required this.peak,
-    required this.selected,
+    required this.selectedIndex,
     required this.accent,
-    required this.targetEndValue,
-    required this.today,
-    required this.labelStep,
-    required this.onSelect,
-    required this.keyPrefix,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final count = series.length;
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _AreaCurvePainter(
-                    series: series,
-                    peak: peak,
-                    selected: selected,
-                    accent: accent,
-                    targetEndValue: targetEndValue,
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var i = 0; i < count; i++)
-                    Expanded(
-                      child: GestureDetector(
-                        key: ValueKey('$keyPrefix-$i'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onSelect(i),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            for (var i = 0; i < count; i++)
-              Expanded(
-                child: SizedBox(
-                  height: 16,
-                  child: (i == count - 1 || i % labelStep == 0)
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            i == count - 1
-                                ? 'Now'
-                                : DateFormat('d').format(
-                                    today.subtract(Duration(days: count - 1 - i)),
-                                  ),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: i == selected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: i == selected
-                                  ? AppTheme.inkForeground
-                                  : AppTheme.mutedText,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _AreaCurvePainter extends CustomPainter {
-  final List<int> series;
-  final double peak;
-  final int selected;
-  final Color accent;
-  final double? targetEndValue;
-
-  _AreaCurvePainter({
-    required this.series,
-    required this.peak,
-    required this.selected,
-    required this.accent,
-    required this.targetEndValue,
+    required this.thresholdValue,
+    required this.lineProgress,
+    required this.isDark,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (series.isEmpty) return;
-    const topPad = 8.0;
-    final usableH = math.max(10.0, size.height - topPad - 4);
-    final stepX = series.length <= 1 ? 0.0 : size.width / (series.length - 1);
+    final gridPaint = Paint()
+      ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.06 : 0.05)
+      ..strokeWidth = 0.8;
 
-    Offset pointAt(int i, double val) => Offset(
-          series.length <= 1 ? size.width / 2 : i * stepX,
-          topPad + usableH * (1 - (val / peak).clamp(0.0, 1.0)),
+    for (final frac in const [0.25, 0.50, 0.75]) {
+      final y = size.height * (1 - frac);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Baseline
+    canvas.drawLine(
+      Offset(0, size.height - 0.5),
+      Offset(size.width, size.height - 0.5),
+      Paint()
+        ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.14 : 0.10)
+        ..strokeWidth = 1.0,
+    );
+
+    // Selected column vertical spotlight beam
+    if (values.isNotEmpty) {
+      final slotW = size.width / values.length;
+      final beamRect = Rect.fromLTWH(
+        selectedIndex * slotW,
+        0,
+        slotW,
+        size.height,
+      );
+      canvas.drawRect(
+        beamRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: isDark ? 0.02 : 0.01),
+              accent.withValues(alpha: isDark ? 0.16 : 0.09),
+            ],
+          ).createShader(beamRect),
+      );
+    }
+
+    // Subtle floor bloom beneath active bars
+    if (values.isNotEmpty) {
+      final slotW = size.width / values.length;
+      for (var i = 0; i < values.length; i++) {
+        if (values[i] <= 0) continue;
+        final cx = (i + 0.5) * slotW;
+        final strength = (values[i] / peak).clamp(0.15, 1.0);
+        canvas.drawCircle(
+          Offset(cx, size.height),
+          math.min(slotW * 0.85, 18.0),
+          Paint()
+            ..color = accent.withValues(
+              alpha: (isDark ? 0.18 : 0.10) * strength * lineProgress,
+            )
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
         );
-
-    if (targetEndValue != null && targetEndValue! > 0) {
-      final p0 = pointAt(0, 0);
-      final p1 = pointAt(series.length - 1, targetEndValue!);
-      final dashPaint = Paint()
-        ..color = accent.withValues(alpha: 0.42)
-        ..strokeWidth = 1.3;
-      const dashLen = 5.0;
-      const gapLen = 4.0;
-      final totalLen = (p1 - p0).distance;
-      if (totalLen > 1) {
-        final dir = (p1 - p0) / totalLen;
-        var d = 0.0;
-        while (d < totalLen) {
-          final endD = math.min(d + dashLen, totalLen);
-          canvas.drawLine(p0 + dir * d, p0 + dir * endD, dashPaint);
-          d += dashLen + gapLen;
-        }
       }
     }
 
-    final pts = [
-      for (var i = 0; i < series.length; i++) pointAt(i, series[i].toDouble())
-    ];
-    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 1; i < pts.length; i++) {
-      final prev = pts[i - 1];
-      final curr = pts[i];
-      final midX = (prev.dx + curr.dx) / 2;
-      line.cubicTo(midX, prev.dy, midX, curr.dy, curr.dx, curr.dy);
+    // Animated left-to-right dashed threshold line
+    if (thresholdValue != null && thresholdValue! > 0) {
+      final y = (1 - (thresholdValue! / peak)).clamp(0.06, 0.94) * size.height;
+      final targetX = size.width * lineProgress;
+      final dashPaint = Paint()
+        ..color = accent.withValues(alpha: isDark ? 0.65 : 0.55)
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      var x = 0.0;
+      while (x < targetX) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + 6, targetX), y),
+          dashPaint,
+        );
+        x += 10.5;
+      }
     }
-
-    final fill = Path.from(line)
-      ..lineTo(pts.last.dx, size.height)
-      ..lineTo(pts.first.dx, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            accent.withValues(alpha: 0.30),
-            accent.withValues(alpha: 0.02),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    final selPt = pts[selected.clamp(0, pts.length - 1)];
-    canvas.drawCircle(
-      selPt,
-      7,
-      Paint()..color = accent.withValues(alpha: 0.24),
-    );
-    canvas.drawCircle(selPt, 4, Paint()..color = accent);
-    canvas.drawCircle(selPt, 2, Paint()..color = AppTheme.cardBackground);
   }
 
   @override
-  bool shouldRepaint(covariant _AreaCurvePainter old) =>
-      old.series != series ||
-      old.selected != selected ||
+  bool shouldRepaint(covariant _KineticBarsBackdropPainter old) =>
+      old.values != values ||
+      old.selectedIndex != selectedIndex ||
       old.accent != accent ||
-      old.targetEndValue != targetEndValue;
+      old.thresholdValue != thresholdValue ||
+      old.lineProgress != lineProgress;
 }
 
-class _DashedLinePainter extends CustomPainter {
-  final Color color;
-  _DashedLinePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.2;
-    var x = 0.0;
-    while (x < size.width) {
-      canvas.drawLine(
-          Offset(x, 0), Offset(math.min(x + 5, size.width), 0), paint);
-      x += 9;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedLinePainter old) => old.color != color;
-}
-
-/// 24-hour time-of-day rhythm curve anchored to the user's `dayStartHour`.
+/// Heavy animated 24-hour study-day rhythm visualizer with smooth cubic area
+/// wave backdrop, staggered gradient bars, drag-scrub beam, and zero persona tags.
 class HourlyRhythmCurve extends StatefulWidget {
   final List<int> hourlySeconds;
   final int dayStartHour;
-  final Chronotype chronotype;
   final String Function(int seconds) formatDuration;
   final Color? accent;
 
@@ -1308,7 +1214,6 @@ class HourlyRhythmCurve extends StatefulWidget {
     super.key,
     required this.hourlySeconds,
     required this.dayStartHour,
-    required this.chronotype,
     required this.formatDuration,
     this.accent,
   });
@@ -1317,8 +1222,25 @@ class HourlyRhythmCurve extends StatefulWidget {
   State<HourlyRhythmCurve> createState() => _HourlyRhythmCurveState();
 }
 
-class _HourlyRhythmCurveState extends State<HourlyRhythmCurve> {
+class _HourlyRhythmCurveState extends State<HourlyRhythmCurve>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entry;
   int? _selectedSlot;
+
+  @override
+  void initState() {
+    super.initState();
+    _entry = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _entry.dispose();
+    super.dispose();
+  }
 
   String _hourLabel(int hour) {
     final norm = hour % 24;
@@ -1328,9 +1250,18 @@ class _HourlyRhythmCurveState extends State<HourlyRhythmCurve> {
     return '${norm - 12}p';
   }
 
+  void _selectSlot(int slot) {
+    final clamped = slot.clamp(0, 23);
+    if (_selectedSlot != clamped) {
+      HapticFeedback.selectionClick();
+      setState(() => _selectedSlot = clamped);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tint = widget.accent ?? AppTheme.accentPrimary;
+    final isDark = AppTheme.current.isDark;
     final ordered = List<int>.generate(
       24,
       (i) => widget.hourlySeconds[(widget.dayStartHour + i) % 24],
@@ -1344,113 +1275,278 @@ class _HourlyRhythmCurveState extends State<HourlyRhythmCurve> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: 10,
+          runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              'Study-day rhythm',
+              'Study rhythm',
               style: AppTypography.sectionHeading(fontSize: 16),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: tint.withValues(alpha: AppTheme.current.isDark ? 0.18 : 0.10),
-                borderRadius: BorderRadius.circular(999),
+                color: tint.withValues(alpha: isDark ? 0.22 : 0.11),
+                borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                widget.chronotype.label,
+                '${_hourLabel(activeHour)}–${_hourLabel(activeHour + 1)} · ${widget.formatDuration(ordered[activeSlot])}',
                 style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
                   color: tint,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          '${_hourLabel(activeHour)} – ${_hourLabel(activeHour + 1)} · ${widget.formatDuration(ordered[activeSlot])}',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.mutedText,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 82,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var i = 0; i < 24; i++)
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _selectedSlot = i);
-                    },
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final slotW = constraints.maxWidth / 24.0;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: (d) =>
+                  _selectSlot((d.localPosition.dx / slotW).floor()),
+              onHorizontalDragUpdate: (d) =>
+                  _selectSlot((d.localPosition.dx / slotW).floor()),
+              onTapDown: (d) =>
+                  _selectSlot((d.localPosition.dx / slotW).floor()),
+              child: SizedBox(
+                height: 112,
+                child: AnimatedBuilder(
+                  animation: _entry,
+                  builder: (context, _) {
+                    final anim = _entry.value;
+                    return Column(
                       children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          height: ordered[i] == 0
-                              ? 3
-                              : (8 + 54 * ordered[i] / peak).clamp(8.0, 62.0),
-                          margin: const EdgeInsets.symmetric(horizontal: 1.2),
-                          decoration: BoxDecoration(
-                            color: ordered[i] == 0
-                                ? AppTheme.inkForeground.withValues(
-                                    alpha: AppTheme.current.isDark ? 0.12 : 0.08)
-                                : tint.withValues(
-                                    alpha: i == activeSlot ? 1.0 : 0.44),
-                            borderRadius: BorderRadius.circular(3),
+                        Expanded(
+                          child: CustomPaint(
+                            size: Size(constraints.maxWidth, 90),
+                            painter: _RhythmWaveBarsPainter(
+                              values: ordered,
+                              peak: peak.toDouble(),
+                              activeSlot: activeSlot,
+                              accent: tint,
+                              anim: anim,
+                              isDark: isDark,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 5),
-                        SizedBox(
-                          height: 12,
-                          child: i % 6 == 0
-                              ? FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _hourLabel((widget.dayStartHour + i) % 24),
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.mutedText,
-                                    ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            for (var i = 0; i < 24; i++)
+                              Expanded(
+                                child: SizedBox(
+                                  height: 14,
+                                  child: i % 6 == 0
+                                      ? FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            _hourLabel(
+                                                (widget.dayStartHour + i) % 24),
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: i == activeSlot
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w600,
+                                              color: i == activeSlot
+                                                  ? AppTheme.inkForeground
+                                                  : AppTheme.mutedText,
+                                            ),
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
-                    ),
-                  ),
+                    );
+                  },
                 ),
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-/// Thin proportional stacked bar showing where project focus went.
+class _RhythmWaveBarsPainter extends CustomPainter {
+  final List<int> values;
+  final double peak;
+  final int activeSlot;
+  final Color accent;
+  final double anim;
+  final bool isDark;
+
+  _RhythmWaveBarsPainter({
+    required this.values,
+    required this.peak,
+    required this.activeSlot,
+    required this.accent,
+    required this.anim,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final slotW = size.width / 24.0;
+    final usableH = size.height - 14.0;
+    final bright = Color.lerp(accent, Colors.white, isDark ? 0.36 : 0.16)!;
+    final easedMaster = Curves.easeOutCubic.transform(anim.clamp(0.0, 1.0));
+
+    // Smooth ambient cubic-bezier wave backdrop
+    final pts = <Offset>[];
+    for (var i = 0; i < 24; i++) {
+      final norm = peak <= 1 ? 0.0 : (values[i] / peak).clamp(0.0, 1.0);
+      pts.add(Offset(
+        (i + 0.5) * slotW,
+        size.height - (norm * usableH * easedMaster),
+      ));
+    }
+    final wavePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      final mid = (pts[i - 1].dx + pts[i].dx) / 2;
+      wavePath.cubicTo(
+          mid, pts[i - 1].dy, mid, pts[i].dy, pts[i].dx, pts[i].dy);
+    }
+    final fillPath = Path.from(wavePath)
+      ..lineTo(pts.last.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            accent.withValues(alpha: isDark ? 0.24 : 0.14),
+            accent.withValues(alpha: 0.01),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      wavePath,
+      Paint()
+        ..color = accent.withValues(alpha: isDark ? 0.42 : 0.32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Baseline
+    canvas.drawLine(
+      Offset(0, size.height - 0.5),
+      Offset(size.width, size.height - 0.5),
+      Paint()
+        ..color = AppTheme.inkForeground.withValues(alpha: isDark ? 0.12 : 0.09)
+        ..strokeWidth = 0.9,
+    );
+
+    // Glowing vertical beam for active hour
+    final beamX = (activeSlot + 0.5) * slotW;
+    canvas.drawLine(
+      Offset(beamX, 0),
+      Offset(beamX, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            accent.withValues(alpha: isDark ? 0.36 : 0.22),
+          ],
+        ).createShader(Rect.fromLTWH(beamX - 1, 0, 2, size.height))
+        ..strokeWidth = 1.8,
+    );
+
+    // Staggered sculpted bars
+    for (var i = 0; i < 24; i++) {
+      final start = (i / 24.0) * 0.32;
+      final local = ((anim - start) / 0.68).clamp(0.0, 1.0);
+      final rise = Curves.easeOutBack.transform(local).clamp(0.0, 1.06);
+      final v = values[i];
+      final barW = math.max(3.5, slotW * 0.56);
+      final left = (i + 0.5) * slotW - barW / 2;
+      if (v <= 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(left, size.height - 3.0, barW, 3.0),
+            const Radius.circular(2),
+          ),
+          Paint()
+            ..color = AppTheme.inkForeground
+                .withValues(alpha: isDark ? 0.12 : 0.08),
+        );
+        continue;
+      }
+      final h = ((v / peak) * usableH * rise).clamp(6.0, size.height - 8.0);
+      final rect = Rect.fromLTWH(left, size.height - h, barW, h);
+      final active = i == activeSlot;
+      if (active) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect.inflate(2), const Radius.circular(4)),
+          Paint()
+            ..color = accent.withValues(alpha: isDark ? 0.42 : 0.24)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+        );
+      }
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(3.5)),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: active
+                ? [bright, accent]
+                : [
+                    accent.withValues(alpha: isDark ? 0.68 : 0.54),
+                    accent.withValues(alpha: isDark ? 0.24 : 0.18),
+                  ],
+          ).createShader(rect),
+      );
+      if (active) {
+        final topCenter = Offset((i + 0.5) * slotW, rect.top - 5);
+        canvas.drawCircle(
+          topCenter,
+          5.5,
+          Paint()
+            ..color = accent.withValues(alpha: 0.40)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+        canvas.drawCircle(topCenter, 2.8, Paint()..color = Colors.white);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RhythmWaveBarsPainter old) =>
+      old.values != values ||
+      old.activeSlot != activeSlot ||
+      old.anim != anim ||
+      old.accent != accent;
+}
+
+/// Animated thin proportional stacked bar showing where project focus went.
 class FocusSplitBar extends StatelessWidget {
   final List<({String id, String label, int seconds, Color color})> slices;
   final String Function(int seconds) formatDuration;
-  final ValueChanged<String> onTapSlice;
+  final ValueChanged<String>? onTapSlice;
+  final bool showLabels;
 
   const FocusSplitBar({
     super.key,
     required this.slices,
     required this.formatDuration,
-    required this.onTapSlice,
+    this.onTapSlice,
+    this.showLabels = true,
   });
 
   @override
@@ -1463,72 +1559,87 @@ class FocusSplitBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            height: 8,
-            child: Row(
-              children: [
-                for (var i = 0; i < visible.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 2),
-                  Expanded(
-                    flex: math.max(1, (visible[i].seconds * 100 ~/ total)),
-                    child: Container(color: visible[i].color),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final slice in visible.take(4))
-              InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => onTapSlice(slice.id),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, anim, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: anim,
+                child: SizedBox(
+                  height: 8.5,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: slice.color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          '${slice.label} · ${formatDuration(slice.seconds)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.mutedText,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                      for (var i = 0; i < visible.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2.5),
+                        Expanded(
+                          flex: math.max(1, (visible[i].seconds * 100 ~/ total)),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Color.lerp(
+                                      visible[i].color, Colors.white, 0.16)!,
+                                  visible[i].color,
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
               ),
-          ],
+            ),
+          ),
         ),
+        if (showLabels) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              for (final slice in visible.take(3))
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: slice.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        '${slice.label} · ${formatDuration(slice.seconds)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.mutedText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-/// Compact 7-day completion sparkline for active project review cards.
+/// Animated 7-day completion sparkline with gradient area fill & glowing tip.
 class MiniSparkline extends StatelessWidget {
   final List<int> values;
   final Color color;
@@ -1539,17 +1650,22 @@ class MiniSparkline extends StatelessWidget {
     super.key,
     required this.values,
     required this.color,
-    this.width = 56,
-    this.height = 22,
+    this.width = 62,
+    this.height = 26,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      height: height,
-      child: CustomPaint(
-        painter: _SparklinePainter(values: values, color: color),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 680),
+      curve: Curves.easeOutCubic,
+      builder: (context, anim, _) => SizedBox(
+        width: width,
+        height: height,
+        child: CustomPaint(
+          painter: _SparklinePainter(values: values, color: color, anim: anim),
+        ),
       ),
     );
   }
@@ -1558,7 +1674,12 @@ class MiniSparkline extends StatelessWidget {
 class _SparklinePainter extends CustomPainter {
   final List<int> values;
   final Color color;
-  _SparklinePainter({required this.values, required this.color});
+  final double anim;
+  _SparklinePainter({
+    required this.values,
+    required this.color,
+    required this.anim,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1569,26 +1690,57 @@ class _SparklinePainter extends CustomPainter {
       for (var i = 0; i < values.length; i++)
         Offset(
           values.length <= 1 ? size.width / 2 : i * stepX,
-          size.height - 3 - ((size.height - 6) * (values[i] / maxVal)),
+          size.height - 4 - ((size.height - 8) * (values[i] / maxVal)),
         ),
     ];
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    final fullPath = Path()..moveTo(pts.first.dx, pts.first.dy);
     for (var i = 1; i < pts.length; i++) {
       final mid = (pts[i - 1].dx + pts[i].dx) / 2;
-      path.cubicTo(mid, pts[i - 1].dy, mid, pts[i].dy, pts[i].dx, pts[i].dy);
+      fullPath.cubicTo(
+          mid, pts[i - 1].dy, mid, pts[i].dy, pts[i].dx, pts[i].dy);
     }
+    final metrics = fullPath.computeMetrics().toList();
+    if (metrics.isEmpty) return;
+    final metric = metrics.first;
+    final partial = metric.extractPath(0, metric.length * anim);
+    final tip = metric.getTangentForOffset(metric.length * anim)?.position ??
+        pts.last;
+
+    final fillPath = Path.from(partial)
+      ..lineTo(tip.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
     canvas.drawPath(
-      path,
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.28),
+            color.withValues(alpha: 0.0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      partial,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
+        ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(pts.last, 2.3, Paint()..color = color);
+    canvas.drawCircle(
+      tip,
+      4.5,
+      Paint()
+        ..color = color.withValues(alpha: 0.36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawCircle(tip, 2.3, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(covariant _SparklinePainter old) =>
-      old.values != values || old.color != color;
+      old.values != values || old.color != color || old.anim != anim;
 }

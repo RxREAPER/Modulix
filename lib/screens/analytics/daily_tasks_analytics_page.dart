@@ -115,9 +115,6 @@ class _DailyTasksAnalyticsPageState
               MediaQuery.paddingOf(context).bottom + 36,
             ),
             children: [
-              const AnalyticsModeSwitcher(active: AnalyticsMode.tasks),
-              const SizedBox(height: 16),
-
               // ── Today Overview Hero ───────────────────────────────────
               AnalyticsSurface(
                 featured: true,
@@ -325,6 +322,7 @@ class _DailyTasksAnalyticsPageState
                     KineticActivityChart(
                       values: chartValues,
                       today: MetricsService.studyDayStart(state.dayStartHour),
+                      animationSeed: _days,
                       accent: accent,
                       keyPrefix: 'activity-day',
                       thresholdValue: avgPerDay > 0 ? avgPerDay : null,

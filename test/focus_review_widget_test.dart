@@ -90,23 +90,13 @@ void main() {
     expect(find.text('Session 0'), findsNothing);
     await tester.ensureVisible(find.text('Session 24'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Project insights'));
+    await tester.tap(find.text('Session 24'));
     await tester.pumpAndSettle();
     expect(find.text('Project insights p'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    router.go('/focus');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('analytics-tab-tasks')));
-    await tester.pumpAndSettle();
-    expect(find.text('Task review destination'), findsOneWidget);
-    router.go('/focus');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('analytics-tab-projects')));
-    await tester.pumpAndSettle();
-    expect(find.text('Project review destination'), findsOneWidget);
   });
 
   testWidgets('reports unavailable focus storage instead of showing zero',

@@ -317,6 +317,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Project insights'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Next'), 250,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('Focus on next task'), findsOneWidget);
   });

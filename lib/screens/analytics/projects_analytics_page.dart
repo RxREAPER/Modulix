@@ -119,14 +119,6 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
                       ),
                 ];
 
-          final insightText = review.overdueProjectCount > 0
-              ? '${review.overdueProjectCount} overdue ${review.overdueProjectCount == 1 ? 'project' : 'projects'} · ${review.overdue} overdue tasks'
-              : review.dueSoonCount > 0
-                  ? '${review.dueSoonCount} ${review.dueSoonCount == 1 ? 'deadline' : 'deadlines'} in 7d · ${review.completedLastSevenDays} done recently'
-                  : review.projects.isEmpty
-                      ? 'Create a project to track deadlines and focus.'
-                      : '${review.completed} of ${review.total} tasks complete across ${review.projects.length} active';
-
           final showCollapsedComplete =
               pending.isNotEmpty && complete.isNotEmpty && !_completedExpanded;
 
@@ -139,9 +131,6 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
               MediaQuery.paddingOf(context).bottom + 36,
             ),
             children: [
-              const AnalyticsModeSwitcher(active: AnalyticsMode.projects),
-              const SizedBox(height: 16),
-
               // ── Portfolio Hero ────────────────────────────────────────
               AnalyticsSurface(
                 featured: true,
@@ -149,14 +138,6 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (appState?.targetExam != null) ...[
-                      AnalyticsExamChip(
-                        targetExam: appState?.targetExam,
-                        targetExamDate: appState?.targetExamDate,
-                        accent: accent,
-                      ),
-                      const SizedBox(height: 14),
-                    ],
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final textScale = MediaQuery.textScalerOf(context)
@@ -210,18 +191,8 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${review.remaining} remaining across active projects',
+                              '${review.remaining} remaining',
                               style: TasksTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 12),
-                            AnalyticsInsightStrip(
-                              text: insightText,
-                              accent: review.overdueProjectCount > 0
-                                  ? TasksTheme.priorityP1
-                                  : accent,
-                              icon: review.overdueProjectCount > 0
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.insights_rounded,
                             ),
                           ],
                         );
@@ -351,6 +322,7 @@ class _ProjectsAnalyticsPageState extends ConsumerState<ProjectsAnalyticsPage> {
                     KineticActivityChart(
                       values: chartValues,
                       today: MetricsService.studyDayStart(state.dayStartHour),
+                      animationSeed: '$_days-$_focusMode',
                       accent: accent,
                       keyPrefix: 'activity-day',
                       thresholdValue: avgChartVal > 0 ? avgChartVal : null,
@@ -561,8 +533,6 @@ class _ProjectReviewCard extends StatelessWidget {
     final badge = _paceBadge();
     final spark = review.dailyCompletions(7);
     final pacePerDay = review.suggestedTasksPerDay;
-    final burndown = review.burndownComparison;
-    final nextTask = review.nextTask;
 
     return Semantics(
       button: true,
@@ -748,51 +718,15 @@ class _ProjectReviewCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 2,
-                  children: [
-                    Text(
-                      '${review.completed} of ${review.total} done${review.isComplete ? '' : ' · ${review.remaining} left'}',
-                      style: TasksTheme.bodySmall,
-                    ),
-                    if (burndown != null && !review.isComplete)
-                      Text(
-                        burndown.actual + 0.05 >= burndown.ideal
-                            ? 'Ahead of schedule'
-                            : 'Behind ideal curve',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: burndown.actual + 0.05 >= burndown.ideal
-                              ? const Color(0xFF059669)
-                              : TasksTheme.priorityP1,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              if (nextTask != null) ...[
-                const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(Icons.subdirectory_arrow_right_rounded,
-                        size: 15, color: accent),
-                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        nextTask.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.inkForeground.withValues(alpha: 0.85),
-                        ),
+                        '${review.completed} of ${review.total} done${review.isComplete ? '' : ' · ${review.remaining} left'}',
+                        style: TasksTheme.bodySmall,
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded,
-                        size: 18, color: accent),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: accent),
                   ],
                 ),
               ] else ...[
