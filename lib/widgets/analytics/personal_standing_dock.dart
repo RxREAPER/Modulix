@@ -1,46 +1,62 @@
 import 'package:flutter/material.dart';
+
 import '../../models/user_rank.dart';
 import '../../theme/app_theme.dart';
 import '../animations/apple_pressable.dart';
 import '../year_tag.dart';
 
-/// Minimalist, unboxed sticky dock displaying personal rank, study hours,
-/// and gap to enter Top 20 when user is ranked > 20.
+/// Floating tinted-glass sticky dock displaying personal rank, MBBS YearTag,
+/// focus duration, optional real gap to #20, and quick Focus launch orb.
 class PersonalStandingDock extends StatelessWidget {
   final UserStanding standing;
   final VoidCallback onStartFocus;
+  final int? gapToTop20Seconds;
 
   const PersonalStandingDock({
     super.key,
     required this.standing,
     required this.onStartFocus,
+    this.gapToTop20Seconds,
   });
+
+  String _fmtGap(int secs) {
+    final h = secs ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
+    if (h > 0 && m > 0) return '${h}h ${m}m to Top 20';
+    if (h > 0) return '${h}h to Top 20';
+    if (m > 0) return '${m}m to Top 20';
+    return '<1m to Top 20';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardBackground,
-        border: Border(
-          top: BorderSide(
-            color: AppTheme.cardBorder,
-            width: 0.8,
+    final isDark = AppTheme.current.isDark;
+    final accent = AppTheme.accentPrimary;
+    final base = AppTheme.cardBackground;
+    final surface = Color.lerp(base, accent, isDark ? 0.22 : 0.10)!;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: accent.withValues(alpha: isDark ? 0.34 : 0.22),
+            width: 1.0,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+              offset: const Offset(0, 6),
+              blurRadius: 20,
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.inkForeground.withValues(alpha: 0.08),
-            offset: const Offset(0, -3),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(18, 12, 16, 20),
-      child: SafeArea(
-        top: false,
         child: Row(
           children: [
-            // Rank Display
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -49,87 +65,94 @@ class PersonalStandingDock extends StatelessWidget {
                   'YOUR STANDING',
                   style: TextStyle(
                     fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.9,
                     color: AppTheme.mutedText,
                   ),
                 ),
-                const SizedBox(height: 1),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 2),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       '#${standing.rank}',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'monospace',
-                        color: AppTheme.accentPrimary,
+                        color: accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    if (standing.mbbsYear != null) ...[
-                      const SizedBox(width: 6),
+                    if (standing.mbbsYear != null)
                       YearTag(year: standing.mbbsYear, fontSize: 10.0),
-                    ],
                   ],
                 ),
               ],
             ),
             const SizedBox(width: 14),
-
-            // Vertical divider
             Container(
-              height: 32,
-              width: 0.8,
-              color: AppTheme.cardBorder,
+              height: 30,
+              width: 1,
+              color: AppTheme.inkForeground
+                  .withValues(alpha: isDark ? 0.12 : 0.08),
             ),
             const SizedBox(width: 14),
-
-            // Total Focus Time
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'FOCUS DURATION',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: AppTheme.mutedText,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
                     '${standing.formattedDuration} studied',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                       color: AppTheme.inkForeground,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  if (gapToTop20Seconds != null && gapToTop20Seconds! > 0) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      _fmtGap(gapToTop20Seconds!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-
-            // Quick Focus Timer Start Action
+            const SizedBox(width: 10),
             ApplePressable(
               onTap: onStartFocus,
               child: Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppTheme.inkForeground,
+                  color: accent,
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.36),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-                child: Center(
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    color: AppTheme.paperBackground,
-                    size: 22,
-                  ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 22,
                 ),
               ),
             ),

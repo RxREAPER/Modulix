@@ -48,6 +48,7 @@ class _CommunityNamesStripState extends State<CommunityNamesStrip> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -56,33 +57,42 @@ class _CommunityNamesStripState extends State<CommunityNamesStrip> {
           child: Text(
             'SAMPLE STUDY COMMUNITY',
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 10,
               fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
+              letterSpacing: 1.0,
               color: AppTheme.mutedText,
             ),
           ),
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 42,
+          height: 36,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
             itemCount: _names.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 8),
+            separatorBuilder: (context, index) => const SizedBox(width: 7),
             itemBuilder: (context, index) => Container(
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
               decoration: BoxDecoration(
-                color: AppTheme.accentSubtle,
-                borderRadius: BorderRadius.circular(14),
+                color: AppTheme.inkForeground
+                    .withValues(alpha: isDark ? 0.07 : 0.04),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppTheme.inkForeground
+                      .withValues(alpha: isDark ? 0.09 : 0.06),
+                  width: 0.75,
+                ),
               ),
-              child: Text(_names[index],
-                  style: TextStyle(
-                    color: AppTheme.inkForeground,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  )),
+              child: Text(
+                _names[index],
+                style: TextStyle(
+                  color: AppTheme.inkForeground.withValues(alpha: 0.80),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ),

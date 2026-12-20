@@ -2,6 +2,13 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-274] Finalize Leaderboard Screen & Living Arena Podium (`Pending Release Build`)
+- Rebuilt `lib/screens/analytics/leaderboard_screen.dart`, `lib/widgets/analytics/editorial_podium.dart`, `lib/widgets/analytics/personal_standing_dock.dart`, and `lib/widgets/analytics/community_names_strip.dart` to match `docs/DESIGN_SYSTEM.md`.
+- Replaced flat `paperBackground`, hardcoded `#101729` podium slab, `#1E293B`/`#FFFFFF` list card, `#1E1B4B` user highlight, and monospace pills with unified `FilmicMetalMeshBackground`, theme-harmonious tinted glass across all light & dark Theme Studio palettes, tabular numerals, and `AnalyticsRangeRail`.
+- Added live IST reset countdown (`dayStartHour`), compact real `_MyClimbStrip` for Top 20 users (`gap behind #N`), real `gapToTop20Seconds` in the floating frosted `PersonalStandingDock`, `2px` relative pack bars on ranks `4–20`, and an opaque tinted-glass Entry Inspector bottom sheet showing strictly real fields (avatar, name, `YearTag`, rank, duration, gaps).
+- Kept `YearTag` beside every user when set, explicit `SAMPLE STUDY COMMUNITY` strip, zero level/rank remnants, zero filter chips, and verbatim loading/empty/unavailable states.
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues across all 4 files); `33/33` tests passed across `leaderboard_test`, `leaderboard_screen_audit_test` (`360px / 2×`), `editorial_podium_layout_test`, `community_names_strip_test`, and `progress_analytics_backend_rules_test`.
+
 ### [CKPT-273] Codify Modulix Design Language in Agent Docs (`Docs Only`)
 - Created canonical `docs/DESIGN_SYSTEM.md` documenting unified `FilmicMetalMeshBackground`, theme-harmonious tinted glass across light/dark palettes, opaque modal sheet bases, `_LivingHubStage` zero-nested-box cards, distinct hero centerpieces (`AnalyticsRadialRing`, `PortfolioHorizonBar`, `TaskChecklistPulse`, `ProjectProgressRibbon`), pure animated bars & tagless `HourlyRhythmCurve`, minimalism/copy/MBBS/leaderboard invariants, and test-safe motion / `360px @ 2×` rules.
 - Added `## 6. Design Language & UI Standards` to repo `AGENTS.md` and `/home/safi/SAFI/AGENTS.md` (outside this git repo); refreshed `docs/features/progress-current.md` and `docs/AGENT_HANDOFF.md` to match `CKPT-267`–`CKPT-272`.
