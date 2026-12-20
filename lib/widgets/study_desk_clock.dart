@@ -6,9 +6,8 @@ import 'package:intl/intl.dart';
 import '../services/tour/app_tour_controller.dart';
 import '../theme/app_theme.dart';
 
-/// Flagship obsidian-kinetic Study Desk timepiece matching the Focus, Subjects,
-/// and Project card design system. Uses a wall-clock aligned per-second sweep
-/// (never an infinite repeating controller) so battery and tests stay clean.
+/// Theme-harmonious kinetic Study Desk timepiece matching the refined Focus,
+/// Subjects, and Project card system across every light and dark palette.
 class StudyDeskClock extends StatefulWidget {
   final String? doctorName;
   final DateTime Function()? now;
@@ -130,10 +129,19 @@ class _StudyDeskClockState extends State<StudyDeskClock>
     final date = DateFormat('EEEE, d MMMM').format(_time);
     final dayLabel = DateFormat('EEEE').format(_time).toUpperCase();
     final shortDate = DateFormat('d MMM').format(_time).toUpperCase();
+
+    final isDark = AppTheme.current.isDark;
     final accent = AppTheme.accentPrimary;
-    final glow = Color.lerp(accent, Colors.white, 0.28)!;
-    final deepStart = Color.lerp(const Color(0xFF0F172A), accent, 0.24)!;
-    const deepEnd = Color(0xFF090D16);
+    final ink = AppTheme.inkForeground;
+    final muted = AppTheme.mutedText;
+    final baseCard = AppTheme.cardBackground;
+    final surfaceTop = Color.lerp(baseCard, accent, isDark ? 0.16 : 0.08)!;
+    final surfaceBottom = isDark
+        ? Color.lerp(baseCard, Colors.black, 0.22)!
+        : Color.lerp(baseCard, accent, 0.03)!;
+    final highlight = isDark
+        ? Color.lerp(accent, Colors.white, 0.30)!
+        : accent;
 
     return Semantics(
       key: TourTargetRegistry.keyFor(TourTargetId.studyDeskClockTarget),
@@ -146,17 +154,17 @@ class _StudyDeskClockState extends State<StudyDeskClock>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [deepStart, deepEnd],
+            colors: [surfaceTop, surfaceBottom],
           ),
           border: Border.all(
-            color: accent.withValues(alpha: 0.36),
-            width: 1.2,
+            color: accent.withValues(alpha: isDark ? 0.28 : 0.20),
+            width: 1.1,
           ),
           boxShadow: [
             BoxShadow(
-              color: accent.withValues(alpha: 0.22),
-              blurRadius: 26,
-              offset: const Offset(0, 12),
+              color: accent.withValues(alpha: isDark ? 0.16 : 0.09),
+              blurRadius: 22,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
@@ -164,7 +172,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
           borderRadius: BorderRadius.circular(29),
           child: Stack(
             children: [
-              // Atmospheric corner nebula glow
+              // Soft corner atmospheric glow
               Positioned(
                 right: -34,
                 top: -42,
@@ -176,8 +184,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          accent.withValues(alpha: 0.30),
-                          glow.withValues(alpha: 0.08),
+                          accent.withValues(alpha: isDark ? 0.22 : 0.13),
                           Colors.transparent,
                         ],
                       ),
@@ -186,7 +193,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                 ),
               ),
 
-              // Subtle top horizon sheen
+              // Delicate top sheen
               Positioned(
                 left: 0,
                 right: 0,
@@ -199,7 +206,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.white.withValues(alpha: 0.07),
+                          Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
                           Colors.transparent,
                         ],
                       ),
@@ -227,11 +234,11 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                 height: 6,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: glow,
+                                  color: highlight,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: glow.withValues(alpha: 0.65),
-                                      blurRadius: 6,
+                                      color: highlight.withValues(alpha: 0.45),
+                                      blurRadius: 5,
                                     ),
                                   ],
                                 ),
@@ -246,7 +253,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 1.35,
-                                    color: Colors.white.withValues(alpha: 0.64),
+                                    color: muted,
                                   ),
                                 ),
                               ),
@@ -258,13 +265,15 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                             alignment: Alignment.centerLeft,
                             child: Text(
                               time,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 54,
                                 letterSpacing: -2.2,
                                 height: 0.96,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                                color: ink,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -281,19 +290,23 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                     vertical: 3.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: accent.withValues(alpha: 0.24),
+                                    color: accent.withValues(
+                                      alpha: isDark ? 0.22 : 0.12,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: glow.withValues(alpha: 0.36),
+                                      color: accent.withValues(
+                                        alpha: isDark ? 0.36 : 0.22,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
                                     period,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.8,
-                                      color: Colors.white,
+                                      color: isDark ? Colors.white : accent,
                                     ),
                                   ),
                                 ),
@@ -303,10 +316,14 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                   vertical: 3.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                  color: ink.withValues(
+                                    alpha: isDark ? 0.08 : 0.05,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.14),
+                                    color: ink.withValues(
+                                      alpha: isDark ? 0.14 : 0.08,
+                                    ),
                                   ),
                                 ),
                                 child: Text(
@@ -315,7 +332,7 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.6,
-                                    color: glow,
+                                    color: highlight,
                                     fontFeatures: const [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -342,7 +359,10 @@ class _StudyDeskClockState extends State<StudyDeskClock>
                               seconds: seconds,
                               time: _time,
                               accent: accent,
-                              glow: glow,
+                              highlight: highlight,
+                              ink: ink,
+                              baseCard: baseCard,
+                              isDark: isDark,
                             ),
                           );
                         },
@@ -363,13 +383,19 @@ class _ChronoDialPainter extends CustomPainter {
   final double seconds;
   final DateTime time;
   final Color accent;
-  final Color glow;
+  final Color highlight;
+  final Color ink;
+  final Color baseCard;
+  final bool isDark;
 
   const _ChronoDialPainter({
     required this.seconds,
     required this.time,
     required this.accent,
-    required this.glow,
+    required this.highlight,
+    required this.ink,
+    required this.baseCard,
+    required this.isDark,
   });
 
   @override
@@ -383,15 +409,17 @@ class _ChronoDialPainter extends CustomPainter {
       return center + Offset(math.cos(angle), math.sin(angle)) * radius;
     }
 
-    // Recessed watch face disc
+    // Harmonious recessed watch face disc
     canvas.drawCircle(
       center,
       faceR,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            accent.withValues(alpha: 0.16),
-            const Color(0xFF0A0F1A),
+            accent.withValues(alpha: isDark ? 0.14 : 0.08),
+            isDark
+                ? Color.lerp(baseCard, Colors.black, 0.28)!
+                : Colors.white.withValues(alpha: 0.72),
           ],
         ).createShader(Rect.fromCircle(center: center, radius: faceR)),
     );
@@ -401,12 +429,12 @@ class _ChronoDialPainter extends CustomPainter {
       center,
       outerR,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.10)
+        ..color = ink.withValues(alpha: isDark ? 0.12 : 0.09)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.2,
     );
 
-    // Luminous swept second trail
+    // Soft glowing swept second trail
     final secTurns = (seconds % 60) / 60;
     if (secTurns > 0.002) {
       final rect = Rect.fromCircle(center: center, radius: outerR);
@@ -417,9 +445,9 @@ class _ChronoDialPainter extends CustomPainter {
         sweep,
         false,
         Paint()
-          ..color = accent.withValues(alpha: 0.30)
+          ..color = accent.withValues(alpha: isDark ? 0.26 : 0.16)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 7.0
+          ..strokeWidth = 6.5
           ..strokeCap = StrokeCap.round
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
       );
@@ -432,11 +460,11 @@ class _ChronoDialPainter extends CustomPainter {
           ..shader = SweepGradient(
             startAngle: 0,
             endAngle: 2 * math.pi,
-            colors: [accent.withValues(alpha: 0.35), glow],
+            colors: [accent.withValues(alpha: 0.35), highlight],
             transform: const GradientRotation(-math.pi / 2),
           ).createShader(rect)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.4
+          ..strokeWidth = 3.2
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -453,8 +481,8 @@ class _ChronoDialPainter extends CustomPainter {
         p1,
         p2,
         Paint()
-          ..color = Colors.white.withValues(
-            alpha: isCardinal ? 0.86 : (isHour ? 0.48 : 0.16),
+          ..color = ink.withValues(
+            alpha: isCardinal ? 0.72 : (isHour ? 0.40 : 0.13),
           )
           ..strokeWidth = isCardinal ? 2.0 : (isHour ? 1.4 : 0.9)
           ..strokeCap = StrokeCap.round,
@@ -466,8 +494,8 @@ class _ChronoDialPainter extends CustomPainter {
       center,
       point((time.hour % 12 + time.minute / 60) / 12, faceR * 0.48),
       Paint()
-        ..color = Colors.white
-        ..strokeWidth = 3.4
+        ..color = ink
+        ..strokeWidth = 3.2
         ..strokeCap = StrokeCap.round,
     );
 
@@ -476,20 +504,24 @@ class _ChronoDialPainter extends CustomPainter {
       center,
       point((time.minute + secTurns) / 60, faceR * 0.72),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.88)
+        ..color = ink.withValues(alpha: 0.80)
         ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round,
     );
 
-    // Center jewel pinion
-    canvas.drawCircle(center, 4.4, Paint()..color = glow);
-    canvas.drawCircle(center, 2.0, Paint()..color = const Color(0xFF090D16));
+    // Center pinion
+    canvas.drawCircle(center, 4.2, Paint()..color = highlight);
+    canvas.drawCircle(
+      center,
+      1.9,
+      Paint()..color = isDark ? baseCard : Colors.white,
+    );
 
-    // Orbiting luminous second bead
+    // Orbiting second jewel bead
     final bead = point(secTurns, outerR);
-    canvas.drawCircle(bead, 7.5, Paint()..color = glow.withValues(alpha: 0.28));
-    canvas.drawCircle(bead, 4.0, Paint()..color = Colors.white);
-    canvas.drawCircle(bead, 2.5, Paint()..color = accent);
+    canvas.drawCircle(bead, 7.0, Paint()..color = highlight.withValues(alpha: 0.22));
+    canvas.drawCircle(bead, 3.8, Paint()..color = isDark ? Colors.white : baseCard);
+    canvas.drawCircle(bead, 2.4, Paint()..color = accent);
   }
 
   @override
@@ -498,5 +530,6 @@ class _ChronoDialPainter extends CustomPainter {
       time.hour != old.time.hour ||
       time.minute != old.time.minute ||
       accent != old.accent ||
-      glow != old.glow;
+      ink != old.ink ||
+      isDark != old.isDark;
 }

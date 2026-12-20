@@ -9,9 +9,9 @@ import '../../theme/modulix_theme.dart';
 import '../animations/apple_pressable.dart';
 import '../curriculum/subject_sketch_icon.dart';
 
-/// Solid, innovative, heavily animated Subjects Atlas card linking to /curriculum.
-/// Features rotating orbital rings, floating layered SubjectSketchIcon cards,
-/// and a subtle glass sheen sweep.
+/// Refined, theme-harmonious animated Subjects Atlas card linking to /curriculum.
+/// Features rotating orbital rings, floating fanned SubjectSketchIcon tiles,
+/// and a subtle glass sheen sweep without harsh black contrast on light themes.
 class HomeSyllabusPulseModule extends ConsumerStatefulWidget {
   const HomeSyllabusPulseModule({super.key});
 
@@ -43,6 +43,7 @@ class _HomeSyllabusPulseModuleState
   @override
   Widget build(BuildContext context) {
     final theme = context.modulixTheme;
+    final isDark = theme.isDark;
     final appState = ref.watch(appStateProvider).valueOrNull;
     final subjectCount =
         ref.watch(activeSyllabusProvider).valueOrNull?.length ?? 19;
@@ -53,14 +54,16 @@ class _HomeSyllabusPulseModuleState
             ? 'Edition 6.5 · $subjectCount subjects'
             : 'Edition 8 · $subjectCount subjects';
 
-    final primary = theme.isDark
-        ? const Color(0xFF1E1B4B)
-        : const Color(0xFF172554);
-    final deep = theme.isDark
-        ? const Color(0xFF0B1120)
-        : const Color(0xFF0F172A);
-    const glowAccent = Color(0xFF818CF8);
-    const secondaryAccent = Color(0xFF38BDF8);
+    const primaryAccent = Color(0xFF6366F1);
+    const secondaryAccent = Color(0xFF0EA5E9);
+    final baseCard = theme.cardBackground;
+    final surfaceTop =
+        Color.lerp(baseCard, primaryAccent, isDark ? 0.22 : 0.10)!;
+    final surfaceBottom = isDark
+        ? Color.lerp(baseCard, Colors.black, 0.20)!
+        : Color.lerp(baseCard, secondaryAccent, 0.05)!;
+    final ink = theme.inkForeground;
+    final muted = theme.mutedText;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -73,18 +76,18 @@ class _HomeSyllabusPulseModuleState
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [primary, deep],
+              colors: [surfaceTop, surfaceBottom],
             ),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: glowAccent.withValues(alpha: 0.34),
-              width: 1.2,
+              color: primaryAccent.withValues(alpha: isDark ? 0.30 : 0.22),
+              width: 1.1,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF312E81).withValues(alpha: 0.30),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
+                color: primaryAccent.withValues(alpha: isDark ? 0.18 : 0.09),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -98,7 +101,7 @@ class _HomeSyllabusPulseModuleState
 
                 return Stack(
                   children: [
-                    // Ambient glowing orb behind subject deck
+                    // Soft ambient glowing orb behind subject deck
                     Positioned(
                       right: -28,
                       top: -36,
@@ -109,8 +112,10 @@ class _HomeSyllabusPulseModuleState
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              glowAccent.withValues(alpha: 0.32),
-                              secondaryAccent.withValues(alpha: 0.12),
+                              primaryAccent
+                                  .withValues(alpha: isDark ? 0.24 : 0.15),
+                              secondaryAccent
+                                  .withValues(alpha: isDark ? 0.10 : 0.06),
                               Colors.transparent,
                             ],
                           ),
@@ -127,8 +132,9 @@ class _HomeSyllabusPulseModuleState
                       child: CustomPaint(
                         painter: _AtlasOrbitPainter(
                           t: t,
-                          accent: glowAccent,
+                          accent: primaryAccent,
                           secondary: secondaryAccent,
+                          isDark: isDark,
                         ),
                       ),
                     ),
@@ -150,6 +156,8 @@ class _HomeSyllabusPulseModuleState
                             phase: 0.0,
                             t: t,
                             rotation: -0.14,
+                            isDark: isDark,
+                            baseCard: baseCard,
                           ),
                           _FloatingAtlasTile(
                             subjectId: 'pathology',
@@ -159,24 +167,30 @@ class _HomeSyllabusPulseModuleState
                             phase: 0.25,
                             t: t,
                             rotation: -0.05,
+                            isDark: isDark,
+                            baseCard: baseCard,
                           ),
                           _FloatingAtlasTile(
                             subjectId: 'medicine',
-                            accent: const Color(0xFF38BDF8),
+                            accent: const Color(0xFF0EA5E9),
                             x: 62,
                             baseY: 12,
                             phase: 0.5,
                             t: t,
                             rotation: 0.07,
+                            isDark: isDark,
+                            baseCard: baseCard,
                           ),
                           _FloatingAtlasTile(
                             subjectId: 'anatomy',
-                            accent: const Color(0xFF818CF8),
+                            accent: const Color(0xFF6366F1),
                             x: 88,
                             baseY: 22,
                             phase: 0.75,
                             t: t,
                             rotation: 0.16,
+                            isDark: isDark,
+                            baseCard: baseCard,
                           ),
                         ],
                       ),
@@ -192,7 +206,8 @@ class _HomeSyllabusPulseModuleState
                               end: Alignment(sweepX + 0.5, 1.0),
                               colors: [
                                 Colors.transparent,
-                                Colors.white.withValues(alpha: 0.07),
+                                Colors.white
+                                    .withValues(alpha: isDark ? 0.06 : 0.28),
                                 Colors.transparent,
                               ],
                               stops: const [0.35, 0.5, 0.65],
@@ -215,7 +230,7 @@ class _HomeSyllabusPulseModuleState
                             style: AppTheme.headingStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: ink,
                               height: 1.05,
                             ),
                           ),
@@ -227,7 +242,7 @@ class _HomeSyllabusPulseModuleState
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.72),
+                              color: muted,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -236,15 +251,17 @@ class _HomeSyllabusPulseModuleState
                             height: 34,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.14),
+                              color: primaryAccent
+                                  .withValues(alpha: isDark ? 0.22 : 0.12),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.24),
+                                color: primaryAccent
+                                    .withValues(alpha: isDark ? 0.36 : 0.24),
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_forward_rounded,
                               size: 17,
-                              color: Colors.white,
+                              color: isDark ? Colors.white : primaryAccent,
                             ),
                           ),
                         ],
@@ -269,6 +286,8 @@ class _FloatingAtlasTile extends StatelessWidget {
   final double phase;
   final double t;
   final double rotation;
+  final bool isDark;
+  final Color baseCard;
 
   const _FloatingAtlasTile({
     required this.subjectId,
@@ -278,6 +297,8 @@ class _FloatingAtlasTile extends StatelessWidget {
     required this.phase,
     required this.t,
     required this.rotation,
+    required this.isDark,
+    required this.baseCard,
   });
 
   @override
@@ -297,25 +318,27 @@ class _FloatingAtlasTile extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(const Color(0xFF1E293B), accent, 0.36)!,
-                const Color(0xFF0F172A),
-              ],
+              colors: isDark
+                  ? [
+                      Color.lerp(baseCard, accent, 0.30)!,
+                      Color.lerp(baseCard, Colors.black, 0.18)!,
+                    ]
+                  : [
+                      Colors.white,
+                      Color.lerp(Colors.white, accent, 0.12)!,
+                    ],
             ),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: accent.withValues(alpha: 0.55),
-              width: 1.2,
+              color: accent.withValues(alpha: isDark ? 0.48 : 0.34),
+              width: 1.15,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.36),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-              BoxShadow(
-                color: accent.withValues(alpha: 0.22),
+                color: (isDark ? Colors.black : accent)
+                    .withValues(alpha: isDark ? 0.30 : 0.14),
                 blurRadius: 10,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
@@ -323,7 +346,7 @@ class _FloatingAtlasTile extends StatelessWidget {
           child: SubjectSketchIcon(
             subjectId: subjectId,
             size: 24,
-            color: Colors.white.withValues(alpha: 0.94),
+            color: isDark ? Colors.white.withValues(alpha: 0.92) : accent,
           ),
         ),
       ),
@@ -335,11 +358,13 @@ class _AtlasOrbitPainter extends CustomPainter {
   final double t;
   final Color accent;
   final Color secondary;
+  final bool isDark;
 
   const _AtlasOrbitPainter({
     required this.t,
     required this.accent,
     required this.secondary,
+    required this.isDark,
   });
 
   @override
@@ -352,7 +377,7 @@ class _AtlasOrbitPainter extends CustomPainter {
       center,
       r1,
       Paint()
-        ..color = accent.withValues(alpha: 0.20)
+        ..color = accent.withValues(alpha: isDark ? 0.22 : 0.18)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0,
     );
@@ -360,7 +385,7 @@ class _AtlasOrbitPainter extends CustomPainter {
       center,
       r2,
       Paint()
-        ..color = secondary.withValues(alpha: 0.14)
+        ..color = secondary.withValues(alpha: isDark ? 0.16 : 0.14)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0,
     );
@@ -373,7 +398,7 @@ class _AtlasOrbitPainter extends CustomPainter {
       math.pi * 0.55,
       false,
       Paint()
-        ..color = accent.withValues(alpha: 0.62)
+        ..color = accent.withValues(alpha: isDark ? 0.60 : 0.52)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round,
@@ -381,11 +406,11 @@ class _AtlasOrbitPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(center.dx + math.cos(angle2) * r2, center.dy + math.sin(angle2) * r2),
       3.0,
-      Paint()..color = secondary.withValues(alpha: 0.85),
+      Paint()..color = secondary.withValues(alpha: isDark ? 0.85 : 0.72),
     );
   }
 
   @override
   bool shouldRepaint(covariant _AtlasOrbitPainter oldDelegate) =>
-      oldDelegate.t != t;
+      oldDelegate.t != t || oldDelegate.isDark != isDark;
 }

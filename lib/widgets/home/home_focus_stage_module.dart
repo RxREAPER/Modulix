@@ -10,13 +10,13 @@ import '../../providers/focus_timer_provider.dart';
 import '../../providers/personalization_provider.dart';
 import '../../providers/time_log_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/modulix_theme.dart';
 import '../animations/apple_pressable.dart';
 import '../animations/rolling_digit_text.dart';
 
-/// Minimal, heavily animated Focus card for the top of Home.
+/// Refined, theme-harmonious minimal animated Focus card for the top of Home.
 /// Renders during Focus orientation, an active timer, or within 24h of the
-/// very latest session. Intentionally omits "solo study", "Open" button,
-/// "Peak" mentions, and all unnecessary copy.
+/// very latest session. Zero "solo study", zero "Open" button, zero "Peak".
 class HomeFocusStageModule extends ConsumerStatefulWidget {
   final bool compact;
 
@@ -68,6 +68,8 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.modulixTheme;
+    final isDark = theme.isDark;
     final layout = ref.watch(experienceLayoutProvider);
     final timer = ref.watch(focusTimerProvider);
     final logs = ref.watch(timeLogsProvider);
@@ -86,9 +88,8 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
       return const SizedBox.shrink();
     }
 
-    final subjectId = isLive
-        ? timer.subjectId
-        : (hasRecent ? latest.subjectId : '');
+    final subjectId =
+        isLive ? timer.subjectId : (hasRecent ? latest.subjectId : '');
     final accent = (subjectId.isNotEmpty && subjectId != 'general')
         ? subjectMeta(subjectId).accent
         : const Color(0xFFF97316);
@@ -128,6 +129,14 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
       subtitle = null;
     }
 
+    final baseCard = theme.cardBackground;
+    final surfaceTop = Color.lerp(baseCard, accent, isDark ? 0.22 : 0.09)!;
+    final surfaceBottom = isDark
+        ? Color.lerp(baseCard, Colors.black, 0.20)!
+        : Color.lerp(baseCard, secondary, 0.04)!;
+    final ink = theme.inkForeground;
+    final muted = theme.mutedText;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: ApplePressable(
@@ -139,20 +148,21 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(const Color(0xFF0F172A), accent, 0.24)!,
-                const Color(0xFF090D16),
-              ],
+              colors: [surfaceTop, surfaceBottom],
             ),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: accent.withValues(alpha: isLive ? 0.65 : 0.34),
-              width: isLive ? 1.5 : 1.1,
+              color: accent.withValues(
+                alpha: isLive ? 0.50 : (isDark ? 0.28 : 0.22),
+              ),
+              width: isLive ? 1.4 : 1.1,
             ),
             boxShadow: [
               BoxShadow(
-                color: accent.withValues(alpha: isLive ? 0.30 : 0.16),
-                blurRadius: 24,
+                color: accent.withValues(
+                  alpha: isLive ? 0.22 : (isDark ? 0.16 : 0.09),
+                ),
+                blurRadius: 22,
                 offset: const Offset(0, 10),
               ),
             ],
@@ -167,7 +177,7 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
 
                 return Stack(
                   children: [
-                    // Breathing ambient nebula glow
+                    // Soft breathing ambient glow
                     Positioned(
                       left: -34,
                       top: -40,
@@ -178,8 +188,12 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              accent.withValues(alpha: 0.28 + pulse * 0.10),
-                              secondary.withValues(alpha: 0.08),
+                              accent.withValues(
+                                alpha: (isDark ? 0.24 : 0.14) + pulse * 0.06,
+                              ),
+                              secondary.withValues(
+                                alpha: isDark ? 0.08 : 0.04,
+                              ),
                               Colors.transparent,
                             ],
                           ),
@@ -199,11 +213,12 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                           accent: accent,
                           secondary: secondary,
                           amplitude: isLive && timer.isRunning ? 8.0 : 4.2,
+                          isDark: isDark,
                         ),
                       ),
                     ),
 
-                    // Minimal content row — zero fluff text, zero "Open" button
+                    // Minimal refined content row
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -233,8 +248,8 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: accent.withValues(alpha: 0.55),
-                                        blurRadius: 10 + pulse * 4,
+                                        color: accent.withValues(alpha: 0.40),
+                                        blurRadius: 8 + pulse * 4,
                                       ),
                                     ],
                                   ),
@@ -267,8 +282,8 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                         boxShadow: [
                                           BoxShadow(
                                             color: eyebrowDot
-                                                .withValues(alpha: 0.65),
-                                            blurRadius: 6,
+                                                .withValues(alpha: 0.50),
+                                            blurRadius: 5,
                                           ),
                                         ],
                                       ),
@@ -282,8 +297,7 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 1.25,
-                                        color:
-                                            Colors.white.withValues(alpha: 0.68),
+                                        color: muted,
                                       ),
                                     ),
                                   ],
@@ -297,7 +311,7 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                     style: AppTheme.headingStyle(
                                       fontSize: 30,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: ink,
                                       letterSpacing: -0.5,
                                       height: 1.0,
                                     ),
@@ -312,8 +326,7 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.62),
+                                      color: muted,
                                     ),
                                   ),
                                 ],
@@ -321,21 +334,23 @@ class _HomeFocusStageModuleState extends ConsumerState<HomeFocusStageModule>
                             ),
                           ),
                           const SizedBox(width: 12),
-                          // Animated circular arrow orb (no text button)
+                          // Subtle circular arrow orb (no text button)
                           Container(
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.12),
+                              color:
+                                  accent.withValues(alpha: isDark ? 0.22 : 0.12),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.22),
+                                color: accent
+                                    .withValues(alpha: isDark ? 0.36 : 0.24),
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_forward_rounded,
                               size: 18,
-                              color: Colors.white,
+                              color: isDark ? Colors.white : accent,
                             ),
                           ),
                         ],
@@ -383,7 +398,7 @@ class _FocusRadarPainter extends CustomPainter {
       c,
       r2,
       Paint()
-        ..color = secondary.withValues(alpha: 0.24)
+        ..color = secondary.withValues(alpha: 0.22)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
@@ -415,12 +430,14 @@ class _FocusWavePainter extends CustomPainter {
   final Color accent;
   final Color secondary;
   final double amplitude;
+  final bool isDark;
 
   const _FocusWavePainter({
     required this.t,
     required this.accent,
     required this.secondary,
     required this.amplitude,
+    required this.isDark,
   });
 
   @override
@@ -446,9 +463,9 @@ class _FocusWavePainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            accent.withValues(alpha: 0.20),
-            secondary.withValues(alpha: 0.14),
-            accent.withValues(alpha: 0.04),
+            accent.withValues(alpha: isDark ? 0.20 : 0.12),
+            secondary.withValues(alpha: isDark ? 0.14 : 0.08),
+            accent.withValues(alpha: 0.03),
           ],
         ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
     );
@@ -456,5 +473,7 @@ class _FocusWavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _FocusWavePainter oldDelegate) =>
-      oldDelegate.t != t || oldDelegate.amplitude != amplitude;
+      oldDelegate.t != t ||
+      oldDelegate.amplitude != amplitude ||
+      oldDelegate.isDark != isDark;
 }

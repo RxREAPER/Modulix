@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-264] Theme-Harmonious Contrast Refinement Across All 4 Flagship Home Cards (`Pending Release Build — Hot Reloaded Live on Oppo`)
+- Replaced hardcoded dark `#0F172A → #090D16` obsidian slabs on `StudyDeskClock`, `HomeSyllabusPulseModule`, `HomeFocusStageModule`, and `ProjectOverviewCard` with theme-harmonious atmospheric tinted glass surfaces (`Color.lerp(cardBackground, accent, ...)`), soft hairline borders, reduced shadow opacity, and adaptive ink/muted typography across every light and dark Theme Studio palette.
+- Preserved every animation and interaction intact (chronograph bezel & sweep trail, orbital atlas rings & floating `SubjectSketchIcon` tiles, breathing Focus nebula/wave/radar, rotating project orbital halo & sheen sweep).
+- Verification (zero-screenshot workflow): `15/15` tests passed (`redesign_components_test.dart`, `projects_hub_and_completed_tasks_test.dart`); `2` `prefer_const_declarations` infos fixed in `home_syllabus_pulse_module.dart`; hot reloaded live on Oppo `CPH2691` (`ba009d81`).
+
 ### [CKPT-263] Bouncy Add Task Morph, Unified Background Mesh & Kinetic Home Clock (`Pending Release Build — Hot Reloaded Live on Oppo`)
 - Upgraded `InlineTaskEntry` (shared by Daily `Today` and every Project card) with a spring-bouncy pill-to-composer morph (`ApplePressable` + `AnimatedSize` + monotonic-keyed `AnimatedSwitcher` isolating overshoot curve strictly to `ScaleTransition`/`SlideTransition` while keeping `FadeTransition` bounded `[0, 1]`), glowing active composer border, and spring-scaling send arrow orb.
 - Unified `FilmicMetalMeshBackground` across Home, Tasks, Projects, and all Theme Studio palettes: removed `subtle: true` from `HomeScreen` (eliminating the `0.78` opaque mask and `0.28×` speed mismatch) and normalized accent/highlight HSL saturation & lightness across light/dark modes with one consistent tonal veil (`0.24` dark / `0.30` light).

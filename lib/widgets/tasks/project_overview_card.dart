@@ -7,9 +7,9 @@ import '../../providers/tasks_hub_provider.dart';
 import '../../theme/app_theme.dart';
 import '../curriculum/subject_sketch_icon.dart';
 
-/// Solid, animated obsidian-accent project card shared by Home, Projects, and
-/// project detail. Harmonizes with the flagship Focus and Subjects cards while
-/// preserving each project's unique color, progress semantics, and artwork.
+/// Theme-harmonious animated project card shared by Home, Projects, and
+/// project detail. Keeps the orbital halo, ambient accent glow, sheen sweep,
+/// and glowing progress bar while blending softly with every light/dark theme.
 class ProjectOverviewCard extends StatefulWidget {
   const ProjectOverviewCard({
     super.key,
@@ -31,14 +31,14 @@ class ProjectOverviewCard extends StatefulWidget {
   // Assign colors in creation order so reordering the cards preserves their accents.
   static Map<String, Color> accentsFor(List<TaskProject> projects) {
     const palette = [
-      Color(0xFF38BDF8),
-      Color(0xFFC084FC),
-      Color(0xFF2DD4BF),
-      Color(0xFFFB923C),
-      Color(0xFF818CF8),
-      Color(0xFFFB7185),
-      Color(0xFFA3E635),
-      Color(0xFFFBBF24),
+      Color(0xFF2563EB),
+      Color(0xFF9333EA),
+      Color(0xFF0D9488),
+      Color(0xFFEA580C),
+      Color(0xFF4F46E5),
+      Color(0xFFE11D48),
+      Color(0xFF65A30D),
+      Color(0xFFD97706),
     ];
     final ordered = [...projects]..sort((first, second) {
         final date = first.createdAt.compareTo(second.createdAt);
@@ -94,12 +94,23 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
   Widget build(BuildContext context) {
     final project = widget.project;
     final state = widget.state;
+    final isDark = AppTheme.current.isDark;
     final color = widget.accent ??
         ProjectOverviewCard.accentsFor([
           ...state.activeProjects,
           if (project.isArchived) project,
         ])[project.id] ??
         AppTheme.accentPrimary;
+    final baseCard = AppTheme.cardBackground;
+    final ink = AppTheme.inkForeground;
+    final muted = AppTheme.mutedText;
+    final glowColor =
+        isDark ? Color.lerp(color, Colors.white, 0.25)! : color;
+    final surfaceTop = Color.lerp(baseCard, color, isDark ? 0.22 : 0.10)!;
+    final surfaceBottom = isDark
+        ? Color.lerp(baseCard, Colors.black, 0.18)!
+        : Color.lerp(baseCard, color, 0.03)!;
+
     final title = project.displayName;
     final subject = project.subjectName?.trim();
     final initials = title
@@ -120,9 +131,6 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
       if (widget.showPace && project.isModuleBased)
         '${project.perDayModules ?? 2} modules/day',
     ];
-    final glowColor = Color.lerp(color, Colors.white, 0.25)!;
-    final deepStart = Color.lerp(const Color(0xFF0F172A), color, 0.26)!;
-    const deepEnd = Color(0xFF090D16);
 
     final content = Material(
       color: Colors.transparent,
@@ -133,12 +141,12 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [deepStart, deepEnd],
+              colors: [surfaceTop, surfaceBottom],
             ),
             border: widget.embedded
                 ? Border(
                     bottom: BorderSide(
-                      color: color.withValues(alpha: 0.28),
+                      color: color.withValues(alpha: isDark ? 0.24 : 0.14),
                       width: 1.0,
                     ),
                   )
@@ -153,7 +161,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
 
               return Stack(
                 children: [
-                  // Breathing project-accent ambient glow orb
+                  // Soft breathing project-accent ambient glow
                   Positioned(
                     right: -30,
                     top: -36,
@@ -165,8 +173,9 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              color.withValues(alpha: 0.30 + pulse * 0.08),
-                              glowColor.withValues(alpha: 0.08),
+                              color.withValues(
+                                alpha: (isDark ? 0.24 : 0.13) + pulse * 0.05,
+                              ),
                               Colors.transparent,
                             ],
                           ),
@@ -202,7 +211,8 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                             end: Alignment(sweepX + 0.5, 1.0),
                             colors: [
                               Colors.transparent,
-                              Colors.white.withValues(alpha: 0.055),
+                              Colors.white
+                                  .withValues(alpha: isDark ? 0.05 : 0.24),
                               Colors.transparent,
                             ],
                             stops: const [0.35, 0.5, 0.65],
@@ -233,7 +243,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTheme.headingStyle(
-                                color: Colors.white,
+                                color: ink,
                                 fontWeight: FontWeight.w700,
                                 fontSize: widget.embedded ? 21 : 23,
                                 letterSpacing: -0.35,
@@ -251,7 +261,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.white.withValues(alpha: 0.66),
+                                  color: muted,
                                 ),
                               ),
                             ],
@@ -271,34 +281,46 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: [
-                                    color.withValues(alpha: 0.34),
-                                    const Color(0xFF0F172A),
-                                  ],
+                                  colors: isDark
+                                      ? [
+                                          Color.lerp(baseCard, color, 0.30)!,
+                                          Color.lerp(baseCard, Colors.black, 0.16)!,
+                                        ]
+                                      : [
+                                          Colors.white,
+                                          Color.lerp(Colors.white, color, 0.12)!,
+                                        ],
                                 ),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: glowColor.withValues(alpha: 0.45),
-                                  width: 1.2,
+                                  color: color.withValues(
+                                    alpha: isDark ? 0.44 : 0.30,
+                                  ),
+                                  width: 1.15,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: color.withValues(alpha: 0.24),
-                                    blurRadius: 12,
+                                    color: color.withValues(
+                                      alpha: isDark ? 0.22 : 0.12,
+                                    ),
+                                    blurRadius: 10,
                                   ),
                                 ],
                               ),
                               child: subjectId == null || subjectId == 'general'
                                   ? Icon(
                                       Icons.folder_open_rounded,
-                                      color: Colors.white.withValues(alpha: 0.94),
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.92)
+                                          : color,
                                       size: 24,
                                     )
                                   : SubjectSketchIcon(
                                       subjectId: subjectId,
                                       size: 28,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.94),
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.92)
+                                          : color,
                                     ),
                             ),
                             Container(
@@ -316,7 +338,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                               child: Text(
                                 initials,
                                 style: TextStyle(
-                                  color: color.computeLuminance() > 0.35
+                                  color: color.computeLuminance() > 0.45
                                       ? const Color(0xFF0F172A)
                                       : Colors.white,
                                   fontSize: 9.5,
@@ -334,14 +356,15 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                           height: 30,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.11),
+                            color: color.withValues(alpha: isDark ? 0.20 : 0.11),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.20),
+                              color:
+                                  color.withValues(alpha: isDark ? 0.34 : 0.22),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.arrow_forward_rounded,
-                            color: Colors.white,
+                            color: isDark ? Colors.white : color,
                             size: 15,
                           ),
                         ),
@@ -363,7 +386,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white.withValues(alpha: 0.68),
+                                    color: muted,
                                   ),
                                 ),
                             ],
@@ -392,7 +415,7 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                         borderRadius: BorderRadius.circular(99),
                         child: Container(
                           height: 5.5,
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: color.withValues(alpha: isDark ? 0.18 : 0.14),
                           alignment: Alignment.centerLeft,
                           child: TweenAnimationBuilder<double>(
                             tween: Tween<double>(end: ratio),
@@ -408,8 +431,10 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
                                   borderRadius: BorderRadius.circular(99),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: color.withValues(alpha: 0.55),
-                                      blurRadius: 8,
+                                      color: color.withValues(
+                                        alpha: isDark ? 0.45 : 0.25,
+                                      ),
+                                      blurRadius: 6,
                                     ),
                                   ],
                                 ),
@@ -436,14 +461,14 @@ class _ProjectOverviewCardState extends State<ProjectOverviewCard>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           border: Border.all(
-            color: color.withValues(alpha: 0.38),
-            width: 1.2,
+            color: color.withValues(alpha: isDark ? 0.30 : 0.20),
+            width: 1.1,
           ),
           boxShadow: [
             BoxShadow(
-              color: color.withValues(alpha: 0.22),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
+              color: color.withValues(alpha: isDark ? 0.16 : 0.08),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -488,7 +513,7 @@ class _ProjectOrbitPainter extends CustomPainter {
       math.pi * 0.5,
       false,
       Paint()
-        ..color = glow.withValues(alpha: 0.55)
+        ..color = glow.withValues(alpha: 0.50)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round,
