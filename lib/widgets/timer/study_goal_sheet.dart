@@ -56,25 +56,31 @@ class _StudyGoalSheetState extends ConsumerState<StudyGoalSheet> {
   Widget build(BuildContext context) {
     final theme = context.modulixTheme;
     final accent = AppTheme.accentPrimary;
+    final opaqueBase = theme.scaffoldBackground.withValues(alpha: 1.0);
+    final radialTint = Color.lerp(
+      opaqueBase,
+      accent,
+      theme.isDark ? 0.18 : 0.10,
+    )!;
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackground,
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.85),
-          radius: 1.25,
-          colors: [
-            accent.withValues(alpha: theme.isDark ? 0.18 : 0.10),
-            theme.scaffoldBackground,
-          ],
+    return Material(
+      color: opaqueBase,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.85),
+            radius: 1.25,
+            colors: [radialTint, opaqueBase],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          border: Border(
+            top: BorderSide(color: accent.withValues(alpha: 0.25), width: 1.0),
+          ),
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(
-          top: BorderSide(color: accent.withValues(alpha: 0.25), width: 1.0),
-        ),
-      ),
-      child: SafeArea(
+        child: SafeArea(
         top: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -152,6 +158,7 @@ class _StudyGoalSheetState extends ConsumerState<StudyGoalSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
