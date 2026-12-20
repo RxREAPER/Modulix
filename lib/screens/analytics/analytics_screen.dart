@@ -3,12 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../models/project_analytics.dart';
 import '../../models/task_analytics.dart';
 import '../../models/focus_analytics.dart';
 import '../../models/progress_activity.dart';
-import '../../models/task_item.dart';
 import '../../models/user_rank.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/focus_timer_provider.dart';
@@ -21,7 +19,6 @@ import '../../theme/app_theme.dart';
 import '../../theme/tasks_theme.dart';
 import '../../widgets/analytics/analytics_kit.dart';
 import '../../widgets/animations/filmic_metal_mesh_background.dart';
-import '../../widgets/curriculum/subject_sketch_icon.dart';
 import '../../widgets/heatmap_calendar.dart';
 import '../../widgets/profile/profile_customization.dart';
 import '../../widgets/animations/page_entrance.dart';
@@ -226,7 +223,12 @@ class AnalyticsScreen extends ConsumerWidget {
               todayFocusSecs: todayFocusSecs,
               todaySessions: todayFocusSessions,
               weekFocusSecs: weekFocusSecs,
-              dailyFocusSeries: focusAvailable ? focusReview.dailySeconds(7) : const [],
+              dailyFocusSeries:
+                  focusAvailable ? focusReview.dailySeconds(7) : const [],
+              priorWeekFocusSecs: focusAvailable
+                  ? focusReview.secondsInWindow(days: 7, offsetDays: 7)
+                  : 0,
+              dailyTargetMins: profile?.dailyFocusTargetMins,
               activeSessionSecs: liveTimer.sessionActive
                   ? liveTimer.focusSecondsElapsed
                   : 0,
@@ -1284,24 +1286,30 @@ class _ProjectsProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final review = state == null ? null : ProjectAnalytics.fromState(state!);
-    final preview = review == null
-        ? const <ProjectReview>[]
-        : review.previewProjects.take(2).toList();
+    final activeProjects = review?.projects ?? const <ProjectReview>[];
+    final prioritized = review?.prioritizedProjects ?? const <ProjectReview>[];
+    final urgent = prioritized.where((p) => !p.isComplete).firstOrNull;
     final accents = state == null
         ? const <String, Color>{}
         : analyticsProjectAccents(state!.projects);
-    final leadAccent = preview.isNotEmpty
-        ? (accents[preview.first.project.id] ??
-            parseProjectHexColor(preview.first.project.colorHex))
-        : const Color(0xFF3B82F6);
-    final secondary = Color.lerp(leadAccent, const Color(0xFF8B5CF6), 0.45)!;
-    final orbColors = preview
+    final leadAccent = urgent != null
+        ? (accents[urgent.project.id] ??
+            parseProjectHexColor(urgent.project.colorHex))
+        : (activeProjects.isNotEmpty
+            ? (accents[activeProjects.first.project.id] ??
+                parseProjectHexColor(activeProjects.first.project.colorHex))
+            : const Color(0xFF3B82F6));
+    final secondary = Color.lerp(leadAccent, const Color(0xFF6366F1), 0.45)!;
+    final total = review?.total ?? 0;
+    final done = review?.completed ?? 0;
+    final hasUrgentAlert = urgent != null && urgent.attentionLevel == 0;
+    final orbColors = prioritized
+        .take(3)
         .map((p) =>
             accents[p.project.id] ?? parseProjectHexColor(p.project.colorHex))
         .toList();
-    final total = review?.total ?? 0;
-    final pct = total == 0 ? null : ((review!.completed / total) * 100).round();
 
     final String readout;
     final String? subtitle;
@@ -1311,163 +1319,139 @@ class _ProjectsProgressCard extends StatelessWidget {
     } else if (review == null) {
       readout = '…';
       subtitle = 'Loading your review…';
-    } else if (preview.isEmpty) {
+    } else if (activeProjects.isEmpty) {
       readout = '0 active';
       subtitle = 'Start your next study project';
     } else {
-      readout = pct != null ? '$pct%' : '${review.projects.length} active';
-      subtitle = '${review.completed} of $total done · ${review.projects.length} active';
+      readout = total > 0 ? '$done/$total' : '${activeProjects.length} active';
+      if (urgent != null) {
+        subtitle = urgent.project.displayName;
+      } else {
+        subtitle = 'All projects complete';
+      }
     }
 
     return _LivingHubStage(
       accent: leadAccent,
       secondary: secondary,
       label: 'Projects',
+      eyebrowSuffix: urgent?.previewStateLabel,
       readout: readout,
       subtitle: subtitle,
+      active: hasUrgentAlert,
       showSheen: true,
       coreKind: 1,
       coreIcon: Icons.layers_rounded,
       orbColors: orbColors,
-      onTap: onOpenAll,
+      onTap: urgent != null && activeProjects.length == 1
+          ? () => onOpenProject(urgent.project.id)
+          : onOpenAll,
       footer: hasError || review == null
           ? null
-          : preview.isEmpty
+          : activeProjects.isEmpty
               ? TextButton.icon(
                   onPressed: onCreateProject,
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 32),
+                    minimumSize: const Size(0, 30),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(Icons.add_rounded, size: 17),
                   label: const Text('Create a project'),
                 )
               : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < preview.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _ProjectPreviewRow(
-                        review: preview[i],
-                        accent: accents[preview[i].project.id] ??
-                            parseProjectHexColor(preview[i].project.colorHex),
-                        onTap: () => onOpenProject(preview[i].project.id),
+                    // Sleek single proportional segmented completion ribbon (no nested boxes)
+                    if (total > 0)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: SizedBox(
+                          height: 7,
+                          child: Stack(
+                            children: [
+                              Container(
+                                color: AppTheme.inkForeground
+                                    .withValues(alpha: isDark ? 0.12 : 0.08),
+                              ),
+                              Row(
+                                children: [
+                                  for (final item in activeProjects)
+                                    if (item.completed > 0)
+                                      Expanded(
+                                        flex: math.max(
+                                            1,
+                                            (item.completed * 100 ~/ total)),
+                                        child: Container(
+                                          margin:
+                                              const EdgeInsets.only(right: 2),
+                                          color: accents[item.project.id] ??
+                                              parseProjectHexColor(
+                                                  item.project.colorHex),
+                                        ),
+                                      ),
+                                  if (review.remaining > 0)
+                                    Expanded(
+                                      flex: math.max(
+                                          1,
+                                          (review.remaining * 100 ~/ total)),
+                                      child: const SizedBox.shrink(),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
+                    const SizedBox(height: 10),
+                    // Bare color-dot chips (zero box clutter; tappable into Project Insights)
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 6,
+                      children: [
+                        for (final item in prioritized.take(3))
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => onOpenProject(item.project.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: accents[item.project.id] ??
+                                          parseProjectHexColor(
+                                              item.project.colorHex),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 160),
+                                    child: Text(
+                                      item.project.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.inkForeground
+                                            .withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-    );
-  }
-}
-
-class _ProjectPreviewRow extends StatelessWidget {
-  final ProjectReview review;
-  final Color accent;
-  final VoidCallback onTap;
-
-  const _ProjectPreviewRow({
-    required this.review,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final stateLabel = review.previewStateLabel;
-    final isUrgent = review.attentionLevel == 0;
-    final isDueSoon = !review.isComplete &&
-        review.daysUntilDeadline != null &&
-        review.daysUntilDeadline! >= 0 &&
-        review.daysUntilDeadline! <= 3;
-    final badgeColor = isUrgent
-        ? TasksTheme.priorityP1
-        : isDueSoon
-            ? accent
-            : AppTheme.mutedText;
-
-    return Semantics(
-      button: true,
-      label: '${review.project.displayName}, $stateLabel',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBackground
-                .withValues(alpha: isDark ? 0.44 : 0.62),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.24 : 0.16),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.24 : 0.13),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: review.project.subjectId?.isNotEmpty == true
-                          ? SubjectSketchIcon(
-                              subjectId: review.project.subjectId!,
-                              size: 16,
-                              color: accent,
-                            )
-                          : Icon(Icons.menu_book_rounded,
-                              size: 14, color: accent),
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      review.project.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(fontSize: 13.5),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      stateLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardSubtitle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: badgeColor,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded,
-                      size: 15, color: accent.withValues(alpha: 0.78)),
-                ],
-              ),
-              if (review.total > 0) ...[
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: review.progress.clamp(0.0, 1.0),
-                    minHeight: 4.5,
-                    color: accent,
-                    backgroundColor: accent.withValues(alpha: 0.15),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1490,13 +1474,20 @@ class _TodayFocusTasksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppTheme.current.isDark;
     final latestCompleted = review?.latestCompleted;
     final nextScheduled = review?.nextScheduled;
-    final hasRows = latestCompleted != null || nextScheduled != null;
     final scheduledTotal = review?.scheduledToday.length ?? 0;
     final scheduledDone = review == null
         ? 0
         : review!.scheduledToday.where((t) => t.isCompleted).length;
+    final last7 = review?.completedLastSevenDays ?? 0;
+    final prior7 = review?.priorSevenDayCompleted ?? 0;
+    final deltaPct =
+        prior7 > 0 ? (((last7 - prior7) / prior7) * 100).round() : null;
+    final onTime = review?.onTimeRate30d;
+    final byDay = review?.completedByDay ?? const <int>[];
+    final peakDay = byDay.fold<int>(1, (a, b) => b > a ? b : a);
     const accent = Color(0xFF0D9488);
     const secondary = Color(0xFF06B6D4);
 
@@ -1509,12 +1500,21 @@ class _TodayFocusTasksSection extends StatelessWidget {
       readout = '…';
       subtitle = 'Loading task review…';
     } else if (scheduledTotal == 0) {
-      readout = hasRows ? '${review!.completedToday.length} done' : 'Clear';
+      readout =
+          review!.completedToday.isNotEmpty ? '${review!.completedToday.length} done' : 'Clear';
       subtitle = 'No tasks scheduled today';
     } else {
       readout = '$scheduledDone/$scheduledTotal';
-      subtitle = '$scheduledDone of $scheduledTotal planned done';
+      if (deltaPct != null && deltaPct != 0) {
+        subtitle = '${deltaPct > 0 ? '+' : ''}$deltaPct% vs prior 7d';
+      } else if (onTime != null) {
+        subtitle = '${(onTime * 100).round()}% on-time · 30d';
+      } else {
+        subtitle = '$last7 done in 7d';
+      }
     }
+
+    final hasWhispers = latestCompleted != null || nextScheduled != null;
 
     return _LivingHubStage(
       accent: accent,
@@ -1528,164 +1528,125 @@ class _TodayFocusTasksSection extends StatelessWidget {
       coreKind: 2,
       coreIcon: Icons.check_rounded,
       onTap: onOpenDailyTasks,
-      footer: (hasError || state == null || review == null || !hasRows)
+      footer: (hasError || state == null || review == null)
           ? null
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Compact 7-day completion bar strip
+                if (byDay.any((c) => c > 0)) ...[
+                  SizedBox(
+                    height: 22,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (var i = 0; i < byDay.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 5),
+                          Expanded(
+                            child: Container(
+                              height: byDay[i] == 0
+                                  ? 3
+                                  : (5 + 17 * (byDay[i] / peakDay))
+                                      .clamp(4.0, 22.0),
+                              decoration: BoxDecoration(
+                                gradient: byDay[i] == 0
+                                    ? null
+                                    : LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          i == byDay.length - 1
+                                              ? Color.lerp(
+                                                  accent, Colors.white, 0.28)!
+                                              : accent.withValues(alpha: 0.72),
+                                          secondary.withValues(alpha: 0.26),
+                                        ],
+                                      ),
+                                color: byDay[i] == 0
+                                    ? AppTheme.inkForeground.withValues(
+                                        alpha: isDark ? 0.12 : 0.08)
+                                    : null,
+                                borderRadius: BorderRadius.circular(3.5),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (hasWhispers) const SizedBox(height: 10),
+                ],
+                // Bare whisper text links (zero box-in-box clutter)
                 if (latestCompleted != null)
-                  _TaskPreviewRow(
+                  _WhisperTaskLink(
+                    text: 'Finished: ${latestCompleted.title}',
+                    color: AppTheme.mutedText,
                     icon: Icons.check_rounded,
-                    iconColor: accent,
-                    prefix: 'Finished',
-                    task: latestCompleted,
-                    state: state!,
-                    trailingText:
-                        DateFormat('d MMM').format(latestCompleted.completedAt!),
-                    isCompletedRow: true,
                     onTap: () => onOpenTask(latestCompleted.id),
                   ),
                 if (latestCompleted != null && nextScheduled != null)
-                  const SizedBox(height: 8),
+                  Divider(
+                    height: 10,
+                    color: AppTheme.inkForeground
+                        .withValues(alpha: isDark ? 0.08 : 0.06),
+                  ),
                 if (nextScheduled != null)
-                  _TaskPreviewRow(
+                  _WhisperTaskLink(
+                    text:
+                        '${review!.isNextScheduledOverdue ? 'Overdue' : 'Up next'}: ${nextScheduled.title}',
+                    color: review!.isNextScheduledOverdue
+                        ? TasksTheme.priorityP1
+                        : AppTheme.inkForeground.withValues(alpha: 0.88),
                     icon: review!.isNextScheduledOverdue
                         ? Icons.flag_outlined
                         : Icons.radio_button_unchecked_rounded,
-                    iconColor: review!.isNextScheduledOverdue
-                        ? TasksTheme.priorityP1
-                        : accent,
-                    prefix: review!.isNextScheduledOverdue
-                        ? 'Overdue'
-                        : 'Up next',
-                    task: nextScheduled,
-                    state: state!,
-                    trailingText: _dueBadge(
-                      nextScheduled,
-                      state!.dayStartHour,
-                      review!.now ?? DateTime.now(),
-                    ),
-                    isOverdue: review!.isNextScheduledOverdue,
                     onTap: () => onOpenTask(nextScheduled.id),
                   ),
               ],
             ),
     );
   }
-
-  String _dueBadge(TaskItem task, int dayStartHour, DateTime now) {
-    if (task.isDueToday(dayStartHour, now)) return 'Today';
-    if (task.isDueTomorrow(dayStartHour, now)) return 'Tomorrow';
-    if (task.dueDate == null) return '';
-    return DateFormat('d MMM').format(task.dueDate!);
-  }
 }
 
-class _TaskPreviewRow extends StatelessWidget {
+class _WhisperTaskLink extends StatelessWidget {
+  final String text;
+  final Color color;
   final IconData icon;
-  final Color iconColor;
-  final String prefix;
-  final TaskItem task;
-  final TasksHubState state;
-  final String trailingText;
-  final bool isCompletedRow;
-  final bool isOverdue;
   final VoidCallback onTap;
 
-  const _TaskPreviewRow({
+  const _WhisperTaskLink({
+    required this.text,
+    required this.color,
     required this.icon,
-    required this.iconColor,
-    required this.prefix,
-    required this.task,
-    required this.state,
-    required this.trailingText,
-    this.isCompletedRow = false,
-    this.isOverdue = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppTheme.current.isDark;
-    final project =
-        task.projectId == null ? null : state.projectById(task.projectId!);
-    final subtitle = project == null
-        ? null
-        : '${project.displayName}${project.isArchived ? ' · Archived' : ''}';
-    return Semantics(
-      button: true,
-      label: '$prefix: ${task.title}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBackground
-                .withValues(alpha: isDark ? 0.44 : 0.62),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isOverdue
-                  ? TasksTheme.priorityP1.withValues(alpha: 0.34)
-                  : iconColor.withValues(alpha: isDark ? 0.20 : 0.12),
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Icon(icon, size: 13.5, color: color),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 15, color: iconColor),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$prefix: ${task.title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(
-                        fontSize: 13.5,
-                        color: isCompletedRow
-                            ? AppTheme.mutedText
-                            : AppTheme.inkForeground,
-                        fontWeight:
-                            isCompletedRow ? FontWeight.w500 : FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.cardSubtitle(fontSize: 11),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (trailingText.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text(
-                  trailingText,
-                  style: AppTypography.cardSubtitle(
-                    fontSize: 10.5,
-                    color: isOverdue ? TasksTheme.priorityP1 : AppTheme.mutedText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-              const SizedBox(width: 2),
-              Icon(Icons.chevron_right_rounded,
-                  size: 15, color: AppTheme.mutedText),
-            ],
-          ),
+            Icon(Icons.chevron_right_rounded,
+                size: 14, color: color.withValues(alpha: 0.65)),
+          ],
         ),
       ),
     );
@@ -1700,6 +1661,8 @@ class _FocusDeepWorkCard extends StatelessWidget {
   final int todayFocusSecs;
   final int todaySessions;
   final int weekFocusSecs;
+  final int priorWeekFocusSecs;
+  final int? dailyTargetMins;
   final List<int> dailyFocusSeries;
   final int activeSessionSecs;
   final VoidCallback onTap;
@@ -1712,6 +1675,8 @@ class _FocusDeepWorkCard extends StatelessWidget {
     required this.todayFocusSecs,
     required this.todaySessions,
     required this.weekFocusSecs,
+    required this.priorWeekFocusSecs,
+    this.dailyTargetMins,
     required this.dailyFocusSeries,
     required this.activeSessionSecs,
     required this.onTap,
@@ -1724,38 +1689,61 @@ class _FocusDeepWorkCard extends StatelessWidget {
     final secondary = Color.lerp(accent, const Color(0xFFF43F5E), 0.40)!;
     final hasRecordedToday = focusAvailable && todaySessions > 0;
     final hasActiveSession = activeSessionSecs > 0;
-    final peak = dailyFocusSeries.fold<int>(1, (a, b) => b > a ? b : a);
+    final targetSecs = (dailyTargetMins ?? 0) * 60;
+    final targetHit = targetSecs > 0 && todayFocusSecs >= targetSecs;
+    final deltaPct = priorWeekFocusSecs > 0
+        ? (((weekFocusSecs - priorWeekFocusSecs) / priorWeekFocusSecs) * 100)
+            .round()
+        : null;
+    final maxSeries = dailyFocusSeries.fold<int>(0, (a, b) => b > a ? b : a);
+    final chartMax = math.max(1.0, math.max(maxSeries.toDouble(), targetSecs.toDouble()));
 
     final String readout;
     final String? subtitle;
+    final String? suffix;
     if (!focusAvailable) {
       readout = '—';
       subtitle = focusHasError
           ? 'Focus review is temporarily unavailable'
           : focusUnavailableLabel;
+      suffix = null;
     } else if (!hasRecordedToday) {
       readout = weekFocusSecs > 0
           ? AnalyticsScreen._formatDuration(weekFocusSecs)
           : '0m';
       subtitle = weekFocusSecs > 0
-          ? 'No focus recorded today · 7d total'
+          ? (targetSecs > 0
+              ? '7d total · ${AnalyticsScreen._formatDuration(targetSecs)}/d goal'
+              : '7d total')
           : 'No focus recorded today';
+      suffix = hasActiveSession
+          ? 'ACTIVE ${AnalyticsScreen._formatDuration(activeSessionSecs)}'
+          : null;
     } else {
       readout = AnalyticsScreen._formatDuration(todayFocusSecs);
-      subtitle =
-          'today · $todaySessions ${todaySessions == 1 ? 'session' : 'sessions'}';
+      if (targetSecs > 0) {
+        subtitle =
+            'of ${AnalyticsScreen._formatDuration(targetSecs)} · ${AnalyticsScreen._formatDuration(weekFocusSecs)} in 7d';
+      } else if (deltaPct != null && deltaPct != 0) {
+        subtitle =
+            '${deltaPct > 0 ? '+' : ''}$deltaPct% vs prior 7d · $todaySessions ${todaySessions == 1 ? 'session' : 'sessions'}';
+      } else {
+        subtitle =
+            '$todaySessions ${todaySessions == 1 ? 'session' : 'sessions'} · ${AnalyticsScreen._formatDuration(weekFocusSecs)} in 7d';
+      }
+      suffix = hasActiveSession
+          ? 'ACTIVE ${AnalyticsScreen._formatDuration(activeSessionSecs)}'
+          : (targetHit ? 'TARGET HIT' : null);
     }
 
     return _LivingHubStage(
       accent: accent,
       secondary: secondary,
       label: 'Focus',
-      eyebrowSuffix: hasActiveSession
-          ? 'ACTIVE ${AnalyticsScreen._formatDuration(activeSessionSecs)}'
-          : null,
+      eyebrowSuffix: suffix,
       readout: readout,
       subtitle: subtitle,
-      active: hasActiveSession,
+      active: hasActiveSession || targetHit,
       coreKind: 0,
       coreIcon:
           hasActiveSession ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded,
@@ -1763,40 +1751,54 @@ class _FocusDeepWorkCard extends StatelessWidget {
       footer: (focusAvailable && dailyFocusSeries.any((s) => s > 0))
           ? SizedBox(
               height: 28,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Stack(
                 children: [
-                  for (var i = 0; i < dailyFocusSeries.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 5),
-                    Expanded(
+                  if (targetSecs > 0)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: (1 - (targetSecs / chartMax).clamp(0.08, 0.92)) * 28,
                       child: Container(
-                        height: dailyFocusSeries[i] == 0
-                            ? 3
-                            : (6 + 22 * (dailyFocusSeries[i] / peak))
-                                .clamp(4.0, 28.0),
-                        decoration: BoxDecoration(
-                          gradient: dailyFocusSeries[i] == 0
-                              ? null
-                              : LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    i == dailyFocusSeries.length - 1
-                                        ? Color.lerp(
-                                            accent, Colors.white, 0.30)!
-                                        : accent.withValues(alpha: 0.72),
-                                    secondary.withValues(alpha: 0.28),
-                                  ],
-                                ),
-                          color: dailyFocusSeries[i] == 0
-                              ? AppTheme.inkForeground
-                                  .withValues(alpha: isDark ? 0.12 : 0.08)
-                              : null,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                        height: 1,
+                        color: accent.withValues(alpha: isDark ? 0.45 : 0.35),
                       ),
                     ),
-                  ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < dailyFocusSeries.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 5),
+                        Expanded(
+                          child: Container(
+                            height: dailyFocusSeries[i] == 0
+                                ? 3
+                                : (6 + 22 * (dailyFocusSeries[i] / chartMax))
+                                    .clamp(4.0, 28.0),
+                            decoration: BoxDecoration(
+                              gradient: dailyFocusSeries[i] == 0
+                                  ? null
+                                  : LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        i == dailyFocusSeries.length - 1
+                                            ? Color.lerp(
+                                                accent, Colors.white, 0.30)!
+                                            : accent.withValues(alpha: 0.72),
+                                        secondary.withValues(alpha: 0.28),
+                                      ],
+                                    ),
+                              color: dailyFocusSeries[i] == 0
+                                  ? AppTheme.inkForeground
+                                      .withValues(alpha: isDark ? 0.12 : 0.08)
+                                  : null,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             )

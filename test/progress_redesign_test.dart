@@ -424,8 +424,8 @@ void main() {
       expect(find.text('40m'), findsWidgets);
       expect(tester.takeException(), isNull);
 
-      // Progress Projects card -> Project Insights.
-      await tester.tap(find.textContaining('Anatomy Sprint').first);
+      // Progress Projects card chip -> Project Insights.
+      await tester.tap(find.textContaining('Anatomy Sprint').last);
       await tester.pumpAndSettle();
       expect(find.text('Project insights'), findsOneWidget);
       expect(find.text('25m'), findsWidgets);

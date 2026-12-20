@@ -2,6 +2,14 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-272] Zero-Nested-Box Content Redesign for Progress Hub Cards (`Pending Release Build`)
+- Replaced nested box-in-box rows across `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` with compact trajectory-focused content matching `HomeFocusStageModule`'s breathable silhouette.
+- **Projects:** `done/total` readout + urgent project name & status + single proportional segmented completion ribbon + bare tappable color-dot chips (dropped the 2 tall nested project boxes).
+- **Tasks:** `scheduledDone/scheduledTotal` readout + 7d delta / 30d on-time % + 7-day completion bar strip + bare hairline whisper links (`Finished:` / `Up next:` — zero boxes).
+- **Focus:** `today` duration (or `7d total` when `0m`) + `dailyFocusTargetMins` line + `TARGET HIT` / `ACTIVE` status + 7-day equalizer bars with dashed daily-target line.
+- Updated `test/progress_redesign_test.dart:428` to tap the footer project chip; removed unused imports (`intl`, `task_item`, `subject_sketch_icon`).
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues); `22/22` tests passed across `progress_redesign_test`, `progress_overhaul_test`, `progress_matrix_integration_test`, and `progress_storage_failure_test`.
+
 ### [CKPT-271] Living Home-Focus-Stage Progress Hub Cards (`Pending Release Build`)
 - Replaced `_ProjectsProgressCard`, `_TodayFocusTasksSection`, and `_FocusDeepWorkCard` on `lib/screens/analytics/analytics_screen.dart` with a shared living `_LivingHubStage` matching `HomeFocusStageModule` (`breathing dual nebula glows`, `dual harmonic flowing waves`, `floating ambient motes`, `diagonal glass sheen`, `circular arrow orb`, and continuous 60fps `AnimationController.repeat()` on devices with static test-frame fallback so `pumpAndSettle()` resolves).
 - Built 3 distinct `58×58` rotating orbital cores: project jewel beads + counter-rotating arcs (`Projects`), 8-notch pulsing rhythm ring (`Tasks`), and exact radar sweep (`Focus`, warm `#F97316 → #F43F5E` + 7-day mini bars); trimmed verbose `'View ...'` links while keeping all `TourTargetRegistry` keys, `CKPT-230` error states, and exact preview text matchers.
