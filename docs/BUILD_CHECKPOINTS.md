@@ -2,6 +2,11 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-275] Remove Sample Community Strip & Rebuild 1-2-3 Podium Bars (`Pending Release Build`)
+- Removed `CommunityNamesStrip` from `lib/screens/analytics/leaderboard_screen.dart` and deleted unused `lib/widgets/analytics/community_names_strip.dart` and `test/community_names_strip_test.dart`.
+- Rebuilt `lib/widgets/analytics/editorial_podium.dart` with three balanced, floor-grounded monolith bars (`2 | 1 | 3`, heights `84 / 116 / 62`, `8px` spacing) replacing floating inverted trapezoids; added rounded-top metallic glass gradient, fading hairline borders, `3px` luminous top rim beam, subtle specular sweep, non-squishing `ClipRect` + `Transform.translate` rise animation, full-column tap target, `FittedBox` duration pill + `YearTag`, centered `#1` on partial podiums (`1` or `2` entries), and headless `Test`-binding guard so `pumpAndSettle()` resolves.
+- Verification (zero-screenshot workflow): `flutter analyze --no-pub --no-fatal-infos` clean (`0` issues across all 4 analyzed files); `34/34` tests passed across `leaderboard_test`, `leaderboard_screen_audit_test` (`360px / 2×`), `editorial_podium_layout_test` (rise frames, `360px / 2×` `pumpAndSettle()`, single-entry centering), and `progress_analytics_backend_rules_test`.
+
 ### [CKPT-274] Finalize Leaderboard Screen & Living Arena Podium (`Pending Release Build`)
 - Rebuilt `lib/screens/analytics/leaderboard_screen.dart`, `lib/widgets/analytics/editorial_podium.dart`, `lib/widgets/analytics/personal_standing_dock.dart`, and `lib/widgets/analytics/community_names_strip.dart` to match `docs/DESIGN_SYSTEM.md`.
 - Replaced flat `paperBackground`, hardcoded `#101729` podium slab, `#1E293B`/`#FFFFFF` list card, `#1E1B4B` user highlight, and monospace pills with unified `FilmicMetalMeshBackground`, theme-harmonious tinted glass across all light & dark Theme Studio palettes, tabular numerals, and `AnalyticsRangeRail`.

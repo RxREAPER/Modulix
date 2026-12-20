@@ -12,7 +12,6 @@ import '../../services/study_presence_service.dart';
 import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/analytics/analytics_kit.dart';
-import '../../widgets/analytics/community_names_strip.dart';
 import '../../widgets/analytics/editorial_podium.dart';
 import '../../widgets/analytics/personal_standing_dock.dart';
 import '../../widgets/animations/apple_pressable.dart';
@@ -549,9 +548,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               ),
                             ),
 
-                            const SizedBox(height: 24),
-                            const CommunityNamesStrip(),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                           ],
                         ),
                       ),
