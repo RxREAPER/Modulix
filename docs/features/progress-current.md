@@ -83,9 +83,16 @@ than editable profile aggregate columns. Logs are device-reported and can be
 fabricated; scores are not proof of actual study. Production-backed leaderboard
 and presence tests remain disabled until replaced by isolated fixtures.
 
-The separate name-only strip displays 30 fictional local names under a visible
-“Sample Study Community” label. It has no scores, IDs, server records or effect
-on leaderboard ranks and counts.
+`CKPT-274`–`CKPT-275` finalized `leaderboard_screen.dart`, `editorial_podium.dart`,
+and `personal_standing_dock.dart` per `docs/DESIGN_SYSTEM.md`: unified
+`FilmicMetalMeshBackground`, tinted-glass surfaces across light and dark Theme
+Studio palettes, floor-grounded `2 | 1 | 3` monolith podium bars with full-column
+tap targets, live IST reset countdown, `_MyClimbStrip` (gap behind `#N`),
+floating `PersonalStandingDock` with real `gapToTop20Seconds`, `2px` relative
+pack bars on ranks `4–20`, and an opaque tinted-glass Entry Inspector bottom
+sheet showing strictly real fields. `YearTag` renders beside users when set,
+with zero level/rank remnants, zero filter chips, and the former
+`CommunityNamesStrip` removed completely.
 
 ## Progress consistency audit (pending device verification)
 

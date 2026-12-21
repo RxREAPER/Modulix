@@ -112,7 +112,7 @@ sequenceDiagram
 Modulix features an automated remote version discovery engine with **zero in-app APK downloads** to preserve user security and comply with app store policies.
 
 ### A. Single Source of Truth (`lib/config/app_metadata.dart`)
-- Defines `currentVersion` (`1.40.0`), `buildNumber` (`145`), `checkpoint` (`CKPT-253`), and official endpoints.
+- Defines `currentVersion` (`1.41.0`), `buildNumber` (`146`), `checkpoint` (`CKPT-276`), and official endpoints.
 - All in-app screens (e.g. `AboutScreen`) consume this class dynamically.
 
 ### B. Remote Version Discovery (`UpdateService`)
@@ -155,7 +155,7 @@ Releases are executed through a single command orchestrator:
 ### What `tool/release.sh` executes automatically:
 1. **Pre-flight Quality Gate:** Runs `flutter analyze --no-fatal-infos` and `flutter test`.
 2. **Version Synchronization:** Updates `lib/config/app_metadata.dart` and `modulix_landing_page/src/lib/constants.ts`.
-3. **Production Compilation:** Compiles signed universal multi-ABI APK (`flutter build apk --release`).
+3. **Production Compilation:** Compiles signed universal multi-ABI APK (`flutter build apk --release --no-tree-shake-icons --dart-define=PROJECT_FOCUS_CLOUD_ENABLED=true --dart-define=TASKS_CLOUD_SYNC_ENABLED=true`).
 4. **Signature Verification:** Verifies binary using `apksigner`.
 5. **GitHub Release Publishing:** Uploads signed APK to `RxREAPER/Modulix` releases with release notes.
 6. **Cloudflare Deployment:** Builds Vite web app and deploys to `https://modulix.pages.dev`.
