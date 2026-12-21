@@ -5,10 +5,11 @@ Read `AGENTS.md`, `docs/WORKING_CONTEXT.md`, the feature index and
 `docs/FEATURE_VERIFICATION.md` before feature work. Inspect the current code,
 `git status --short`, and `git worktree list`: this note can become stale.
 
-## Temporary rule — 2026-12-21
+## Latest release — `v1.41.0+146` (`CKPT-276`, 2026-12-21)
 
-- **Do not `git push origin main` yet.** The user wants to push the local Flutter app commits (`CKPT-255..273`) later.
-- The website (`modulix_landing_page/`) is already committed locally as `c5ef942` (9-pass unslop redesign, zero leftover slop tells, `tsc -b && vite build` clean) and deployed live to Cloudflare Pages at `https://modulix.pages.dev` (deployment `a043fbe5`). Deploy website updates directly via `wrangler pages deploy dist --project-name=modulix --branch=main --commit-dirty=true` using `~/.config/modulix_release.env` without pushing `main`.
+- Published `v1.41.0+146` across Flutter (`lib/config/app_metadata.dart`, `pubspec.yaml`), `README.md`, `CHANGELOG.md`, `modulix_landing_page` (`https://modulix.pages.dev`), GitHub `origin/main`, and GitHub Release `v1.41.0` (`modulix-v1.41.0.apk`, signed with upload keystore v2 scheme and both cloud flags enabled via updated `tool/release.sh`).
+- Prior temporary "Do not `git push origin main`" hold is lifted per explicit user request.
+- Pre-existing unstaged WIP files (`lib/screens/onboarding/*`, `lib/screens/timer/focus_timer_screen.dart`, `docs/WORKING_CONTEXT.md`, `docs/features/app-shell.md`, `test/widget_test.dart`, `assets/*`, `docs/AGENT_LIVE_STATUS.md`, `supabase/.temp/`) remain intentionally unstaged and untouched in git.
 
 ## Coordination
 

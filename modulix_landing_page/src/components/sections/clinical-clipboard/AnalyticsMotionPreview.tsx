@@ -51,7 +51,7 @@ export function AnalyticsMotionPreview() {
 
       <div className="flex items-center justify-between text-xs font-mono px-1 tabular-nums">
         <span className="text-[var(--muted-text)]">24h study distribution</span>
-        <span className="text-[var(--ink-foreground)] font-medium">Peak 18:00–21:00</span>
+        <span className="text-[var(--ink-foreground)] font-medium">18:00–21:00</span>
       </div>
     </div>
   )

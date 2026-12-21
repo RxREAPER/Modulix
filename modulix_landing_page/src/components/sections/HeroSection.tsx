@@ -13,7 +13,7 @@ export function HeroSection({ navigate }: { navigate: (route: string) => void })
           A study planner built for medical school
         </h1>
         <p className="text-base sm:text-lg text-[var(--ink-secondary)] font-normal leading-relaxed max-w-xl mx-auto">
-          Track 19 MBBS subjects, daily study blocks, and focus hours offline. Engineered for NEET-PG, INI-CET, and USMLE.
+          Track 19 MBBS subjects, daily study goals, and focus hours offline. Engineered for University Profs, NEET-PG, INI-CET, and FMGE.
         </p>
       </div>
 

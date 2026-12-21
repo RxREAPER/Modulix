@@ -7,10 +7,12 @@ export function LeaderboardMotionPreview() {
   const podiumData = [
     {
       rank: 2,
+      ordinal: "2ND",
       name: "Dr. Patel",
+      year: "3rd Yr",
       initial: "P",
       time: "8h 45m",
-      height: 72,
+      height: 70,
       bg: isDark ? "#1A1E28" : "#EFE9DF",
       borderColor: isDark ? "rgba(238,240,245,0.14)" : "rgba(31,27,22,0.14)",
       textColor: "var(--ink-secondary)",
@@ -18,10 +20,12 @@ export function LeaderboardMotionPreview() {
     },
     {
       rank: 1,
+      ordinal: "1ST",
       name: "Dr. Sharma",
+      year: "Final Yr",
       initial: "S",
       time: "9h 12m",
-      height: 96,
+      height: 94,
       bg: "var(--accent-subtle)",
       borderColor: "var(--accent)",
       textColor: "var(--accent)",
@@ -29,10 +33,12 @@ export function LeaderboardMotionPreview() {
     },
     {
       rank: 3,
+      ordinal: "3RD",
       name: "Dr. Sen",
+      year: "Intern",
       initial: "S",
       time: "7h 30m",
-      height: 56,
+      height: 54,
       bg: isDark ? "#141720" : "#F3EFE7",
       borderColor: isDark ? "rgba(238,240,245,0.10)" : "rgba(31,27,22,0.10)",
       textColor: "var(--muted-text)",
@@ -41,12 +47,12 @@ export function LeaderboardMotionPreview() {
   ]
 
   return (
-    <div className="w-full max-w-sm mx-auto py-4 select-none flex items-end justify-center gap-3">
+    <div className="w-full max-w-sm mx-auto pt-4 select-none flex items-end justify-center gap-2.5">
       {podiumData.map((item) => (
         <div key={item.rank} className="flex-1 flex flex-col items-center">
           {/* Avatar Ring */}
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center font-editorial font-medium text-sm mb-2 border"
+            className="w-10 h-10 rounded-full flex items-center justify-center font-editorial font-medium text-sm mb-1.5 border"
             style={{
               borderColor: item.borderColor,
               backgroundColor: isDark ? "#11141C" : "#FDFBF7",
@@ -56,16 +62,19 @@ export function LeaderboardMotionPreview() {
             {item.initial}
           </div>
 
-          <div className="text-center mb-2">
+          <div className="text-center mb-2 flex flex-col items-center">
             <div className="text-xs font-medium text-[var(--ink-foreground)] leading-tight">
               {item.name}
             </div>
-            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums">
+            <span className="mt-1 px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[10px] font-medium text-[var(--muted-text)] leading-none">
+              {item.year}
+            </span>
+            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mt-1">
               {item.time}
             </div>
           </div>
 
-          {/* Rising Pedestal Pillar */}
+          {/* Floor-Grounded Monolith Bar */}
           <motion.div
             initial={{ scaleY: 0, opacity: 0 }}
             animate={{ scaleY: 1, opacity: 1 }}
@@ -77,14 +86,15 @@ export function LeaderboardMotionPreview() {
             style={{
               height: item.height,
               backgroundColor: item.bg,
-              borderTop: `2px solid ${item.borderColor}`,
+              borderTop: `2.5px solid ${item.borderColor}`,
               color: item.textColor,
               transformOrigin: "bottom",
             }}
-            className="w-full rounded-t-lg flex flex-col items-center justify-start pt-2"
+            className="w-full rounded-t-xl flex flex-col items-center justify-center tabular-nums font-mono"
           >
-            <span className="font-mono text-xs font-medium tabular-nums">
-              #{item.rank}
+            <span className="text-lg font-bold leading-none">{item.rank}</span>
+            <span className="text-[9px] tracking-wider opacity-75 mt-0.5">
+              {item.ordinal}
             </span>
           </motion.div>
         </div>

@@ -135,7 +135,7 @@ export function FeaturesSection() {
       number: "03",
       title: "Leaderboard",
       description:
-        "Track study consistency alongside fellow medical aspirants across daily, weekly, monthly, and all-time rankings.",
+        "Track study consistency alongside fellow MBBS peers with year tags and a floor-grounded podium across daily, weekly, monthly, and all-time standings.",
       motionComponent: <LeaderboardMotionPreview />,
       nextCue: "Next: Analytics",
     },
@@ -143,7 +143,7 @@ export function FeaturesSection() {
       number: "04",
       title: "Analytics",
       description:
-        "Daily activity heatmaps, subject time distributions, velocity charts, and consistency streaks aggregated locally.",
+        "Animated daily bars, 24h study rhythm, rest-day-aware heatmaps, and dedicated Focus, Projects, and Tasks insights computed locally.",
       motionComponent: <AnalyticsMotionPreview />,
       nextCue: "Next: Syllabus",
     },

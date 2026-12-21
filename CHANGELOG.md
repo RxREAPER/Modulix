@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.41.0] - 2026-12-21
+
+### Personalization, Study Style & Daily Study Goal (`CKPT-255`–`CKPT-261`, `CKPT-265`)
+- **MBBS Academic Context:** Added 6 MBBS stages (`1st`–`Post-Intern`, no 3rd-year split), 4 target exams (`University Profs`, `NEET PG`, `INI-CET`, `FMGE` — no NExT), optional exam date, and `Self-Study` edition notice.
+- **Daily Study Goal & Opaque Circular Dial:** Title-free recurring daily target backed by `personalizationProvider.dailyFocusTargetMins` counting all `time_logs` across the app, paired with an opaque `StudyGoalSheet` and full-circle draggable `GoalTargetDial`.
+- **Adaptive Study Style Studio & SQLite v10:** Dynamic Home orientation showcase, `study_goals` and `personalization_state` tables, and Supabase cloud sync migrations (`time_logs.{task_id,goal_id}`).
+
+### Living Design Language & Analytics Overhaul (`CKPT-262`–`CKPT-273`)
+- **Theme-Harmonious Tinted Glass:** Unified `FilmicMetalMeshBackground`, living Home cards (`StudyDeskClock`, `HomeSyllabusPulseModule`, `HomeFocusStageModule`, `ProjectOverviewCard`), bouncy drafting-line `InlineTaskEntry`, and zero-nested-box `_LivingHubStage` Progress cards.
+- **Distinct Animated Heroes & Pure Bars:** Added `PortfolioHorizonBar`, `TaskChecklistPulse`, and `ProjectProgressRibbon` (reserving `AnalyticsRadialRing` for Focus), removed top switchers and trend toggles (pure animated bars), stripped chronotype tags from `HourlyRhythmCurve`, streamlined `ProjectInsightsPage` and `FocusSessionHistoryPage`, and codified `docs/DESIGN_SYSTEM.md`.
+
+### Finalized Focus Leaderboard (`CKPT-274`–`CKPT-275`)
+- **Living Arena Podium & Cleanup:** Removed all level badge remnants (replaced with `YearTag`) and removed the `CommunityNamesStrip`; rebuilt the podium with three floor-grounded monolith bars (`2 | 1 | 3`), added live IST reset countdown, `_MyClimbStrip`, floating `PersonalStandingDock` with `gapToTop20Seconds`, and opaque Entry Inspector sheet.
+
+### Release Infrastructure (`1.41.0+146`, `CKPT-276`)
+- Updated `tool/release.sh` to enable `PROJECT_FOCUS_CLOUD_ENABLED=true` and `TASKS_CLOUD_SYNC_ENABLED=true` on signed releases; synced `AppMetadata`, `pubspec.yaml`, `README.md`, `modulix_landing_page`, GitHub Release `v1.41.0`, and Cloudflare Pages (`https://modulix.pages.dev`).
+
+---
+
 ## [1.40.0] - 2026-12-13
 
 ### Progress Analytics & Interlinking (`CKPT-253`)

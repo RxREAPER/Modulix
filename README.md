@@ -5,12 +5,12 @@
 ### Offline-First NEET-PG & MBBS Study Companion, Planner, and Focus Engine
 
 [![Flutter CI](https://github.com/RxREAPER/Modulix/actions/workflows/ci.yml/badge.svg)](https://github.com/RxREAPER/Modulix/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Release&color=059669&style=flat-square)](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0)
-[![Android APK](https://img.shields.io/badge/Download-Universal%20APK%20(v1.40.0)-0284c7?style=flat-square&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk)
+[![Latest Release](https://img.shields.io/github/v/release/RxREAPER/Modulix?label=Release&color=059669&style=flat-square)](https://github.com/RxREAPER/Modulix/releases/tag/v1.41.0)
+[![Android APK](https://img.shields.io/badge/Download-Universal%20APK%20(v1.41.0)-0284c7?style=flat-square&logo=android&logoColor=white)](https://github.com/RxREAPER/Modulix/releases/download/v1.41.0/modulix-v1.41.0.apk)
 [![Web Portal](https://img.shields.io/badge/Portal-modulix.pages.dev-6366f1?style=flat-square&logo=cloudflare&logoColor=white)](https://modulix.pages.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
 
-[**Download Universal APK (`v1.40.0`)**](https://github.com/RxREAPER/Modulix/releases/download/v1.40.0/modulix-v1.40.0.apk) · [**Web Portal**](https://modulix.pages.dev) · [**Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.40.0) · [**Documentation Index**](docs/features/README.md)
+[**Download Universal APK (`v1.41.0`)**](https://github.com/RxREAPER/Modulix/releases/download/v1.41.0/modulix-v1.41.0.apk) · [**Web Portal**](https://modulix.pages.dev) · [**Release Notes**](https://github.com/RxREAPER/Modulix/releases/tag/v1.41.0) · [**Documentation Index**](docs/features/README.md)
 
 </div>
 
@@ -26,7 +26,7 @@ Modulix is a local-first medical study planner, syllabus tracker, and focus comp
 flowchart LR
     subgraph Mobile ["Android App (Flutter 3.47+ · Riverpod · GoRouter)"]
         UI["5-Tab Navigation Shell<br/>Home · Library · Focus · Progress · Profile"]
-        DB["Local Persistence<br/>SQLite v8 (modulix.db) + SharedPreferences"]
+        DB["Local Persistence<br/>SQLite v10 (modulix.db) + SharedPreferences"]
         Outbox["Sync Outbox & DLQ<br/>Single-Active-Device Lease"]
         UI --> DB --> Outbox
     end
@@ -39,7 +39,7 @@ flowchart LR
 
     subgraph Web ["Portal & Distribution"]
         Portal["React + Vite Portal<br/>modulix.pages.dev (Cloudflare Pages)"]
-        GH["GitHub Releases<br/>Signed Universal APK (v1.40.0)"]
+        GH["GitHub Releases<br/>Signed Universal APK (v1.41.0)"]
     end
 
     Outbox <-->|"TLS · Async Delta Sync"| PG
@@ -57,8 +57,8 @@ flowchart LR
 | **19-Subject Medical Library** | Complete syllabus across **Edition 8** (`1,558` videos) and **Edition 6.5** (`1,593` videos) with Videos, Q-Banks, Notes, instant search, and bulk unit tracking. | `lib/screens/curriculum/`, `lib/data/` |
 | **Projects & Tasks Hub** | Module-paced study schedules and self-study checklists with deadlines, 5:00 AM study-day boundaries (`MetricsService`), inline creation, and Today / Tomorrow / Upcoming / Completed views. | `lib/screens/projects/`, `lib/screens/tasks/` |
 | **Focus Timer & Audio Studio** | Pomodoro, count-up stopwatch, and target-bound sessions (`Tasks` & `Projects`) with automatic break transitions, session outcome review, persistent mini-timer, alarm notifications, and synthesized ambient soundscapes. | `lib/screens/timer/`, `lib/widgets/timer/` |
-| **Progress, Insights & Leaderboard** | Calm overview previews (`Projects`, `Tasks`, `Focus`), Study Matrix heatmap, dedicated `ProjectInsightsPage` and `TaskAnalyticsDetailPage`, project/task-filtered `FocusSessionHistoryPage`, explicit `TimeLog.taskId` attribution (SQLite v8), and optional daily standings. | `lib/screens/analytics/`, `lib/models/*_analytics.dart` |
-| **Home Desk** | Study desk clock, daily standings strip, standalone Today tasks, and project panels with one-tap Focus launch. | `lib/screens/home/`, `lib/widgets/study_desk_clock.dart` |
+| **Progress, Insights & Leaderboard** | Living hub cards (`_LivingHubStage`), distinct hero centerpieces (`PortfolioHorizonBar`, `TaskChecklistPulse`, `ProjectProgressRibbon`), pure animated bars, tagless 24h `HourlyRhythmCurve`, rest-day-aware consistency heatmap, streamlined `ProjectInsightsPage` & `FocusSessionHistoryPage`, and finalized Leaderboard with floor-grounded `2 | 1 | 3` podium bars, `YearTag` beside users, and zero level badges. | `lib/screens/analytics/`, `lib/widgets/analytics/`, `lib/models/*_analytics.dart` |
+| **Home Desk & Personalization** | Study desk clock, reactive Focus stage card, daily study goal ring + opaque circular `GoalTargetDial`, MBBS academic profile (`1st`–`Post-Intern`, 4 exams), `Self-Study` edition option, adaptive `StudyStyleStudioScreen`, and drafting-line inline task creation. | `lib/screens/home/`, `lib/screens/settings/`, `lib/widgets/timer/` |
 | **Offline-First Storage & Sync** | Bounded `2 MB` SQLite cache with WAL auto-checkpoint compaction, restore recovery journal, single-active-device cloud lease, JSON backup export/import, and two-step GDPR erasure portal. | `lib/services/database_service.dart`, `sync_service.dart`, `backup_service.dart` |
 | **External Update Policy** | Throttled 24-hour GitHub Releases version check with release notes and external browser redirect to `https://modulix.pages.dev` (zero in-app APK installers). | `lib/services/update_service.dart`, `lib/config/app_metadata.dart` |
 
@@ -108,12 +108,12 @@ Modulix/
 
 ---
 
-## Android Distribution (`v1.40.0`)
+## Android Distribution (`v1.41.0`)
 
 | Property | Configuration |
 | :--- | :--- |
 | **Application ID** | `com.modulix.app` |
-| **Latest Release** | `v1.40.0` (Build `145` / `CKPT-253`) |
+| **Latest Release** | `v1.41.0` (Build `146` / `CKPT-276`) |
 | **Supported ABIs** | Universal (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
 | **SDK Range** | Min Android 7.0 (`API 24`) · Target Android 16 (`API 36`) |
 | **Signing & Shrinking** | APK Signature Scheme v2/v3 (RSA 2048 upload keystore) · R8 + desugaring |
@@ -121,7 +121,7 @@ Modulix/
 Verify any downloaded release binary with `apksigner`:
 
 ```bash
-apksigner verify --verbose --print-certs modulix-v1.40.0.apk
+apksigner verify --verbose --print-certs modulix-v1.41.0.apk
 ```
 
 ---

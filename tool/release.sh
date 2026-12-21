@@ -119,7 +119,9 @@ success "Version synchronized to $VERSION."
 # ── Step 3: Compile Signed Production APK ──
 log "Step 3/7: Compiling signed production universal release APK (all architectures)..."
 if [ "$DRY_RUN" = false ]; then
-  flutter build apk --release --no-tree-shake-icons
+  flutter build apk --release --no-tree-shake-icons \
+    --dart-define=PROJECT_FOCUS_CLOUD_ENABLED=true \
+    --dart-define=TASKS_CLOUD_SYNC_ENABLED=true
   cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
   success "Compiled $APK_NAME ($(du -h "$APK_NAME" | cut -f1))."
 else

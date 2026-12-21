@@ -2,6 +2,12 @@
 
 This ledger tracks every incremental change made during development. Every feature, UI tweak, bugfix, or refactoring registers a checkpoint entry here as soon as it is verified via Hot Reload / Hot Restart and `flutter analyze`.
 
+### [CKPT-276] Ecosystem Release `v1.41.0+146` (Website, GitHub Push, Signed Release & Cloudflare Pages) (`In Progress`)
+- Bumped version single source of truth to `1.41.0+146` across `lib/config/app_metadata.dart`, `pubspec.yaml`, `modulix_landing_page/src/lib/constants.ts`, `README.md`, `CHANGELOG.md`, and `docs/AGENT_HANDOFF.md`.
+- Updated `tool/release.sh` to pass `--dart-define=PROJECT_FOCUS_CLOUD_ENABLED=true --dart-define=TASKS_CLOUD_SYNC_ENABLED=true` on signed production release builds.
+- Updated `modulix_landing_page/` (`ChangelogView.tsx`, `HeroSection.tsx`, `FeaturesSection.tsx`, `PodiumStation.tsx`, `LeaderboardMotionPreview.tsx`, `AnalyticsMotionPreview.tsx`) to reflect `v1.41.0`, MBBS/NEET-PG/INI-CET/FMGE scope, `YearTag` floor-grounded `2 | 1 | 3` podium bars, and tagless analytics copy.
+- Verification: pending `flutter analyze`, `npm run build`, signed `v1.41.0` APK compile + `apksigner`, GitHub push + Release `v1.41.0`, and Cloudflare Pages deploy.
+
 ## Release & Debug Build Manifest — v1.40.0+145 (`Release 4926fe63` / `Debug c922f19e`)
 - **Collated Checkpoints:** `CKPT-255`–`CKPT-275` (excluding docs-only `CKPT-273`; `CKPT-266`–`CKPT-269` previously debug-only, now bundled in signed release; unstaged onboarding WIP & `focus_timer_screen.dart` preserved untouched in git, compiled from working tree).
 - **Release APK (local, not published):** `build/app/outputs/flutter-apk/app-release.apk` (`115M` / `120.6MB`, SHA-256 `4926fe63802b35d34766953e70d836cdad08ea01e4033b63fe2d74b6120f5d69`, `apksigner` **Verifies** — `APK Signature Scheme v2: true`, both cloud defines enabled: `PROJECT_FOCUS_CLOUD_ENABLED=true`, `TASKS_CLOUD_SYNC_ENABLED=true`).

@@ -20,8 +20,8 @@ export function PodiumStation({ isActive }: StationProps) {
             : "bg-[#FDFBF7] border-[#E4DDD0] shadow-[0_1px_2px_rgba(31,27,22,0.05)]"
         }`}
       >
-        {/* ── Top 3 Rising Pedestals ── */}
-        <div className="flex items-end justify-center gap-3 w-full h-36 pt-2 px-2">
+        {/* ── Top 3 Floor-Grounded Monolith Bars ── */}
+        <div className="flex items-end justify-center gap-2.5 w-full h-44 pt-2 px-1">
           {/* Rank 2 */}
           <div className="flex-1 flex flex-col items-center">
             <div className="w-7 h-7 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-xs font-medium font-mono flex items-center justify-center text-[var(--ink-secondary)] mb-1">
@@ -30,16 +30,20 @@ export function PodiumStation({ isActive }: StationProps) {
             <div className="text-xs font-medium text-[var(--ink-foreground)] leading-tight truncate max-w-[72px]">
               Dr. Patel
             </div>
-            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mb-2">
+            <span className="mt-1 px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[10px] font-medium text-[var(--muted-text)] leading-none">
+              3rd Yr
+            </span>
+            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mt-1 mb-2">
               4h 15m
             </div>
             <motion.div
               animate={{ scaleY: isActive ? 1 : 0.45 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              style={{ height: 56, transformOrigin: "bottom" }}
-              className="w-full rounded-t-lg bg-[var(--surface-subtle)] border-t border-[var(--border-subtle)] flex items-start justify-center pt-1.5 text-xs font-mono font-medium text-[var(--muted-text)] tabular-nums"
+              style={{ height: 60, transformOrigin: "bottom" }}
+              className="w-full rounded-t-xl bg-[var(--surface-subtle)] border-t-2 border-[var(--border-subtle)] flex flex-col items-center justify-center font-mono text-[var(--muted-text)] tabular-nums"
             >
-              #2
+              <span className="text-base font-bold leading-none">2</span>
+              <span className="text-[9px] tracking-wider opacity-70 mt-0.5">2ND</span>
             </motion.div>
           </div>
 
@@ -56,17 +60,21 @@ export function PodiumStation({ isActive }: StationProps) {
             <div className="text-xs font-medium text-[var(--accent)] leading-tight truncate max-w-[72px]">
               Dr. You
             </div>
-            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mb-2">
+            <span className="mt-1 px-1.5 py-0.5 rounded border border-[var(--accent)]/30 bg-[var(--accent-subtle)] text-[10px] font-medium text-[var(--accent)] leading-none">
+              Final Yr
+            </span>
+            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mt-1 mb-2">
               5h 40m
             </div>
 
             <motion.div
               animate={{ scaleY: isActive ? 1 : 0.45 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              style={{ height: 84, transformOrigin: "bottom" }}
-              className="w-full rounded-t-lg bg-[var(--accent-subtle)] border-t-2 border-[var(--accent)] flex items-start justify-center pt-1.5 text-xs font-mono font-medium text-[var(--accent)] tabular-nums"
+              style={{ height: 86, transformOrigin: "bottom" }}
+              className="w-full rounded-t-xl bg-[var(--accent-subtle)] border-t-2 border-[var(--accent)] flex flex-col items-center justify-center font-mono text-[var(--accent)] tabular-nums"
             >
-              #1
+              <span className="text-xl font-bold leading-none">1</span>
+              <span className="text-[9px] tracking-wider opacity-75 mt-0.5">1ST</span>
             </motion.div>
           </div>
 
@@ -78,16 +86,20 @@ export function PodiumStation({ isActive }: StationProps) {
             <div className="text-xs font-medium text-[var(--ink-foreground)] leading-tight truncate max-w-[72px]">
               Dr. Iyer
             </div>
-            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mb-2">
+            <span className="mt-1 px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[10px] font-medium text-[var(--muted-text)] leading-none">
+              Intern
+            </span>
+            <div className="text-xs font-mono text-[var(--muted-text)] tabular-nums mt-1 mb-2">
               3h 50m
             </div>
             <motion.div
               animate={{ scaleY: isActive ? 1 : 0.45 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              style={{ height: 40, transformOrigin: "bottom" }}
-              className="w-full rounded-t-lg bg-[var(--surface-subtle)] border-t border-[var(--border-subtle)] flex items-start justify-center pt-1.5 text-xs font-mono font-medium text-[var(--muted-text)] tabular-nums"
+              style={{ height: 46, transformOrigin: "bottom" }}
+              className="w-full rounded-t-xl bg-[var(--surface-subtle)] border-t-2 border-[var(--border-subtle)] flex flex-col items-center justify-center font-mono text-[var(--muted-text)] tabular-nums"
             >
-              #3
+              <span className="text-sm font-bold leading-none">3</span>
+              <span className="text-[9px] tracking-wider opacity-70 mt-0.5">3RD</span>
             </motion.div>
           </div>
         </div>

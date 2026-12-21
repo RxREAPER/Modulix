@@ -6,9 +6,22 @@ import { SupportSection } from "./SupportSection"
 export function ChangelogView({ navigate }: { navigate: (route: string) => void }) {
   const releases = [
     {
-      version: "v1.40.0",
+      version: "v1.41.0",
       date: "December 2026",
       tag: "Latest Release",
+      title: "Personalization, Living Cards, Analytics Overhaul & Podium Leaderboard",
+      changes: [
+        "MBBS academic context & Study Style Studio: 6 MBBS stages, 4 target exams (University Profs, NEET PG, INI-CET, FMGE), Self-Study edition notice, and an animated Study Orientation showcase.",
+        "Daily Study Goal & unified living surfaces: Title-free recurring daily study target with an opaque circular radial dial, unified Filmic mesh backdrop, theme-harmonious tinted glass across light and dark palettes, and a drafting-line inline task composer.",
+        "Distinct analytics heroes & pure animated bars: Purpose-built centerpieces across Projects, Tasks, and Project Insights, pure bar charts without trend toggles, tagless 24h study rhythm curve, and streamlined Project Insights & Session History.",
+        "Finalized Focus Leaderboard: Living arena podium with floor-grounded 2 | 1 | 3 monolith bars, YearTag beside users, live IST reset countdown, climb strip, entry inspector sheet, and zero level badges or sample community clutter.",
+        "SQLite v10 & cloud sync migrations: Added study goals, personalization state, and task/goal attribution columns across local SQLite and Supabase.",
+      ],
+    },
+    {
+      version: "v1.40.0",
+      date: "December 2026",
+      tag: "Analytics & Workflow",
       title: "Progress Redesign, Project Insights & Study Workflow",
       changes: [
         "Redesigned Progress overview cards: Calm, scannable previews across Projects, Tasks, and Focus with accessible text scaling.",
